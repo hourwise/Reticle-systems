@@ -1,34 +1,47 @@
-import { useState, useEffect, useCallback } from 'react'
-import { useParams, Link } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useEffect, useCallback } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  AlertTriangle, Info, Shield, Globe, TrendingUp, Rocket, Copy,
-  ArrowLeft, Search, RefreshCw, CheckCircle, ChevronDown,
-  LayoutDashboard, FileText, Wrench, BarChart3
-} from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import { useProjects } from '@/hooks/useProjects'
-import { useAudit, type DbFinding } from '@/hooks/useAudit'
-import type { StoredProject } from '@/lib/storage'
-import type { Finding } from '@/types/report'
-import { generateFindings, computeScores } from '@/lib/scoring'
-import { generateRepairPrompt } from '@/lib/repairPrompts'
-import ScoreDial from '@/components/ui/ScoreDial'
-import FindingCard from '@/components/ui/FindingCard'
-import RepairPromptCard from '@/components/ui/RepairPromptCard'
-import VerificationStatusBadge from '@/components/ui/VerificationStatusBadge'
-import ProgressScanner from '@/components/ui/ProgressScanner'
+  AlertTriangle,
+  Info,
+  Shield,
+  Globe,
+  TrendingUp,
+  Rocket,
+  Copy,
+  ArrowLeft,
+  Search,
+  RefreshCw,
+  CheckCircle,
+  ChevronDown,
+  LayoutDashboard,
+  FileText,
+  Wrench,
+  BarChart3,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useProjects } from '@/hooks/useProjects';
+import { useAudit, type DbFinding } from '@/hooks/useAudit';
+import type { StoredProject } from '@/lib/storage';
+import type { Finding } from '@/types/report';
+import { generateFindings, computeScores } from '@/lib/scoring';
+import { generateRepairPrompt } from '@/lib/repairPrompts';
+import ScoreDial from '@/components/ui/ScoreDial';
+import FindingCard from '@/components/ui/FindingCard';
+import RepairPromptCard from '@/components/ui/RepairPromptCard';
+import VerificationStatusBadge from '@/components/ui/VerificationStatusBadge';
+import ProgressScanner from '@/components/ui/ProgressScanner';
 
 // ─── Report tab type ─────────────────────────────────────────────
 
-type ReportTab = 'overview' | 'security' | 'launch' | 'seo' | 'growth' | 'repairs'
+type ReportTab = 'overview' | 'security' | 'launch' | 'seo' | 'growth' | 'repairs';
 
 // ─── Tab definitions ─────────────────────────────────────────────
 
 interface TabDef {
-  id: ReportTab
-  label: string
-  icon: LucideIcon
+  id: ReportTab;
+  label: string;
+  icon: LucideIcon;
 }
 
 const TABS: TabDef[] = [
@@ -38,41 +51,49 @@ const TABS: TabDef[] = [
   { id: 'seo', label: 'SEO', icon: Globe },
   { id: 'growth', label: 'GROWTH', icon: TrendingUp },
   { id: 'repairs', label: 'REPAIR PROMPTS', icon: Wrench },
-]
+];
 
 // ─── Component ────────────────────────────────────────────────────
 
 export default function Report() {
-  const { projectId } = useParams<{ projectId: string }>()
-  const { projects, loading, error } = useProjects()
-  const { runScan, fetchFindings, fetchReport, scanning, job, error: scanError } = useAudit()
-  const [scannedFindings, setScannedFindings] = useState<DbFinding[]>([])
-  const [scannedScores, setScannedScores] = useState<{ security: number; launchReadiness: number; seo: number; growth: number } | null>(null)
-  const [scanSummary, setScanSummary] = useState<string | null>(null)
-  const [hasScanned, setHasScanned] = useState(false)
-  const [activeTab, setActiveTab] = useState<ReportTab>('overview')
-  const [scanPhase, setScanPhase] = useState('')
-  const [scanProgress, setScanProgress] = useState(0)
+  const { projectId } = useParams<{ projectId: string }>();
+  const { projects, loading, error } = useProjects();
+  const { runScan, fetchFindings, fetchReport, scanning, job, error: scanError } = useAudit();
+  const [scannedFindings, setScannedFindings] = useState<DbFinding[]>([]);
+  const [scannedScores, setScannedScores] = useState<{
+    security: number;
+    launchReadiness: number;
+    seo: number;
+    growth: number;
+  } | null>(null);
+  const [scanSummary, setScanSummary] = useState<string | null>(null);
+  const [hasScanned, setHasScanned] = useState(false);
+  const [activeTab, setActiveTab] = useState<ReportTab>('overview');
+  const [scanPhase, setScanPhase] = useState('');
+  const [scanProgress, setScanProgress] = useState(0);
 
-  const project = projects.find((p) => p.id === projectId) ?? null
-  const intakeFindings = project ? generateFindings(project) : []
-  const intakeScores = project ? computeScores(project, intakeFindings) : null
+  const project = projects.find((p) => p.id === projectId) ?? null;
+  const intakeFindings = project ? generateFindings(project) : [];
+  const intakeScores = project ? computeScores(project, intakeFindings) : null;
 
   // Use scanned data when available, otherwise fall back to intake
-  const allFindings = scannedFindings.length > 0 ? scannedFindingsToFindings(scannedFindings) : intakeFindings
-  const scores = scannedScores || intakeScores
+  const allFindings =
+    scannedFindings.length > 0 ? scannedFindingsToFindings(scannedFindings) : intakeFindings;
+  const scores = scannedScores || intakeScores;
 
   // Fetch existing scan results on mount
   useEffect(() => {
-    if (!projectId) return
+    if (!projectId) return;
     fetchFindings(projectId)
       .then((findings) => {
         if (findings.length > 0) {
-          setScannedFindings(findings)
-          setHasScanned(true)
+          setScannedFindings(findings);
+          setHasScanned(true);
         }
       })
-      .catch(() => { /* no existing findings */ })
+      .catch(() => {
+        /* no existing findings */
+      });
 
     fetchReport(projectId)
       .then((report) => {
@@ -82,18 +103,20 @@ export default function Report() {
             launchReadiness: report.launch_readiness_score,
             seo: report.seo_score,
             growth: report.growth_score,
-          })
-          setScanSummary(report.plain_english_summary)
+          });
+          setScanSummary(report.plain_english_summary);
         }
       })
-      .catch(() => { /* no existing report */ })
-  }, [projectId, fetchFindings, fetchReport])
+      .catch(() => {
+        /* no existing report */
+      });
+  }, [projectId, fetchFindings, fetchReport]);
 
   const handleScan = useCallback(async () => {
-    if (!project || !project.websiteUrl || !projectId) return
+    if (!project || !project.websiteUrl || !projectId) return;
 
     // Simulated progress phases
-    setScanningLocal(true)
+    setScanningLocal(true);
     const phases = [
       'Initialising scan engine...',
       'Fetching page content...',
@@ -105,63 +128,63 @@ export default function Report() {
       'Assessing accessibility...',
       'Generating findings...',
       'Compiling report...',
-    ]
+    ];
     for (let i = 0; i < phases.length; i++) {
-      setScanPhase(phases[i])
-      setScanProgress(Math.round(((i + 1) / phases.length) * 100))
-      await new Promise((r) => setTimeout(r, 400))
+      setScanPhase(phases[i]);
+      setScanProgress(Math.round(((i + 1) / phases.length) * 100));
+      await new Promise((r) => setTimeout(r, 400));
     }
 
-    await runScan(projectId, project.websiteUrl)
+    await runScan(projectId, project.websiteUrl);
 
     // Refresh findings after scan
-    const findings = await fetchFindings(projectId)
+    const findings = await fetchFindings(projectId);
     if (findings.length > 0) {
-      setScannedFindings(findings)
-      setHasScanned(true)
+      setScannedFindings(findings);
+      setHasScanned(true);
     }
 
-    const report = await fetchReport(projectId)
+    const report = await fetchReport(projectId);
     if (report) {
       setScannedScores({
         security: report.security_score,
         launchReadiness: report.launch_readiness_score,
         seo: report.seo_score,
         growth: report.growth_score,
-      })
-      setScanSummary(report.plain_english_summary)
+      });
+      setScanSummary(report.plain_english_summary);
     }
 
-    setScanningLocal(false)
-    setScanProgress(100)
-  }, [project, projectId, runScan, fetchFindings, fetchReport])
+    setScanningLocal(false);
+    setScanProgress(100);
+  }, [project, projectId, runScan, fetchFindings, fetchReport]);
 
   // Wrapper to handle the scanning state mismatch
-  const [scanningLocal, setScanningLocal] = useState(false)
+  const [scanningLocal, setScanningLocal] = useState(false);
   const handleScanClick = useCallback(async () => {
-    setScanningLocal(true)
-    await handleScan()
-    setScanningLocal(false)
-  }, [handleScan])
+    setScanningLocal(true);
+    await handleScan();
+    setScanningLocal(false);
+  }, [handleScan]);
 
   // ── Derived data ──
-  const critical = allFindings.filter((f) => f.severity === 'critical')
-  const high = allFindings.filter((f) => f.severity === 'high')
-  const medium = allFindings.filter((f) => f.severity === 'medium')
-  const low = allFindings.filter((f) => f.severity === 'low')
-  const info = allFindings.filter((f) => f.severity === 'info')
+  const critical = allFindings.filter((f) => f.severity === 'critical');
+  const high = allFindings.filter((f) => f.severity === 'high');
+  const medium = allFindings.filter((f) => f.severity === 'medium');
+  const low = allFindings.filter((f) => f.severity === 'low');
+  const info = allFindings.filter((f) => f.severity === 'info');
 
-  const securityFindings = allFindings.filter((f) => f.category === 'security')
-  const launchFindings = allFindings.filter((f) => f.category === 'launch')
-  const seoFindings = allFindings.filter((f) => f.category === 'seo')
-  const growthFindings = allFindings.filter((f) => f.category === 'growth')
+  const securityFindings = allFindings.filter((f) => f.category === 'security');
+  const launchFindings = allFindings.filter((f) => f.category === 'launch');
+  const seoFindings = allFindings.filter((f) => f.category === 'seo');
+  const growthFindings = allFindings.filter((f) => f.category === 'growth');
 
   const allRepairPrompts = allFindings
     .filter((f) => f.severity === 'critical' || f.severity === 'high' || f.severity === 'medium')
     .map((f) => ({
       finding: f,
       prompt: generateRepairPrompt(f, project?.name || 'my project'),
-    }))
+    }));
 
   // ── Loading ──
   if (loading) {
@@ -171,7 +194,7 @@ export default function Report() {
           LOADING REPORT...
         </p>
       </div>
-    )
+    );
   }
 
   // ── Error ──
@@ -179,9 +202,11 @@ export default function Report() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-4 gap-4">
         <p className="text-destructive">{error}</p>
-        <Link to="/dashboard" className="hal-button">[ BACK TO DASHBOARD ]</Link>
+        <Link to="/dashboard" className="hal-button">
+          [ BACK TO DASHBOARD ]
+        </Link>
       </div>
-    )
+    );
   }
 
   // ── Not found ──
@@ -190,9 +215,11 @@ export default function Report() {
       <div className="min-h-screen flex flex-col items-center justify-center px-4 gap-4">
         <h1 className="text-3xl font-bold hal-text tracking-widest">REPORT NOT FOUND.</h1>
         <p className="text-muted-foreground">The requested project could not be located.</p>
-        <Link to="/dashboard" className="hal-button">[ BACK TO DASHBOARD ]</Link>
+        <Link to="/dashboard" className="hal-button">
+          [ BACK TO DASHBOARD ]
+        </Link>
       </div>
-    )
+    );
   }
 
   // ── Scanning overlay ──
@@ -207,7 +234,7 @@ export default function Report() {
           />
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -228,8 +255,7 @@ export default function Report() {
                 {project.name}
               </h1>
               <p className="text-xs text-muted-foreground mt-1 tracking-wider">
-                ASSESSMENT REPORT &middot;{' '}
-                {hasScanned ? 'LIVE SCAN' : 'INTAKE-BASED'} &middot;{' '}
+                ASSESSMENT REPORT &middot; {hasScanned ? 'LIVE SCAN' : 'INTAKE-BASED'} &middot;{' '}
                 {new Date(project.updatedAt).toLocaleDateString('en-GB')}
               </p>
             </div>
@@ -261,9 +287,7 @@ export default function Report() {
               Last scan failed: {job.error_message || 'Unknown error'}
             </p>
           )}
-          {scanError && (
-            <p className="text-xs text-red-400 mt-2">{scanError}</p>
-          )}
+          {scanError && <p className="text-xs text-red-400 mt-2">{scanError}</p>}
         </div>
 
         {/* ── Score Dials ── */}
@@ -318,14 +342,14 @@ export default function Report() {
         <div className="border-b border-border">
           <nav className="flex gap-0 -mb-px overflow-x-auto" role="tablist">
             {TABS.map((tab) => {
-              const Icon = tab.icon
-              const isActive = activeTab === tab.id
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
               const count =
                 tab.id === 'overview'
                   ? allFindings.length
                   : tab.id === 'repairs'
                     ? allRepairPrompts.length
-                    : allFindings.filter((f) => f.category === tab.id).length
+                    : allFindings.filter((f) => f.category === tab.id).length;
 
               return (
                 <button
@@ -344,14 +368,16 @@ export default function Report() {
                   {count > 0 && (
                     <span
                       className={`text-[10px] px-1.5 py-0.5 ${
-                        isActive ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'
+                        isActive
+                          ? 'bg-foreground text-background'
+                          : 'bg-muted text-muted-foreground'
                       }`}
                     >
                       {count}
                     </span>
                   )}
                 </button>
-              )
+              );
             })}
           </nav>
         </div>
@@ -435,22 +461,20 @@ export default function Report() {
 
             {/* ── Category Tabs (Security, Launch, SEO, Growth) ── */}
             {(['security', 'launch', 'seo', 'growth'] as const).map((cat) => {
-              if (activeTab !== cat) return null
+              if (activeTab !== cat) return null;
 
-              const catFindings = allFindings.filter((f) => f.category === cat)
+              const catFindings = allFindings.filter((f) => f.category === cat);
               const catLabels: Record<string, string> = {
                 security: 'SECURITY FINDINGS',
                 launch: 'LAUNCH READINESS',
                 seo: 'SEO & VISIBILITY',
                 growth: 'GROWTH & STRATEGY',
-              }
+              };
 
               return (
                 <div key={cat} className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm text-foreground tracking-wider">
-                      {catLabels[cat]}
-                    </h2>
+                    <h2 className="text-sm text-foreground tracking-wider">{catLabels[cat]}</h2>
                     <span className="text-xs text-muted-foreground">
                       {catFindings.length} finding{catFindings.length !== 1 ? 's' : ''}
                     </span>
@@ -465,22 +489,18 @@ export default function Report() {
                   ) : (
                     <div className="border border-border bg-card p-8 text-center">
                       <CheckCircle size={24} className="mx-auto text-green-400 mb-2" />
-                      <p className="text-sm text-muted-foreground">
-                        No {cat} issues detected.
-                      </p>
+                      <p className="text-sm text-muted-foreground">No {cat} issues detected.</p>
                     </div>
                   )}
                 </div>
-              )
+              );
             })}
 
             {/* ── Repairs Tab ── */}
             {activeTab === 'repairs' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm text-foreground tracking-wider">
-                    REPAIR PROMPTS
-                  </h2>
+                  <h2 className="text-sm text-foreground tracking-wider">REPAIR PROMPTS</h2>
                   <span className="text-xs text-muted-foreground">
                     {allRepairPrompts.length} prompt{allRepairPrompts.length !== 1 ? 's' : ''}
                   </span>
@@ -551,7 +571,7 @@ export default function Report() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 // ─── DbFinding → Finding mapper ────────────────────────────────────
@@ -563,6 +583,5 @@ function scannedFindingsToFindings(dbFindings: DbFinding[]): Finding[] {
     title: f.title,
     detail: f.explanation || '',
     fix: f.fix_summary || '',
-  }))
+  }));
 }
-

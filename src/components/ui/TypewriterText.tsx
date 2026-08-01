@@ -1,19 +1,19 @@
-import { useState, useEffect, useRef } from 'react'
-import { motion } from 'framer-motion'
+import { useState, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 
 interface TypewriterTextProps {
   /** The full text to reveal character by character */
-  text: string
+  text: string;
   /** Milliseconds between each character */
-  speed?: number
+  speed?: number;
   /** Delay before typing starts, in ms */
-  startDelay?: number
+  startDelay?: number;
   /** Called when typing completes */
-  onComplete?: () => void
+  onComplete?: () => void;
   /** If true, shows blinking cursor after text */
-  showCursor?: boolean
+  showCursor?: boolean;
   /** Additional class names */
-  className?: string
+  className?: string;
 }
 
 export default function TypewriterText({
@@ -24,38 +24,38 @@ export default function TypewriterText({
   showCursor = false,
   className = '',
 }: TypewriterTextProps) {
-  const [displayed, setDisplayed] = useState('')
-  const [started, setStarted] = useState(false)
-  const indexRef = useRef(0)
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const [displayed, setDisplayed] = useState('');
+  const [started, setStarted] = useState(false);
+  const indexRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Start delay
   useEffect(() => {
-    const delay = setTimeout(() => setStarted(true), startDelay)
-    return () => clearTimeout(delay)
-  }, [startDelay])
+    const delay = setTimeout(() => setStarted(true), startDelay);
+    return () => clearTimeout(delay);
+  }, [startDelay]);
 
   // Typing effect
   useEffect(() => {
-    if (!started) return
+    if (!started) return;
 
-    indexRef.current = 0
-    setDisplayed('')
+    indexRef.current = 0;
+    setDisplayed('');
 
     timerRef.current = setInterval(() => {
-      indexRef.current += 1
-      setDisplayed(text.slice(0, indexRef.current))
+      indexRef.current += 1;
+      setDisplayed(text.slice(0, indexRef.current));
 
       if (indexRef.current >= text.length) {
-        if (timerRef.current) clearInterval(timerRef.current)
-        onComplete?.()
+        if (timerRef.current) clearInterval(timerRef.current);
+        onComplete?.();
       }
-    }, speed)
+    }, speed);
 
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
-  }, [text, speed, started, onComplete])
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [text, speed, started, onComplete]);
 
   return (
     <span className={className}>
@@ -68,5 +68,5 @@ export default function TypewriterText({
         />
       )}
     </span>
-  )
+  );
 }

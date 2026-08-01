@@ -1,12 +1,15 @@
-import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronDown, Info, Shield, Globe, TrendingUp, Rocket } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import type { Finding } from '@/types/report'
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronDown, Info, Shield, Globe, TrendingUp, Rocket } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import type { Finding } from '@/types/report';
 
 // ─── Severity config ─────────────────────────────────────────────
 
-const SEVERITY_CONFIG: Record<string, { color: string; bg: string; border: string; label: string }> = {
+const SEVERITY_CONFIG: Record<
+  string,
+  { color: string; bg: string; border: string; label: string }
+> = {
   critical: {
     color: '#ef4444',
     bg: 'rgba(239,68,68,0.08)',
@@ -37,7 +40,7 @@ const SEVERITY_CONFIG: Record<string, { color: string; bg: string; border: strin
     border: 'border-gray-500/30',
     label: 'INFO',
   },
-}
+};
 
 // ─── Category icon ───────────────────────────────────────────────
 
@@ -46,23 +49,23 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   launch: Rocket,
   seo: Globe,
   growth: TrendingUp,
-}
+};
 
 function CategoryIcon({ category }: { category: string }) {
-  const Icon = CATEGORY_ICONS[category] || Info
-  return <Icon size={14} />
+  const Icon = CATEGORY_ICONS[category] || Info;
+  return <Icon size={14} />;
 }
 
 // ─── Component ───────────────────────────────────────────────────
 
 interface FindingCardProps {
-  finding: Finding
-  index: number
+  finding: Finding;
+  index: number;
 }
 
 export default function FindingCard({ finding, index }: FindingCardProps) {
-  const [expanded, setExpanded] = useState(false)
-  const config = SEVERITY_CONFIG[finding.severity] || SEVERITY_CONFIG.info
+  const [expanded, setExpanded] = useState(false);
+  const config = SEVERITY_CONFIG[finding.severity] || SEVERITY_CONFIG.info;
 
   return (
     <motion.div
@@ -139,5 +142,5 @@ export default function FindingCard({ finding, index }: FindingCardProps) {
         )}
       </AnimatePresence>
     </motion.div>
-  )
+  );
 }

@@ -1,37 +1,37 @@
-import { useState } from 'react'
-import { Copy, Check, Code2 } from 'lucide-react'
+import { useState } from 'react';
+import { Copy, Check, Code2 } from 'lucide-react';
 
 interface RepairPromptCardProps {
   /** The title of the finding this prompt addresses */
-  title: string
+  title: string;
   /** The repair prompt text — can be pasted into Lovable, Bolt, Cursor, etc. */
-  prompt: string
+  prompt: string;
   /** Which builder this prompt is for */
-  builder?: string
+  builder?: string;
 }
 
 export default function RepairPromptCard({ title, prompt, builder }: RepairPromptCardProps) {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(prompt)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText(prompt);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       // Fallback: select text in a textarea
-      const ta = document.createElement('textarea')
-      ta.value = prompt
-      ta.style.position = 'fixed'
-      ta.style.left = '-9999px'
-      document.body.appendChild(ta)
-      ta.select()
-      document.execCommand('copy')
-      document.body.removeChild(ta)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      const ta = document.createElement('textarea');
+      ta.value = prompt;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
-  }
+  };
 
   return (
     <div className="border border-border bg-card">
@@ -78,5 +78,5 @@ export default function RepairPromptCard({ title, prompt, builder }: RepairPromp
         </button>
       </div>
     </div>
-  )
+  );
 }

@@ -1,4 +1,4 @@
-import type { Finding } from '@/types/report'
+import type { Finding } from '@/types/report';
 
 /**
  * Builds a copy-paste repair prompt for an AI coding builder
@@ -22,5 +22,5 @@ RULES:
 - Use environment variables for secrets.
 - Do not disable authentication or weaken security rules.
 - Do not change unrelated UI or functionality.
-- Add a short explanation of what changed when done.`
+- Add a short explanation of what changed when done.`;
 }

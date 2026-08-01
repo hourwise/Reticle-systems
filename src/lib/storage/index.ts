@@ -1,10 +1,10 @@
-export type { StorageAdapter, StoredProject, StoredReport } from './types'
-export { localStorageAdapter } from './localStorageAdapter'
-export { supabaseAdapter } from './supabaseAdapter'
+export type { StorageAdapter, StoredProject, StoredReport } from './types';
+export { localStorageAdapter } from './localStorageAdapter';
+export { supabaseAdapter } from './supabaseAdapter';
 
-import { localStorageAdapter } from './localStorageAdapter'
-import { supabaseAdapter } from './supabaseAdapter'
-import type { StorageAdapter } from './types'
+import { localStorageAdapter } from './localStorageAdapter';
+import { supabaseAdapter } from './supabaseAdapter';
+import type { StorageAdapter } from './types';
 
 /**
  * Returns the active storage adapter.
@@ -15,7 +15,7 @@ import type { StorageAdapter } from './types'
  */
 export function getStorageAdapter(): StorageAdapter {
   if (import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY) {
-    return supabaseAdapter
+    return supabaseAdapter;
   }
-  return localStorageAdapter
+  return localStorageAdapter;
 }

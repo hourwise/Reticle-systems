@@ -1,72 +1,72 @@
-import { useState, useCallback } from 'react'
-import { supabase } from '@/lib/supabaseClient'
-import { useAuthStore } from '@/stores/authStore'
-import { normalizeUrl } from '@/lib/url'
+import { useState, useCallback } from 'react';
+import { supabase } from '@/lib/supabaseClient';
+import { useAuthStore } from '@/stores/authStore';
+import { normalizeUrl } from '@/lib/url';
 
 export interface DbFinding {
-  id: string
-  audit_job_id: string
-  project_id: string
-  category: string
-  severity: 'info' | 'low' | 'medium' | 'high' | 'critical'
-  title: string
-  explanation: string | null
-  fix_summary: string | null
-  source_tool: string
-  verification_status: string
-  created_at: string
+  id: string;
+  audit_job_id: string;
+  project_id: string;
+  category: string;
+  severity: 'info' | 'low' | 'medium' | 'high' | 'critical';
+  title: string;
+  explanation: string | null;
+  fix_summary: string | null;
+  source_tool: string;
+  verification_status: string;
+  created_at: string;
 }
 
 export interface DbReport {
-  id: string
-  audit_job_id: string
-  project_id: string
-  security_score: number
-  launch_readiness_score: number
-  seo_score: number
-  growth_score: number
-  plain_english_summary: string | null
-  created_at: string
+  id: string;
+  audit_job_id: string;
+  project_id: string;
+  security_score: number;
+  launch_readiness_score: number;
+  seo_score: number;
+  growth_score: number;
+  plain_english_summary: string | null;
+  created_at: string;
 }
 
 interface AuditJob {
-  id: string
-  status: string
-  error_message: string | null
+  id: string;
+  status: string;
+  error_message: string | null;
 }
 
 interface UseAuditReturn {
   /** Run a URL scan for the given project */
-  runScan: (projectId: string, url: string) => Promise<void>
+  runScan: (projectId: string, url: string) => Promise<void>;
   /** Fetch findings for a project */
-  fetchFindings: (projectId: string) => Promise<DbFinding[]>
+  fetchFindings: (projectId: string) => Promise<DbFinding[]>;
   /** Fetch the latest report for a project */
-  fetchReport: (projectId: string) => Promise<DbReport | null>
+  fetchReport: (projectId: string) => Promise<DbReport | null>;
   /** Whether a scan is currently running */
-  scanning: boolean
+  scanning: boolean;
   /** The currently running (or last) audit job */
-  job: AuditJob | null
+  job: AuditJob | null;
   /** Error message if any */
-  error: string | null
+  error: string | null;
 }
 
 export function useAudit(): UseAuditReturn {
-  const { user, session } = useAuthStore()
-  const [scanning, setScanning] = useState(false)
-  const [job, setJob] = useState<AuditJob | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const { user, session } = useAuthStore();
+  const [scanning, setScanning] = useState(false);
+  const [job, setJob] = useState<AuditJob | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const runScan = useCallback(
     async (projectId: string, url: string) => {
-      if (!user) return
+      if (!user) return;
 
-      setScanning(true)
-      setError(null)
-      setJob(null)
+      setScanning(true);
+      setError(null);
+      setJob(null);
 
       try {
         // Normalise URL before sending (matches edge-function behaviour)
-        const scanUrl = normalizeUrl(url)
+        const scanUrl = normalizeUrl(url);
         // 1. Create audit job in DB
         const { data: jobData, error: jobError } = await supabase
           .from('audit_jobs')
@@ -77,16 +77,16 @@ export function useAudit(): UseAuditReturn {
             status: 'queued',
           })
           .select('id, status')
-          .single()
+          .single();
 
-        if (jobError) throw jobError
-        setJob(jobData as AuditJob)
+        if (jobError) throw jobError;
+        setJob(jobData as AuditJob);
 
         // 2. Call the edge function
-        const accessToken = session?.access_token
-        if (!accessToken) throw new Error('Not authenticated')
+        const accessToken = session?.access_token;
+        if (!accessToken) throw new Error('Not authenticated');
 
-        const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/scan-url`
+        const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/scan-url`;
 
         const res = await fetch(functionUrl, {
           method: 'POST',
@@ -100,11 +100,11 @@ export function useAudit(): UseAuditReturn {
             projectId,
             auditJobId: jobData.id,
           }),
-        })
+        });
 
         if (!res.ok) {
-          const errBody = await res.json().catch(() => ({ error: 'Scan failed' }))
-          throw new Error(errBody.error || `Scan returned ${res.status}`)
+          const errBody = await res.json().catch(() => ({ error: 'Scan failed' }));
+          throw new Error(errBody.error || `Scan returned ${res.status}`);
         }
 
         // 3. Refresh job status
@@ -112,51 +112,45 @@ export function useAudit(): UseAuditReturn {
           .from('audit_jobs')
           .select('id, status, error_message')
           .eq('id', jobData.id)
-          .single()
+          .single();
 
-        setJob(updatedJob as AuditJob)
+        setJob(updatedJob as AuditJob);
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Scan failed'
-        setError(message)
+        const message = err instanceof Error ? err.message : 'Scan failed';
+        setError(message);
       } finally {
-        setScanning(false)
+        setScanning(false);
       }
     },
-    [user, session],
-  )
+    [user, session]
+  );
 
-  const fetchFindings = useCallback(
-    async (projectId: string): Promise<DbFinding[]> => {
-      const { data, error: fError } = await supabase
-        .from('audit_findings')
-        .select('*')
-        .eq('project_id', projectId)
-        .order('created_at', { ascending: false })
+  const fetchFindings = useCallback(async (projectId: string): Promise<DbFinding[]> => {
+    const { data, error: fError } = await supabase
+      .from('audit_findings')
+      .select('*')
+      .eq('project_id', projectId)
+      .order('created_at', { ascending: false });
 
-      if (fError) throw fError
-      return (data || []) as DbFinding[]
-    },
-    [],
-  )
+    if (fError) throw fError;
+    return (data || []) as DbFinding[];
+  }, []);
 
-  const fetchReport = useCallback(
-    async (projectId: string): Promise<DbReport | null> => {
-      const { data, error: rError } = await supabase
-        .from('reports')
-        .select('*')
-        .eq('project_id', projectId)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle()
+  const fetchReport = useCallback(async (projectId: string): Promise<DbReport | null> => {
+    const { data, error: rError } = await supabase
+      .from('reports')
+      .select('*')
+      .eq('project_id', projectId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
 
-      if (rError) {
-        if (rError.code === 'PGRST116') return null
-        throw rError
-      }
-      return data as DbReport | null
-    },
-    [],
-  )
+    if (rError) {
+      if (rError.code === 'PGRST116') return null;
+      throw rError;
+    }
+    return data as DbReport | null;
+  }, []);
 
-  return { runScan, fetchFindings, fetchReport, scanning, job, error }
+  return { runScan, fetchFindings, fetchReport, scanning, job, error };
 }

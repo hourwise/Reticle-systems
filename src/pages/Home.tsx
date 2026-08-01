@@ -1,25 +1,19 @@
-import { Link } from 'react-router-dom'
-import { useAuthStore } from '@/stores/authStore'
+import { Link } from 'react-router-dom';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function Home() {
-  const { user } = useAuthStore()
+  const { user } = useAuthStore();
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-4">
       {/* HAL-inspired welcome screen */}
       <div className="max-w-2xl text-center space-y-8">
-        <h1 className="text-4xl md:text-5xl font-bold hal-text tracking-widest">
-          GOOD EVENING.
-        </h1>
+        <h1 className="text-4xl md:text-5xl font-bold hal-text tracking-widest">GOOD EVENING.</h1>
 
-        <p className="text-xl text-muted-foreground">
-          I CAN ASSESS YOUR PROJECT.
-        </p>
+        <p className="text-xl text-muted-foreground">I CAN ASSESS YOUR PROJECT.</p>
 
         <div className="space-y-4 text-lg">
-          <p className="text-foreground">
-            Build fast. Launch safely.
-          </p>
+          <p className="text-foreground">Build fast. Launch safely.</p>
           <p className="text-muted-foreground text-base">
             AI-built apps can hide serious problems. O.D.I.N. checks your project for security
             risks, launch blockers, SEO gaps, and growth weaknesses before they become expensive.
@@ -65,6 +59,5 @@ export default function Home() {
         </div>
       </div>
     </div>
-  )
+  );
 }
-

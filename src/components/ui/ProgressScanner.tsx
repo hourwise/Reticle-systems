@@ -1,15 +1,15 @@
-import { motion } from 'framer-motion'
-import TypewriterText from './TypewriterText'
+import { motion } from 'framer-motion';
+import TypewriterText from './TypewriterText';
 
 interface ProgressScannerProps {
   /** Current scan phase description */
-  phase: string
+  phase: string;
   /** Progress 0–100 */
-  progress: number
+  progress: number;
   /** Lines that have been completed */
-  completedLines?: string[]
+  completedLines?: string[];
   /** Whether scanning is complete */
-  complete?: boolean
+  complete?: boolean;
 }
 
 const SCAN_LINES = [
@@ -23,7 +23,7 @@ const SCAN_LINES = [
   'Assessing accessibility...',
   'Reviewing architecture patterns...',
   'Generating growth recommendations...',
-]
+];
 
 export default function ProgressScanner({
   phase,
@@ -59,8 +59,9 @@ export default function ProgressScanner({
       {/* Scan log */}
       <div className="space-y-1.5 font-mono text-xs">
         {SCAN_LINES.map((line, i) => {
-          const isCompleted = completedLines.includes(line) || (complete && i <= SCAN_LINES.length - 1)
-          const isActive = !isCompleted && i === completedLines.length
+          const isCompleted =
+            completedLines.includes(line) || (complete && i <= SCAN_LINES.length - 1);
+          const isActive = !isCompleted && i === completedLines.length;
 
           return (
             <motion.p
@@ -72,19 +73,19 @@ export default function ProgressScanner({
               }}
               transition={{ delay: i * 0.1 }}
               className={`flex items-center gap-2 ${
-                isActive ? 'text-foreground' : isCompleted ? 'text-green-400' : 'text-muted-foreground'
+                isActive
+                  ? 'text-foreground'
+                  : isCompleted
+                    ? 'text-green-400'
+                    : 'text-muted-foreground'
               }`}
             >
               <span className="text-[10px] w-4 flex-shrink-0">
                 {isCompleted ? '✓' : isActive ? '●' : '○'}
               </span>
-              {isActive ? (
-                <TypewriterText text={line} speed={15} className="text-xs" />
-              ) : (
-                line
-              )}
+              {isActive ? <TypewriterText text={line} speed={15} className="text-xs" /> : line}
             </motion.p>
-          )
+          );
         })}
       </div>
 
@@ -93,5 +94,5 @@ export default function ProgressScanner({
         {complete ? 'SCAN COMPLETE' : `${Math.round(progress)}% COMPLETE`}
       </p>
     </div>
-  )
+  );
 }

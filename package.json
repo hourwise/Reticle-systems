@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:functions": "deno test --allow-net --allow-env supabase/functions/_shared/audit_test.ts",
-    "test:all": "npm run test && npm run test:functions"
+    "test:all": "npm run test && npm run test:functions",
+    "check:secrets": "node scripts/check-secrets.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.1",

@@ -1,59 +1,59 @@
-import { useState, useCallback, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { useAuthStore } from '@/stores/authStore'
-import VerifyEmailNotice from '@/components/VerifyEmailNotice'
+import { useState, useCallback, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { useAuthStore } from '@/stores/authStore';
+import VerifyEmailNotice from '@/components/VerifyEmailNotice';
 
-type Mode = 'signin' | 'signup'
+type Mode = 'signin' | 'signup';
 
 export default function Auth() {
-  const navigate = useNavigate()
-  const { signIn, signUp, error, clearError } = useAuthStore()
+  const navigate = useNavigate();
+  const { signIn, signUp, error, clearError } = useAuthStore();
 
-  const [mode, setMode] = useState<Mode>('signin')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [submitting, setSubmitting] = useState(false)
-  const [verificationEmail, setVerificationEmail] = useState<string | null>(null)
+  const [mode, setMode] = useState<Mode>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
 
   const toggleMode = useCallback(() => {
-    setMode((m) => (m === 'signin' ? 'signup' : 'signin'))
-    clearError()
-    setVerificationEmail(null)
-  }, [clearError])
+    setMode((m) => (m === 'signin' ? 'signup' : 'signin'));
+    clearError();
+    setVerificationEmail(null);
+  }, [clearError]);
 
   const handleSubmit = useCallback(
     async (e: FormEvent) => {
-      e.preventDefault()
-      if (!email.trim() || !password.trim()) return
+      e.preventDefault();
+      if (!email.trim() || !password.trim()) return;
 
-      setSubmitting(true)
+      setSubmitting(true);
       try {
         if (mode === 'signin') {
-          await signIn(email, password)
-          navigate('/dashboard')
+          await signIn(email, password);
+          navigate('/dashboard');
         } else {
-          const user = await signUp(email, password)
+          const user = await signUp(email, password);
           // With email confirmation enabled, signUp returns a user without a
           // confirmed email. Prompt them to verify before granting access.
           if (user && !user.email_confirmed_at) {
-            setVerificationEmail(email)
+            setVerificationEmail(email);
           } else {
-            navigate('/dashboard')
+            navigate('/dashboard');
           }
         }
       } catch {
         // Error is already set in the store
       } finally {
-        setSubmitting(false)
+        setSubmitting(false);
       }
     },
-    [email, password, mode, signIn, signUp, navigate],
-  )
+    [email, password, mode, signIn, signUp, navigate]
+  );
 
   // Email verification required after sign-up
   if (verificationEmail) {
-    return <VerifyEmailNotice email={verificationEmail} redirectAfterVerify />
+    return <VerifyEmailNotice email={verificationEmail} redirectAfterVerify />;
   }
 
   return (
@@ -100,9 +100,7 @@ export default function Auth() {
 
           {/* Error */}
           {error && (
-            <p className="text-xs text-destructive border border-destructive/30 p-3">
-              {error}
-            </p>
+            <p className="text-xs text-destructive border border-destructive/30 p-3">{error}</p>
           )}
 
           {/* Submit */}
@@ -125,12 +123,10 @@ export default function Auth() {
             onClick={toggleMode}
             className="text-xs text-muted-foreground hover:text-foreground transition-colors tracking-wider"
           >
-            {mode === 'signin'
-              ? 'NO ACCOUNT? CREATE ONE.'
-              : 'ALREADY HAVE AN ACCOUNT? SIGN IN.'}
+            {mode === 'signin' ? 'NO ACCOUNT? CREATE ONE.' : 'ALREADY HAVE AN ACCOUNT? SIGN IN.'}
           </button>
         </div>
       </motion.div>
     </div>
-  )
+  );
 }

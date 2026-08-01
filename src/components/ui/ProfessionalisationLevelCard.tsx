@@ -1,17 +1,17 @@
-import { motion } from 'framer-motion'
-import { Check, Lock } from 'lucide-react'
+import { motion } from 'framer-motion';
+import { Check, Lock } from 'lucide-react';
 
 interface Level {
-  level: number
-  label: string
-  description: string
-  unlocked: boolean
-  current: boolean
+  level: number;
+  label: string;
+  description: string;
+  unlocked: boolean;
+  current: boolean;
 }
 
 interface ProfessionalisationLevelCardProps {
-  levels: Level[]
-  className?: string
+  levels: Level[];
+  className?: string;
 }
 
 export default function ProfessionalisationLevelCard({
@@ -60,7 +60,11 @@ export default function ProfessionalisationLevelCard({
             <div className="min-w-0">
               <p
                 className={`text-sm font-medium ${
-                  level.current ? 'text-foreground' : level.unlocked ? 'text-green-400' : 'text-muted-foreground'
+                  level.current
+                    ? 'text-foreground'
+                    : level.unlocked
+                      ? 'text-green-400'
+                      : 'text-muted-foreground'
                 }`}
               >
                 {level.label}
@@ -73,5 +77,5 @@ export default function ProfessionalisationLevelCard({
         ))}
       </div>
     </div>
-  )
+  );
 }

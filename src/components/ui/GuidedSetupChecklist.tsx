@@ -1,18 +1,18 @@
-import { Check, Circle } from 'lucide-react'
+import { Check, Circle } from 'lucide-react';
 
 interface ChecklistItem {
-  id: string
-  label: string
-  description: string
-  completed: boolean
-  action?: string
+  id: string;
+  label: string;
+  description: string;
+  completed: boolean;
+  action?: string;
 }
 
 interface GuidedSetupChecklistProps {
-  title: string
-  items: ChecklistItem[]
-  onToggle?: (itemId: string) => void
-  className?: string
+  title: string;
+  items: ChecklistItem[];
+  onToggle?: (itemId: string) => void;
+  className?: string;
 }
 
 export default function GuidedSetupChecklist({
@@ -21,8 +21,8 @@ export default function GuidedSetupChecklist({
   onToggle,
   className = '',
 }: GuidedSetupChecklistProps) {
-  const completed = items.filter((i) => i.completed).length
-  const total = items.length
+  const completed = items.filter((i) => i.completed).length;
+  const total = items.length;
 
   return (
     <div className={`border border-border bg-card p-5 ${className}`}>
@@ -55,7 +55,10 @@ export default function GuidedSetupChecklist({
               {item.completed ? (
                 <Check size={14} className="text-green-400" />
               ) : (
-                <Circle size={14} className="text-muted-foreground group-hover:text-foreground transition-colors" />
+                <Circle
+                  size={14}
+                  className="text-muted-foreground group-hover:text-foreground transition-colors"
+                />
               )}
             </span>
             <div className="min-w-0">
@@ -75,5 +78,5 @@ export default function GuidedSetupChecklist({
         ))}
       </div>
     </div>
-  )
+  );
 }

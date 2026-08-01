@@ -11,12 +11,12 @@
  * edge function agree on URL handling.
  */
 export function normalizeUrl(input: string): string {
-  const trimmed = input.trim().replace(/^\/+/, '')
+  const trimmed = input.trim().replace(/^\/+/, '');
 
   if (/^https?:\/\//i.test(trimmed)) {
-    return trimmed
+    return trimmed;
   }
 
-  const stripped = trimmed.replace(/^https?[:\\]+[\/\\]*/i, '').replace(/^\/+/, '')
-  return `https://${stripped}`
+  const stripped = trimmed.replace(/^https?[:\\]+[\/\\]*/i, '').replace(/^\/+/, '');
+  return `https://${stripped}`;
 }

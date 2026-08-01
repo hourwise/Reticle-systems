@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuthStore } from '@/stores/authStore'
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/stores/authStore';
 
 interface VerifyEmailNoticeProps {
   /** Email address the verification link was sent to. Defaults to the signed-in user's email. */
-  email?: string
+  email?: string;
   /** When true, navigate to the dashboard once verification is detected. */
-  redirectAfterVerify?: boolean
+  redirectAfterVerify?: boolean;
 }
 
 /**
@@ -18,48 +18,46 @@ export default function VerifyEmailNotice({
   email,
   redirectAfterVerify = false,
 }: VerifyEmailNoticeProps) {
-  const navigate = useNavigate()
-  const { user, emailVerified, resendVerification, refreshSession } = useAuthStore()
-  const [resending, setResending] = useState(false)
-  const [checking, setChecking] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
+  const navigate = useNavigate();
+  const { user, emailVerified, resendVerification, refreshSession } = useAuthStore();
+  const [resending, setResending] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
 
-  const targetEmail = email ?? user?.email ?? ''
+  const targetEmail = email ?? user?.email ?? '';
 
   const handleResend = async () => {
-    if (!targetEmail) return
-    setResending(true)
-    setMessage(null)
+    if (!targetEmail) return;
+    setResending(true);
+    setMessage(null);
     try {
-      await resendVerification(targetEmail)
-      setMessage('Verification email sent. Please check your inbox and spam folder.')
+      await resendVerification(targetEmail);
+      setMessage('Verification email sent. Please check your inbox and spam folder.');
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Failed to resend verification email.')
+      setMessage(err instanceof Error ? err.message : 'Failed to resend verification email.');
     } finally {
-      setResending(false)
+      setResending(false);
     }
-  }
+  };
 
   const handleCheck = async () => {
-    setChecking(true)
-    setMessage(null)
+    setChecking(true);
+    setMessage(null);
     try {
-      await refreshSession()
+      await refreshSession();
       if (emailVerified) {
-        if (redirectAfterVerify) navigate('/dashboard')
-        return
+        if (redirectAfterVerify) navigate('/dashboard');
+        return;
       }
       // No verified session found — the user likely needs to complete the
       // verification link (which logs them in) or sign in again.
-      setMessage(
-        'Verification not detected yet. Click the link in the email, then sign in below.',
-      )
+      setMessage('Verification not detected yet. Click the link in the email, then sign in below.');
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Could not check verification status.')
+      setMessage(err instanceof Error ? err.message : 'Could not check verification status.');
     } finally {
-      setChecking(false)
+      setChecking(false);
     }
-  }
+  };
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-4">
@@ -68,8 +66,8 @@ export default function VerifyEmailNotice({
 
         <p className="text-sm text-muted-foreground leading-relaxed">
           We sent a verification link to{' '}
-          <span className="text-foreground">{targetEmail || 'your email address'}</span>.
-          Click the link to verify your account, then return here to continue.
+          <span className="text-foreground">{targetEmail || 'your email address'}</span>. Click the
+          link to verify your account, then return here to continue.
         </p>
 
         <div className="space-y-3 pt-2">
@@ -102,5 +100,5 @@ export default function VerifyEmailNotice({
         )}
       </div>
     </div>
-  )
+  );
 }

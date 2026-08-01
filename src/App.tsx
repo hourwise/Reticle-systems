@@ -1,14 +1,14 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
-import Layout from '@components/layout/Layout'
-import Home from '@pages/Home'
-import Auth from '@pages/Auth'
-import Intake from '@pages/Intake'
-import Dashboard from '@pages/Dashboard'
-import Report from '@pages/Report'
-import AuthGuard from '@components/AuthGuard'
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
+import Layout from '@components/layout/Layout';
+import Home from '@pages/Home';
+import Auth from '@pages/Auth';
+import Intake from '@pages/Intake';
+import Dashboard from '@pages/Dashboard';
+import Report from '@pages/Report';
+import AuthGuard from '@components/AuthGuard';
 
-const queryClient = new QueryClient()
+const queryClient = new QueryClient();
 
 function App() {
   return (
@@ -46,8 +46,7 @@ function App() {
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>
-  )
+  );
 }
 
-export default App
-
+export default App;

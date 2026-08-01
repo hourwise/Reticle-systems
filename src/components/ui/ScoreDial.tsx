@@ -1,29 +1,29 @@
-import { motion } from 'framer-motion'
+import { motion } from 'framer-motion';
 
 interface ScoreDialProps {
   /** Score 0–100 */
-  score: number
+  score: number;
   /** Label under the score */
-  label: string
+  label: string;
   /** Size in px */
-  size?: number
+  size?: number;
   /** Stroke width of the ring */
-  strokeWidth?: number
-  className?: string
+  strokeWidth?: number;
+  className?: string;
 }
 
 function scoreColor(score: number): string {
-  if (score >= 80) return '#22c55e' // green
-  if (score >= 60) return '#eab308' // yellow
-  if (score >= 40) return '#f97316' // orange
-  return '#ef4444' // red
+  if (score >= 80) return '#22c55e'; // green
+  if (score >= 60) return '#eab308'; // yellow
+  if (score >= 40) return '#f97316'; // orange
+  return '#ef4444'; // red
 }
 
 function scoreLabel(score: number): string {
-  if (score >= 80) return 'GOOD'
-  if (score >= 60) return 'FAIR'
-  if (score >= 40) return 'WEAK'
-  return 'POOR'
+  if (score >= 80) return 'GOOD';
+  if (score >= 60) return 'FAIR';
+  if (score >= 40) return 'WEAK';
+  return 'POOR';
 }
 
 export default function ScoreDial({
@@ -33,11 +33,11 @@ export default function ScoreDial({
   strokeWidth = 6,
   className = '',
 }: ScoreDialProps) {
-  const radius = (size - strokeWidth) / 2
-  const circumference = 2 * Math.PI * radius
-  const progress = Math.min(100, Math.max(0, score))
-  const offset = circumference - (progress / 100) * circumference
-  const color = scoreColor(progress)
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const progress = Math.min(100, Math.max(0, score));
+  const offset = circumference - (progress / 100) * circumference;
+  const color = scoreColor(progress);
 
   return (
     <div className={`flex flex-col items-center gap-2 ${className}`}>
@@ -82,5 +82,5 @@ export default function ScoreDial({
         {label}
       </span>
     </div>
-  )
+  );
 }

@@ -1,19 +1,19 @@
-import { useState, useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft } from 'lucide-react'
-import { useIntakeStore } from '@/stores/intakeStore'
-import { useAuthStore } from '@/stores/authStore'
-import { useProjects } from '@/hooks/useProjects'
+import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowLeft } from 'lucide-react';
+import { useIntakeStore } from '@/stores/intakeStore';
+import { useAuthStore } from '@/stores/authStore';
+import { useProjects } from '@/hooks/useProjects';
 
 // ─── Step definitions ────────────────────────────────────────────
 
 interface StepDefinition {
-  prompt: string
-  subtext?: string
-  type: 'buttons' | 'text' | 'text-optional'
-  options?: { label: string; value: string }[]
-  placeholder?: string
+  prompt: string;
+  subtext?: string;
+  type: 'buttons' | 'text' | 'text-optional';
+  options?: { label: string; value: string }[];
+  placeholder?: string;
 }
 
 const STEPS: StepDefinition[] = [
@@ -112,7 +112,7 @@ const STEPS: StepDefinition[] = [
     type: 'text-optional',
     placeholder: 'e.g. Small business owners, indie hackers...',
   },
-]
+];
 
 // ─── Answer key mapping to store ─────────────────────────────────
 
@@ -126,7 +126,7 @@ type AnswerKey =
   | 'acceptsPayments'
   | 'backendUsed'
   | 'projectStatus'
-  | 'targetAudience'
+  | 'targetAudience';
 
 const ANSWER_KEYS: AnswerKey[] = [
   'auditType',
@@ -139,40 +139,39 @@ const ANSWER_KEYS: AnswerKey[] = [
   'backendUsed',
   'projectStatus',
   'targetAudience',
-]
+];
 
 // ─── Component ────────────────────────────────────────────────────
 
 export default function Intake() {
-  const navigate = useNavigate()
-  const { step, answers, setAnswer, nextStep, prevStep, isComplete, reset } =
-    useIntakeStore()
-  const { user } = useAuthStore()
-  const { saveProject } = useProjects()
+  const navigate = useNavigate();
+  const { step, answers, setAnswer, nextStep, prevStep, isComplete, reset } = useIntakeStore();
+  const { user } = useAuthStore();
+  const { saveProject } = useProjects();
 
-  const currentStep = STEPS[step]
-  const answerKey = ANSWER_KEYS[step]
-  const currentValue = answers[answerKey]
+  const currentStep = STEPS[step];
+  const answerKey = ANSWER_KEYS[step];
+  const currentValue = answers[answerKey];
 
   // Text input state
-  const [textValue, setTextValue] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [savedProjectId, setSavedProjectId] = useState<string | null>(null)
+  const [textValue, setTextValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [savedProjectId, setSavedProjectId] = useState<string | null>(null);
 
   // Sync text input with stored value when step changes
   useEffect(() => {
-    if (!currentStep) return
+    if (!currentStep) return;
     if (currentStep.type === 'text' || currentStep.type === 'text-optional') {
-      setTextValue(typeof currentValue === 'string' ? currentValue : '')
+      setTextValue(typeof currentValue === 'string' ? currentValue : '');
     }
-  }, [step, currentStep?.type, currentValue])
+  }, [step, currentStep, currentValue]);
 
   // Auto-save project when intake completes
   useEffect(() => {
-    if (!isComplete || !answers.projectName || savedProjectId) return
+    if (!isComplete || !answers.projectName || savedProjectId) return;
 
     const save = async () => {
-      setSaving(true)
+      setSaving(true);
       try {
         const project = await saveProject({
           name: answers.projectName,
@@ -185,49 +184,49 @@ export default function Intake() {
           storesUserData: answers.storesUserData,
           acceptsPayments: answers.acceptsPayments,
           targetAudience: answers.targetAudience,
-        })
-        setSavedProjectId(project.id)
+        });
+        setSavedProjectId(project.id);
       } catch {
         // Error surfaced via useProjects hook
       } finally {
-        setSaving(false)
+        setSaving(false);
       }
-    }
+    };
 
-    save()
-  }, [isComplete, answers, savedProjectId, saveProject])
+    save();
+  }, [isComplete, answers, savedProjectId, saveProject]);
 
   // ── Handlers ──────────────────────────────────────────────────
 
   const handleSelect = useCallback(
     (value: string) => {
-      setAnswer(answerKey, value as never)
-      nextStep()
+      setAnswer(answerKey, value as never);
+      nextStep();
     },
-    [answerKey, setAnswer, nextStep],
-  )
+    [answerKey, setAnswer, nextStep]
+  );
 
   const handleTextSubmit = useCallback(() => {
-    if (currentStep.type === 'text' && !textValue.trim()) return
-    setAnswer(answerKey, textValue.trim() as never)
-    nextStep()
-  }, [currentStep?.type, textValue, answerKey, setAnswer, nextStep])
+    if (currentStep.type === 'text' && !textValue.trim()) return;
+    setAnswer(answerKey, textValue.trim() as never);
+    nextStep();
+  }, [currentStep?.type, textValue, answerKey, setAnswer, nextStep]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter') handleTextSubmit()
+      if (e.key === 'Enter') handleTextSubmit();
     },
-    [handleTextSubmit],
-  )
+    [handleTextSubmit]
+  );
 
   const handleReset = useCallback(() => {
-    reset()
-    setTextValue('')
-  }, [reset])
+    reset();
+    setTextValue('');
+  }, [reset]);
 
   const handleViewDashboard = useCallback(() => {
-    navigate('/dashboard')
-  }, [navigate])
+    navigate('/dashboard');
+  }, [navigate]);
 
   // ── Completion screen ─────────────────────────────────────────
 
@@ -245,9 +244,7 @@ export default function Intake() {
           </h1>
 
           <p className="text-lg text-muted-foreground">
-            {saving
-              ? 'PERSISTING YOUR PROJECT DATA.'
-              : 'YOUR PROJECT IS READY FOR ASSESSMENT.'}
+            {saving ? 'PERSISTING YOUR PROJECT DATA.' : 'YOUR PROJECT IS READY FOR ASSESSMENT.'}
           </p>
 
           {/* Summary */}
@@ -289,7 +286,7 @@ export default function Intake() {
           </div>
         </motion.div>
       </div>
-    )
+    );
   }
 
   // ── Question screen ───────────────────────────────────────────
@@ -316,7 +313,7 @@ export default function Intake() {
           <div className="h-0.5 w-full bg-border">
             <motion.div
               className="h-full bg-foreground"
-              initial={{ width: `${((step) / STEPS.length) * 100}%` }}
+              initial={{ width: `${(step / STEPS.length) * 100}%` }}
               animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
               transition={{ duration: 0.3 }}
             />
@@ -338,9 +335,7 @@ export default function Intake() {
             </h2>
 
             {currentStep.subtext && (
-              <p className="text-sm text-muted-foreground -mt-4">
-                {currentStep.subtext}
-              </p>
+              <p className="text-sm text-muted-foreground -mt-4">{currentStep.subtext}</p>
             )}
 
             {/* Button options */}
@@ -390,18 +385,12 @@ export default function Intake() {
             <div
               key={i}
               className={`w-1.5 h-1.5 rounded-full transition-colors ${
-                i === step
-                  ? 'bg-foreground'
-                  : i < step
-                    ? 'bg-muted-foreground'
-                    : 'bg-border'
+                i === step ? 'bg-foreground' : i < step ? 'bg-muted-foreground' : 'bg-border'
               }`}
             />
           ))}
         </div>
       </div>
     </div>
-  )
+  );
 }
-
-

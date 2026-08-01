@@ -1,12 +1,8 @@
-import { CheckCircle, Clock, RotateCw, XCircle, MinusCircle } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
+import { CheckCircle, Clock, RotateCw, XCircle, MinusCircle } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 type VerificationStatus =
-  | 'not_started'
-  | 'user_claimed_fixed'
-  | 'verified'
-  | 'still_failing'
-  | 'not_applicable'
+  'not_started' | 'user_claimed_fixed' | 'verified' | 'still_failing' | 'not_applicable';
 
 const STATUS_CONFIG: Record<
   VerificationStatus,
@@ -42,14 +38,14 @@ const STATUS_CONFIG: Record<
     bg: 'rgba(107,114,128,0.05)',
     Icon: MinusCircle,
   },
-}
+};
 
 interface VerificationStatusBadgeProps {
-  status: VerificationStatus
+  status: VerificationStatus;
   /** If interactive, clicking triggers onMarkFixed / onRescan etc. */
-  onMarkFixed?: () => void
-  onRescan?: () => void
-  className?: string
+  onMarkFixed?: () => void;
+  onRescan?: () => void;
+  className?: string;
 }
 
 export default function VerificationStatusBadge({
@@ -58,8 +54,8 @@ export default function VerificationStatusBadge({
   onRescan,
   className = '',
 }: VerificationStatusBadgeProps) {
-  const config = STATUS_CONFIG[status] || STATUS_CONFIG.not_started
-  const Icon = config.Icon
+  const config = STATUS_CONFIG[status] || STATUS_CONFIG.not_started;
+  const Icon = config.Icon;
 
   return (
     <div className={`flex items-center gap-2 flex-wrap ${className}`}>
@@ -98,5 +94,5 @@ export default function VerificationStatusBadge({
         </button>
       )}
     </div>
-  )
+  );
 }

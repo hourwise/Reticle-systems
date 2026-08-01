@@ -1,20 +1,20 @@
-import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { useAuthStore } from '@/stores/authStore'
-import { LogOut, LayoutDashboard, Search, User, Menu, X } from 'lucide-react'
-import { useState, useCallback } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useAuthStore } from '@/stores/authStore';
+import { LogOut, LayoutDashboard, Search, User, Menu, X } from 'lucide-react';
+import { useState, useCallback } from 'react';
 
 export default function Header() {
-  const { user, logOut } = useAuthStore()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const [menuOpen, setMenuOpen] = useState(false)
+  const { user, logOut } = useAuthStore();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const handleLogOut = useCallback(async () => {
-    await logOut()
-    navigate('/')
-  }, [logOut, navigate])
+    await logOut();
+    navigate('/');
+  }, [logOut, navigate]);
 
-  const isActive = (path: string) => location.pathname === path
+  const isActive = (path: string) => location.pathname === path;
 
   return (
     <header className="border-b border-border bg-background/80 backdrop-blur-sm sticky top-0 z-50">
@@ -112,8 +112,8 @@ export default function Header() {
             <p className="px-3 text-xs text-muted-foreground">{user.email}</p>
             <button
               onClick={() => {
-                setMenuOpen(false)
-                handleLogOut()
+                setMenuOpen(false);
+                handleLogOut();
               }}
               className="flex items-center gap-2 px-3 py-2 text-sm tracking-wider text-muted-foreground hover:text-foreground transition-colors w-full"
             >
@@ -124,5 +124,5 @@ export default function Header() {
         </nav>
       )}
     </header>
-  )
+  );
 }

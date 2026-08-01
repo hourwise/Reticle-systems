@@ -1,57 +1,65 @@
-import { useState, useCallback, useEffect } from 'react'
-import { useAuthStore } from '@/stores/authStore'
-import { getStorageAdapter, type StoredProject } from '@/lib/storage'
+import { useState, useCallback, useEffect } from 'react';
+import { useAuthStore } from '@/stores/authStore';
+import { getStorageAdapter, type StoredProject } from '@/lib/storage';
 
 interface UseProjectsReturn {
-  projects: StoredProject[]
-  loading: boolean
-  error: string | null
-  saveProject: (project: Omit<StoredProject, 'userId' | 'id' | 'createdAt' | 'updatedAt'> & { id?: string; userId?: string }) => Promise<StoredProject>
-  deleteProject: (projectId: string) => Promise<void>
-  refresh: () => Promise<void>
+  projects: StoredProject[];
+  loading: boolean;
+  error: string | null;
+  saveProject: (
+    project: Omit<StoredProject, 'userId' | 'id' | 'createdAt' | 'updatedAt'> & {
+      id?: string;
+      userId?: string;
+    }
+  ) => Promise<StoredProject>;
+  deleteProject: (projectId: string) => Promise<void>;
+  refresh: () => Promise<void>;
 }
 
 export function useProjects(): UseProjectsReturn {
-  const { user } = useAuthStore()
-  const adapter = getStorageAdapter()
+  const { user } = useAuthStore();
+  const adapter = getStorageAdapter();
 
-  const [projects, setProjects] = useState<StoredProject[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [projects, setProjects] = useState<StoredProject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!user) {
-      setProjects([])
-      setLoading(false)
-      return
+      setProjects([]);
+      setLoading(false);
+      return;
     }
 
-    setLoading(true)
-    setError(null)
+    setLoading(true);
+    setError(null);
 
     try {
-      const list = await adapter.listProjects(user.id)
-      setProjects(list)
+      const list = await adapter.listProjects(user.id);
+      setProjects(list);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load projects'
-      setError(message)
+      const message = err instanceof Error ? err.message : 'Failed to load projects';
+      setError(message);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [user, adapter])
+  }, [user, adapter]);
 
   // Load on mount and when user changes
   useEffect(() => {
-    refresh()
-  }, [refresh])
+    refresh();
+  }, [refresh]);
 
   const saveProject = useCallback(
     async (
-      input: Omit<StoredProject, 'userId' | 'id' | 'createdAt' | 'updatedAt'> & { id?: string; userId?: string },
+      input: Omit<StoredProject, 'userId' | 'id' | 'createdAt' | 'updatedAt'> & {
+        id?: string;
+        userId?: string;
+      }
     ): Promise<StoredProject> => {
-      if (!user) throw new Error('Must be signed in to save a project')
+      if (!user) throw new Error('Must be signed in to save a project');
 
-      const now = new Date().toISOString()
+      const now = new Date().toISOString();
 
       const project: StoredProject = {
         id: input.id || crypto.randomUUID(),
@@ -68,49 +76,49 @@ export function useProjects(): UseProjectsReturn {
         targetAudience: input.targetAudience,
         createdAt: now,
         updatedAt: now,
-      }
+      };
 
-      setError(null)
+      setError(null);
 
       try {
-        await adapter.saveProject(project)
+        await adapter.saveProject(project);
 
         // Update local state optimistically
         setProjects((prev) => {
-          const idx = prev.findIndex((p) => p.id === project.id)
+          const idx = prev.findIndex((p) => p.id === project.id);
           if (idx >= 0) {
-            const updated = [...prev]
-            updated[idx] = project
-            return updated
+            const updated = [...prev];
+            updated[idx] = project;
+            return updated;
           }
-          return [project, ...prev]
-        })
+          return [project, ...prev];
+        });
 
-        return project
+        return project;
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Failed to save project'
-        setError(message)
-        throw err
+        const message = err instanceof Error ? err.message : 'Failed to save project';
+        setError(message);
+        throw err;
       }
     },
-    [user, adapter],
-  )
+    [user, adapter]
+  );
 
   const deleteProject = useCallback(
     async (projectId: string) => {
-      setError(null)
+      setError(null);
 
       try {
-        await adapter.deleteProject(projectId)
-        setProjects((prev) => prev.filter((p) => p.id !== projectId))
+        await adapter.deleteProject(projectId);
+        setProjects((prev) => prev.filter((p) => p.id !== projectId));
       } catch (err) {
-        const message = err instanceof Error ? err.message : 'Failed to delete project'
-        setError(message)
-        throw err
+        const message = err instanceof Error ? err.message : 'Failed to delete project';
+        setError(message);
+        throw err;
       }
     },
-    [adapter],
-  )
+    [adapter]
+  );
 
-  return { projects, loading, error, saveProject, deleteProject, refresh }
+  return { projects, loading, error, saveProject, deleteProject, refresh };
 }

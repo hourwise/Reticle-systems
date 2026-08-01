@@ -1,53 +1,63 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { Search, Trash2, ExternalLink, Clock, Activity, Shield, Globe, Rocket, TrendingUp } from 'lucide-react'
-import { useAuthStore } from '@/stores/authStore'
-import { useProjects } from '@/hooks/useProjects'
-import type { StoredProject } from '@/lib/storage'
-import ProfessionalisationLevelCard from '@/components/ui/ProfessionalisationLevelCard'
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+  Search,
+  Trash2,
+  ExternalLink,
+  Clock,
+  Activity,
+  Shield,
+  Globe,
+  Rocket,
+  TrendingUp,
+} from 'lucide-react';
+import { useAuthStore } from '@/stores/authStore';
+import { useProjects } from '@/hooks/useProjects';
+import type { StoredProject } from '@/lib/storage';
+import ProfessionalisationLevelCard from '@/components/ui/ProfessionalisationLevelCard';
 
 // ─── Helpers ─────────────────────────────────────────────────────
 
 function formatDate(iso: string): string {
-  const d = new Date(iso)
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function getStatusColor(status: string | null): string {
   switch (status) {
     case 'launched':
-      return '#22c55e'
+      return '#22c55e';
     case 'pre_launch':
-      return '#eab308'
+      return '#eab308';
     case 'idea':
-      return '#3b82f6'
+      return '#3b82f6';
     default:
-      return '#6b7280'
+      return '#6b7280';
   }
 }
 
 function getProjectStats(projects: StoredProject[]) {
-  const total = projects.length
-  const launched = projects.filter((p) => p.status === 'launched').length
-  const preLaunch = projects.filter((p) => p.status === 'pre_launch').length
-  const ideas = projects.filter((p) => p.status === 'idea').length
-  const withUrl = projects.filter((p) => p.websiteUrl).length
+  const total = projects.length;
+  const launched = projects.filter((p) => p.status === 'launched').length;
+  const preLaunch = projects.filter((p) => p.status === 'pre_launch').length;
+  const ideas = projects.filter((p) => p.status === 'idea').length;
+  const withUrl = projects.filter((p) => p.websiteUrl).length;
 
-  return { total, launched, preLaunch, ideas, withUrl }
+  return { total, launched, preLaunch, ideas, withUrl };
 }
 
 function getProfessionalisationLevels(projects: StoredProject[]): Array<{
-  level: number
-  label: string
-  description: string
-  unlocked: boolean
-  current: boolean
+  level: number;
+  label: string;
+  description: string;
+  unlocked: boolean;
+  current: boolean;
 }> {
-  const hasProjects = projects.length > 0
-  const hasLaunched = projects.some((p) => p.status === 'launched')
-  const hasUrl = projects.some((p) => p.websiteUrl)
-  const hasAuth = projects.some((p) => p.hasAuth === 'yes')
+  const hasProjects = projects.length > 0;
+  const hasLaunched = projects.some((p) => p.status === 'launched');
+  const hasUrl = projects.some((p) => p.websiteUrl);
+  const hasAuth = projects.some((p) => p.hasAuth === 'yes');
 
   return [
     {
@@ -60,7 +70,8 @@ function getProfessionalisationLevels(projects: StoredProject[]): Array<{
     {
       level: 2,
       label: 'SECURE & VERIFIED',
-      description: 'Critical security issues are resolved. Authentication and data handling pass review.',
+      description:
+        'Critical security issues are resolved. Authentication and data handling pass review.',
       unlocked: hasProjects && hasAuth,
       current: hasProjects && hasAuth && !hasLaunched,
     },
@@ -85,7 +96,7 @@ function getProfessionalisationLevels(projects: StoredProject[]): Array<{
       unlocked: false,
       current: false,
     },
-  ]
+  ];
 }
 
 // ─── Project Card ────────────────────────────────────────────────
@@ -95,11 +106,11 @@ function ProjectCard({
   onDelete,
   index,
 }: {
-  project: StoredProject
-  onDelete: (id: string) => void
-  index: number
+  project: StoredProject;
+  onDelete: (id: string) => void;
+  index: number;
 }) {
-  const [confirming, setConfirming] = useState(false)
+  const [confirming, setConfirming] = useState(false);
 
   return (
     <motion.div
@@ -116,7 +127,11 @@ function ProjectCard({
             </h2>
             {project.websiteUrl && (
               <a
-                href={project.websiteUrl.startsWith('http') ? project.websiteUrl : `https://${project.websiteUrl}`}
+                href={
+                  project.websiteUrl.startsWith('http')
+                    ? project.websiteUrl
+                    : `https://${project.websiteUrl}`
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
@@ -217,13 +232,13 @@ function ProjectCard({
         )}
       </div>
     </motion.div>
-  )
+  );
 }
 
 // ─── Stats Bar ───────────────────────────────────────────────────
 
 function StatsBar({ projects }: { projects: StoredProject[] }) {
-  const stats = getProjectStats(projects)
+  const stats = getProjectStats(projects);
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -250,15 +265,15 @@ function StatsBar({ projects }: { projects: StoredProject[] }) {
         </motion.div>
       ))}
     </div>
-  )
+  );
 }
 
 // ─── Dashboard Page ──────────────────────────────────────────────
 
 export default function Dashboard() {
-  const { user } = useAuthStore()
-  const { projects, loading, error, deleteProject, refresh } = useProjects()
-  const levels = getProfessionalisationLevels(projects)
+  const { user } = useAuthStore();
+  const { projects, loading, error, deleteProject, refresh } = useProjects();
+  const levels = getProfessionalisationLevels(projects);
 
   return (
     <div className="px-4 py-10">
@@ -267,9 +282,7 @@ export default function Dashboard() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-3xl font-bold hal-text tracking-widest">DASHBOARD</h1>
-            <p className="text-xs text-muted-foreground tracking-wider mt-1">
-              {user?.email}
-            </p>
+            <p className="text-xs text-muted-foreground tracking-wider mt-1">{user?.email}</p>
           </div>
           <Link to="/intake" className="hal-button text-sm flex items-center gap-2">
             <Search size={14} /> [ NEW SCAN ]
@@ -312,12 +325,7 @@ export default function Dashboard() {
                 {projects.length > 0 ? (
                   <div className="space-y-4">
                     {projects.map((p, i) => (
-                      <ProjectCard
-                        key={p.id}
-                        project={p}
-                        onDelete={deleteProject}
-                        index={i}
-                      />
+                      <ProjectCard key={p.id} project={p} onDelete={deleteProject} index={i} />
                     ))}
                   </div>
                 ) : (
@@ -403,6 +411,5 @@ export default function Dashboard() {
         )}
       </div>
     </div>
-  )
+  );
 }
-

@@ -8,7 +8,7 @@ export const BUILDERS = [
   'Claude',
   'v0',
   'Other',
-] as const
+] as const;
 
 // Payment tiers
 export const PRICING = {
@@ -36,7 +36,7 @@ export const PRICING = {
     credits: 100,
     description: 'Complete audit + growth plan',
   },
-} as const
+} as const;
 
 // Severity levels
 export const SEVERITY_LEVELS = {
@@ -45,7 +45,7 @@ export const SEVERITY_LEVELS = {
   medium: 'medium',
   high: 'high',
   critical: 'critical',
-} as const
+} as const;
 
 // Categories
 export const FINDING_CATEGORIES = {
@@ -58,12 +58,11 @@ export const FINDING_CATEGORIES = {
   AI: 'ai',
   SEO: 'seo',
   GROWTH: 'growth',
-} as const
+} as const;
 
 // Feature flags
 export const FEATURES = {
   PAYMENTS: import.meta.env.VITE_ENABLE_PAYMENTS === 'true',
   AI_FEATURES: import.meta.env.VITE_ENABLE_AI_FEATURES === 'true',
   REPO_SCAN: import.meta.env.VITE_ENABLE_REPO_SCAN === 'true',
-} as const
-
+} as const;
