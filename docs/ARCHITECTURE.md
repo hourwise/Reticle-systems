@@ -1,6 +1,6 @@
 # Architecture — Reticle Systems
 
-**Last updated:** 2026-07-12  
+**Last updated:** 2026-08-01  
 **Status:** Current-state and target architecture documented separately.
 
 ---
@@ -35,12 +35,15 @@
 │  Supabase (canonical)    │   │  Firebase (legacy)            │
 │                          │   │                              │
 │  • Auth (email/password) │   │  • Cloud Function: scan-url   │
-│  • PostgreSQL + RLS      │   │    (duplicate, not used by    │
-│  • Edge Functions        │   │     frontend)                 │
-│    └── scan-url          │   │  • No Firestore rules         │
-│  • Storage (configured   │   │  • No Storage rules           │
-│    but not wired to UI)  │   │  • Project: "vibesheild"      │
-│                          │   │  • Not deployed/active        │
+│    + email verification  │   │    (duplicate, not used by    │
+│  • PostgreSQL + RLS      │   │     frontend)                 │
+│    (migrations 001-003)  │   │  • No Firestore rules         │
+│  • Edge Functions        │   │  • No Storage rules           │
+│    ├── scan-url          │   │  • Project: "vibesheild"      │
+│    └── scan-secrets      │   │  • Deprecated — see           │
+│  • Storage (private      │   │    firebase/DEPRECATED.md     │
+│    per-user 'uploads')   │   │  • Not deployed/active        │
+│                          │   │                              │
 │  Project ID:             │   │                              │
 │  clgjsuzpuqhtbhyrfpte    │   │                              │
 └──────────────────────────┘   └──────────────────────────────┘
@@ -51,13 +54,12 @@
 - No server-side AI calls (OpenAI, Claude, etc.)
 - No Stripe integration
 - No GitHub OAuth or repo access
-- No file upload pipeline
-- No secret scanning
+- No file upload pipeline (storage adapter exists; no UI)
 - No code analysis (Semgrep, Gitleaks, npm audit)
-- No automated tests
-- No CI/CD
 - No credit/payment enforcement
 - No real O.D.I.N. orchestration (multi-model routing, planning, etc.)
+
+**Added since 2026-07-12:** deterministic secret scanning (`scan-secrets`), automated tests (Vitest + Deno), CI workflow, RLS hardening migration, free/paid report access infrastructure.
 
 ### Auth Flow (Current)
 
@@ -68,16 +70,19 @@ User signs up/in via Supabase Auth
 authStore.onAuthStateChange updates Zustand
         |
         v
-AuthGuard checks user !== null
+AuthGuard checks user
         |
-   ┌────┴────┐
-   │  null?  │──Yes──▶ Redirect to /auth
-   │         │
-   │  user?  │──Yes──▶ Render children
-   └─────────┘
-        |
-   BUT: /auth page has "Skip for now" button
-   that navigates to /dashboard without auth
+   ┌────┴──────┐
+   │  null?    │──Yes──▶ Redirect to /auth
+   │           │
+   │  email    │──Yes──▶ Show VerifyEmailNotice
+   │  unverified│        (blocked until confirmed)
+   │           │
+   │  verified?│──Yes──▶ Render children
+   └───────────┘
+
+Email confirmation required since 2026-08-01.
+The former "Skip for now" bypass has been removed.
 ```
 
 ---
@@ -155,9 +160,9 @@ AuthGuard checks user !== null
 
 ### Recommended Actions
 
-1. Remove or archive the `firebase/` directory once the Supabase path is confirmed stable.
-2. Update all documentation references from "Firebase" to "Supabase".
-3. If Firebase is retained for any specific capability, document the exact responsibility split and create an ADR.
+1. ~~Remove or archive the `firebase/` directory once the Supabase path is confirmed stable~~ — **2026-08-01:** deprecation documented in `firebase/DEPRECATED.md`; physical removal remains pending production confirmation.
+2. Update all documentation references from "Firebase" to "Supabase" — in progress; new docs use Supabase only.
+3. If Firebase is retained for any specific capability, document the exact responsibility split and create an ADR — not applicable; no capability is retained on Firebase.
 
 ---
 
@@ -214,10 +219,10 @@ See `supabase/migrations/001_initial_schema.sql` for the full schema. Key entiti
 
 | Boundary | Current State | Required State |
 |---|---|---|
-| Auth enforcement | Supabase Auth + AuthGuard with bypass | Remove bypass; require email verification |
-| Row-Level Security | Policies in migration | Must be tested and verified |
-| API key exposure | Supabase anon key only (safe) | Maintain; never add service-role key to frontend |
+| Auth enforcement | Supabase Auth + AuthGuard; **bypass removed; email verification required** (2026-08-01) | Verify end-to-end on live Supabase |
+| Row-Level Security | Policies in migrations 001–003; **pgTAP tests written** (2026-08-01) | Execute tests against local/remote Supabase |
+| API key exposure | Supabase anon key only (safe); secret scanner in CI (`check:secrets`) | Maintain; never add service-role key to frontend |
 | AI calls | None | Backend-only; never from browser |
 | Payment trust | None | Webhook signature verification required |
-| File uploads | Not implemented | Authenticated user paths; scan isolation |
-| Report access | No server-side ownership check on report view | Must verify `project.user_id === auth.uid()` |
+| File uploads | Private per-user `uploads` bucket + RLS policies (migration 002); adapter uses signed URLs | Wire to UI; live verification |
+| Report access | Edge functions verify ownership; RLS scopes client reads; free/paid gating infra added | Live verification; free tier enforcement when payments enabled |

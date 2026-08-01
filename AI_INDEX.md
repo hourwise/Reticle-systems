@@ -8,7 +8,7 @@
 
 **Reticle Systems** is a launch-readiness and product-assurance platform for AI-built applications. Its first commercial wedge is **BuildProof / O.D.I.N. Review** — a guided, non-chat interface that checks AI-built projects for security, structure, SEO, and launch readiness.
 
-**Current maturity:** Early frontend with Supabase authentication, guided intake, dashboard, and basic URL scanning. Not production-ready.
+**Current maturity:** Supabase auth (bypass removed, email verification required), guided intake, dashboard, URL scanning, and deterministic secret scanning. Automated tests (Vitest + Deno), CI workflow, and hardened RLS are in place but not yet deployed/verified against live Supabase.
 
 ---
 
@@ -24,6 +24,7 @@
 | **Operational** | [Architecture](ARCHITECTURE.md) | Current and target architecture. |
 | **Operational** | [Testing & Verification](TESTING_AND_VERIFICATION.md) | Available commands, missing tests, manual checklist. |
 | **Operational** | [Roadmap](ROADMAP.md) | Ordered, dependency-aware implementation sequence. |
+| **Operational** | [Work Still To Be Done](WORK_STILL_TO_BE_DONE.md) | Outstanding work and blocker-clearing instructions. |
 | **Operational** | [Security Policy](SECURITY.md) | Non-negotiable security requirements. |
 | **Operational** | [Privacy Policy](PRIVACY.md) | Data handling and retention. |
 | **Operational** | [Agent Rules](AGENT_RULES.md) | Rules for AI coding agents. |
@@ -47,12 +48,16 @@ reticle-systems/
         Layout.tsx              # Page shell
       ui/                       # Reusable UI components
     hooks/
-      useAudit.ts               # Scan orchestration + Supabase queries
+      useAudit.ts               # Scan orchestration (url + secret scans) + Supabase queries
       useProjects.ts            # Project CRUD via storage adapter
     lib/
       constants.ts              # Builders, pricing tiers, feature flags
       queryClient.ts            # TanStack Query config
       supabaseClient.ts         # Supabase client init
+      scoring.ts                # Intake findings + heuristic scoring (unit-tested)
+      repairPrompts.ts          # Repair prompt generation (unit-tested)
+      url.ts                    # URL normalisation (unit-tested)
+      reportAccess.ts           # Free/paid report gating (unit-tested)
       storage/                  # Storage adapter pattern
         index.ts                # Adapter selector (Supabase → localStorage fallback)
         types.ts                # StorageAdapter interface
@@ -60,25 +65,38 @@ reticle-systems/
         supabaseAdapter.ts      # Supabase PostgreSQL implementation
     pages/
       Home.tsx                  # Landing page
-      Auth.tsx                  # Sign in / sign up
+      Auth.tsx                  # Sign in / sign up + email verification prompt
       Intake.tsx                # 10-step guided project intake
       Dashboard.tsx             # Project list + professionalisation levels
-      Report.tsx                # Tabbed report with findings + repair prompts
+      Report.tsx                # Tabbed report (overview/security/secrets/seo/growth/repairs)
     stores/
       authStore.ts              # Zustand auth state + Supabase auth listener
       intakeStore.ts            # Zustand intake wizard state
     types/
       database.ts               # Database entity types
       report.ts                 # Finding, score, verification types
-  firebase/                     # Legacy Firebase Cloud Function (NOT used by frontend)
-    functions/
-      src/index.ts              # URL scanning function (duplicate of Supabase version)
+    test/
+      setup.ts                  # Vitest setup (@testing-library/jest-dom)
+  firebase/                     # Legacy Firebase Cloud Function (DEPRECATED — see firebase/DEPRECATED.md)
   supabase/                     # Canonical backend
     config.toml                 # Local Supabase config
     migrations/
-      001_initial_schema.sql    # Full database schema (profiles, projects, audit_jobs, findings, reports, credits, payments, AI logs, scanner_rules)
+      001_initial_schema.sql    # Full database schema + base RLS
+      002_harden_rls_and_storage.sql  # RLS hardening + per-user storage bucket
+      003_extend_audit_types.sql      # audit_type includes secret_scan
+    tests/
+      rls_policies_test.sql     # pgTAP RLS test suite (run with `supabase db test`)
     functions/
-      scan-url/index.ts         # Supabase Edge Function: URL scanning
+      scan-url/index.ts         # Edge Function: URL scanning (ownership + SSRF hardened)
+      scan-secrets/index.ts     # Edge Function: deterministic secret scanning
+      _shared/audit.ts          # Shared audit logic (Deno-tested)
+      _shared/audit_test.ts     # 18 Deno tests
+      _shared/secrets.ts        # Shared secret-detection logic (Deno-tested)
+      _shared/secrets_test.ts   # 14 Deno tests
+  scripts/
+    check-secrets.mjs           # Repository secret scanner (`npm run check:secrets`)
+  .github/
+    workflows/ci.yml            # CI: lint, type-check, format, build, Vitest, Deno, secrets
   docs/                         # All documentation (see hierarchy)
   dist/                         # Build output (generated — do not edit)
   node_modules/                 # Dependencies (generated — do not edit)
@@ -105,9 +123,13 @@ npm run format:check  # Prettier check
 npm run format        # Prettier write
 npm run build         # Production build (tsc + vite build)
 npm run preview       # Preview production build
+npm test              # Vitest unit tests (24 tests)
+npm run test:functions # Deno tests for edge-function modules (32 tests)
+npm run test:all      # Both test suites
+npm run check:secrets # Repository secret scan
 ```
 
-**No test command exists.** `npm test` will fail.
+Edge-function tests require [Deno](https://deno.land) on PATH. RLS tests require local Supabase (Docker): `supabase start && supabase db test`.
 
 ---
 
@@ -123,17 +145,26 @@ npm run preview       # Preview production build
 
 These files enforce or describe security boundaries:
 
-- `supabase/migrations/001_initial_schema.sql` — RLS policies (not verified)
-- `src/stores/authStore.ts` — Auth state management
-- `src/components/AuthGuard.tsx` — Route protection (currently has bypass)
+- `supabase/migrations/001_initial_schema.sql` + `002_harden_rls_and_storage.sql` — RLS policies and storage bucket policies
+- `supabase/tests/rls_policies_test.sql` — RLS invariant tests (run with `supabase db test`)
+- `supabase/functions/_shared/audit.ts` — SSRF guard (`isPublicUrl`) + URL normalisation
+- `supabase/functions/scan-url/index.ts` — ownership + SSRF checks before writing findings
+- `supabase/functions/scan-secrets/index.ts` — deterministic secret detection
+- `src/stores/authStore.ts` — Auth state + email verification
+- `src/components/AuthGuard.tsx` — Route protection (blocks unverified emails)
+- `src/components/VerifyEmailNotice.tsx` — Email verification prompt
 - `src/lib/supabaseClient.ts` — Supabase client (anon key only)
+- `src/lib/reportAccess.ts` — Free/paid report gating
+- `scripts/check-secrets.mjs` — Repository secret scanner (CI)
 - `docs/SECURITY.md` — Security requirements (stronger than current implementation)
 
 ---
 
 ## Files That Must Not Be Casually Edited
 
-- `supabase/migrations/001_initial_schema.sql` — DB schema; requires migration strategy
+- `supabase/migrations/*.sql` — DB schema; requires migration strategy
+- `supabase/tests/rls_policies_test.sql` — RLS invariants
+- `supabase/functions/_shared/*` — Shared edge-function logic (must keep Deno tests green)
 - `docs/SECURITY.md` — Security requirements are non-negotiable
 - `docs/AGENT_RULES.md` — Agent rules are binding
 - `package.json` — Scripts and dependencies

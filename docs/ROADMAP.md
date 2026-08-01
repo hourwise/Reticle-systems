@@ -1,9 +1,15 @@
 # Roadmap — Reticle Systems
 
-**Last updated:** 2026-07-12  
+**Last updated:** 2026-08-01
 **Status:** Ordered by dependency, not feature excitement.
 
 ---
+
+## Progress Update (2026-08-01)
+
+- **Phase 0 (Stabilisation):** largely complete. Auth bypass removed, email verification flow added, edge-function ownership + SSRF checks added, automated tests (Vitest + Deno), CI workflow, lint/format fixes, Firebase deprecation documented. Remaining: execute RLS pgTAP tests (needs Docker/local Supabase), push CI.
+- **Phase 1 (Launch-Readiness MVP):** secret detection implemented as the `scan-secrets` Edge Function. RLS hardening migration (002) and free/paid report gating infrastructure added. Remaining: apply migrations, deploy functions, rate limiting, manual QA.
+- See [CURRENT_BUILD_STATUS.md](CURRENT_BUILD_STATUS.md) for the evidence-based feature matrix.
 
 ## Roadmap Principles
 
@@ -18,18 +24,18 @@
 
 **Goal:** Make the existing codebase trustworthy and contributor-ready.
 
-- [ ] Remove "Skip for now" auth bypass in `Auth.tsx`
-- [ ] Add email verification flow
-- [ ] Verify all Supabase RLS policies
-- [ ] Add ownership checks to Edge Function (`scan-url`)
-- [ ] Add automated tests (minimum: type-check in CI)
-- [ ] Fix the one ESLint warning in `Intake.tsx`
-- [ ] Run `npm run format:check` and fix any issues
-- [ ] Set up CI (GitHub Actions: lint, type-check, build)
-- [ ] Document all environment variables in `.env.example`
-- [ ] Remove or archive Firebase legacy code if confirmed unused
-- [ ] Add `AI_INDEX.md` for agent orientation
-- [ ] Establish canonical documentation authority
+- [x] Remove "Skip for now" auth bypass in `Auth.tsx`
+- [x] Add email verification flow
+- [ ] Verify all Supabase RLS policies *(pgTAP tests written; execution requires local Supabase/Docker)*
+- [x] Add ownership checks to Edge Function (`scan-url`) *(and `scan-secrets`)*
+- [x] Add automated tests (minimum: type-check in CI) *(Vitest + Deno; RLS tests written)*
+- [x] Fix the one ESLint warning in `Intake.tsx`
+- [x] Run `npm run format:check` and fix any issues
+- [ ] Set up CI (GitHub Actions: lint, type-check, build) *(workflow added locally; not yet pushed/run)*
+- [x] Document all environment variables in `.env.example`
+- [ ] Remove or archive Firebase legacy code if confirmed unused *(deprecation documented in `firebase/DEPRECATED.md`; physical removal pending)*
+- [x] Add `AI_INDEX.md` for agent orientation
+- [x] Establish canonical documentation authority
 
 ---
 
@@ -37,15 +43,15 @@
 
 **Goal:** A working, secure, end-to-end launch-readiness check that delivers real value.
 
-- [ ] Production-ready Supabase RLS policies
-- [ ] Real URL scanning pipeline (Edge Function is already built)
-- [ ] Deterministic secret detection (regex-based, no AI needed)
+- [ ] Production-ready Supabase RLS policies *(migration 002 written; not yet applied)*
+- [ ] Real URL scanning pipeline (Edge Function is already built) *(hardened with ownership + SSRF; not deployed)*
+- [x] Deterministic secret detection (regex-based, no AI needed) *(`scan-secrets` Edge Function + tests)*
 - [ ] Dependency audit integration (npm audit or similar)
-- [ ] HTTPS, SEO, and meta-tag scanning (Edge Function covers most)
-- [ ] Server-side report generation (structured, no AI yet)
-- [ ] Free report tier with limited findings
-- [ ] Project ownership enforcement on all API paths
-- [ ] Proper error handling and rate limiting
+- [ ] HTTPS, SEO, and meta-tag scanning (Edge Function covers most) *(implemented; not deployed)*
+- [ ] Server-side report generation (structured, no AI yet) *(implemented in `scan-url`)*
+- [ ] Free report tier with limited findings *(infrastructure in `src/lib/reportAccess.ts`; active when payments enabled)*
+- [ ] Project ownership enforcement on all API paths *(edge functions enforce; RLS policies written)*
+- [ ] Proper error handling and rate limiting *(error handling improved; rate limiting outstanding)*
 - [ ] Manual QA on all pages
 
 ---

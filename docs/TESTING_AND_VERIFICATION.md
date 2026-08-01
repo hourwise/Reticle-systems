@@ -1,22 +1,36 @@
 # Testing & Verification — Reticle Systems
 
-**Last updated:** 2026-07-12
+**Last updated:** 2026-08-01
 
 ---
 
-## Current State
+## Current State (2026-08-01)
 
-**No automated test infrastructure exists.** The `package.json` has no `test` script. No test framework (Jest, Vitest, Playwright, Cypress) is installed. No test files exist anywhere in the repository.
+**Automated test infrastructure is now in place.**
+
+- **Frontend unit tests:** Vitest + jsdom + Testing Library. 24 tests across 4 files covering scoring, repair prompts, URL utilities, and report-access redaction.
+- **Edge function tests:** Deno (`deno test`) — 32 tests across the shared `audit` and `secrets` modules.
+- **RLS tests:** pgTAP suite written at `supabase/tests/rls_policies_test.sql` (18 assertions). Requires local Supabase with Docker (`supabase db test`) — **not yet executed**.
+- **Secret scan:** `npm run check:secrets` scans the repository for credential patterns.
+
+Previous state (2026-07-12): no test framework, no test files.
 
 ---
 
 ## Available Verification Commands
 
 ```bash
-npm run type-check    # TypeScript --noEmit        → PASSES (0 errors)
-npm run lint          # ESLint                      → PASSES (1 pre-existing warning)
-npm run format:check  # Prettier check              → NOT YET RUN
-npm run build         # Production build            → PASSES
+npm run type-check      # TypeScript --noEmit               → PASSES (0 errors)
+npm run lint            # ESLint                           → PASSES (0 warnings)
+npm run format:check    # Prettier check                   → PASSES
+npm run build           # Production build                 → PASSES
+npm test                # Vitest unit tests                → PASSES (24 tests)
+npm run test:functions  # Deno tests for edge-function modules → PASSES (32 tests)
+npm run test:all        # Both test suites
+npm run check:secrets   # Repository secret scan           → PASSES
+# RLS tests (requires Docker):
+#   supabase start
+#   supabase db test
 ```
 
 ---
@@ -25,81 +39,88 @@ npm run build         # Production build            → PASSES
 
 ### Authentication
 
-- [ ] User can sign up with email/password
-- [ ] User can sign in with email/password
-- [ ] User can sign out
-- [ ] AuthGuard redirects unauthenticated users to /auth
-- [ ] **REMOVE "Skip for now" bypass before production**
-- [ ] Password reset flow works
-- [ ] Email verification works
+- [x] AuthGuard redirects unauthenticated users to /auth
+- [x] **"Skip for now" bypass REMOVED** (2026-08-01)
+- [x] Email verification flow implemented (`VerifyEmailNotice`) — **needs live Supabase to verify end-to-end**
+- [ ] User can sign up with email/password (live verification)
+- [ ] User can sign in with email/password (live verification)
+- [ ] User can sign out (live verification)
+- [ ] Password reset flow works (live verification)
 
 ### Project Management
 
-- [ ] Authenticated user can create a project via intake
-- [ ] Project appears in dashboard
-- [ ] Project card shows correct metadata
-- [ ] Project can be deleted
-- [ ] User A cannot see User B's projects (requires RLS verification)
+- [ ] Authenticated user can create a project via intake (live verification)
+- [ ] Project appears in dashboard (live verification)
+- [ ] Project card shows correct metadata (live verification)
+- [ ] Project can be deleted (live verification)
+- [ ] User A cannot see User B's projects (requires RLS execution — pgTAP written)
 
 ### URL Scanning
 
-- [ ] Scan can be initiated from report page
-- [ ] Scan progress is displayed
-- [ ] Findings are stored in database
-- [ ] Findings appear in report after scan
-- [ ] Scan handles unreachable URLs gracefully
-- [ ] Scan handles non-HTML responses gracefully
-- [ ] Scan timeout is handled
+- [x] Ownership checks implemented in `scan-url` (2026-08-01)
+- [x] SSRF guard implemented (2026-08-01)
+- [ ] Scan can be initiated from report page (live verification)
+- [ ] Scan progress is displayed (live verification)
+- [ ] Findings are stored in database (live verification)
+- [ ] Scan handles unreachable URLs gracefully (live verification)
+- [ ] Scan timeout is handled (live verification)
+
+### Secret Scanning
+
+- [x] `scan-secrets` edge function implemented + unit-tested (2026-08-01)
+- [ ] Deployed and verified against a live site (requires deploy)
+- [ ] Exposed `.env` detection verified live
 
 ### Report
 
-- [ ] Report page loads for a valid project
-- [ ] Score dials render correctly
-- [ ] Findings are categorised by tab
-- [ ] Repair prompts are generated
-- [ ] Copy prompt button works
-- [ ] Report shows appropriate message for project with no findings
+- [ ] Report page loads for a valid project (live verification)
+- [ ] Score dials render correctly (live verification)
+- [ ] Findings are categorised by tab (incl. new SECRETS tab)
+- [ ] Repair prompts are generated (gated by report access)
+- [ ] Copy prompt button works (live verification)
+- [ ] Free-tier redaction works when `VITE_ENABLE_PAYMENTS=true`
 
-### Scoring (Note: currently client-side heuristics)
+### Scoring (currently client-side heuristics, unit-tested)
 
-- [ ] Scores update when findings change severity
-- [ ] Scores are clamped to 0–100
-- [ ] Score colours match thresholds
+- [x] Scores update when findings change severity (unit-tested via `computeScores`)
+- [x] Scores are clamped to 0–100 (unit-tested)
+- [x] Score colours match thresholds (unit-tested)
 
 ---
 
-## Required Security Tests (Not Yet Implemented)
+## Required Security Tests
 
 ### Ownership Enforcement
 
-- [ ] User cannot view another user's project via direct URL
-- [ ] User cannot view another user's report
-- [ ] User cannot consume another user's credits
-- [ ] User cannot modify another user's project
-- [ ] User cannot delete another user's project
+- [ ] User cannot view another user's project via direct URL (pgTAP written)
+- [ ] User cannot view another user's report (pgTAP written)
+- [ ] User cannot consume another user's credits (pgTAP written)
+- [ ] User cannot modify another user's project (pgTAP written)
+- [ ] User cannot delete another user's project (pgTAP written)
 
 ### API Key Protection
 
-- [ ] Supabase service-role key never appears in frontend bundle
+- [ ] Supabase service-role key never appears in frontend bundle (secret scan covers repo)
 - [ ] OpenAI key never appears in frontend bundle
 - [ ] Stripe secret key never appears in frontend bundle
 - [ ] No `.env` or `.env.local` files in build output
 
-### Database Security (RLS)
+### Database Security (RLS) — `supabase/tests/rls_policies_test.sql`
 
-- [ ] Unauthenticated requests cannot read any table
-- [ ] Authenticated user can only read their own rows
-- [ ] Authenticated user can only write rows with their own `user_id`
-- [ ] `credits` table is not directly writable by clients
-- [ ] `credit_ledger` table is not directly writable by clients
-- [ ] `payments` table is not directly writable by clients
+- [ ] Unauthenticated requests cannot read any table (pgTAP written)
+- [ ] Authenticated user can only read their own rows (pgTAP written)
+- [ ] Authenticated user can only write rows with their own `user_id` (pgTAP written)
+- [ ] `credits` table is not directly writable by clients (pgTAP written)
+- [ ] `credit_ledger` / `payments` / `ai_usage_logs` not directly writable (pgTAP written)
+- [ ] Storage policies restrict uploads to the owner's folder (pgTAP written)
 
 ### Edge Function Security
 
-- [ ] `scan-url` function rejects unauthenticated requests
-- [ ] `scan-url` function verifies project ownership before writing findings
-- [ ] `scan-url` function handles malformed URLs safely
-- [ ] `scan-url` function does not expose internal error details
+- [x] `scan-url` / `scan-secrets` reject unauthenticated requests (implemented)
+- [x] `scan-url` / `scan-secrets` verify project ownership before writing (implemented)
+- [x] `scan-url` / `scan-secrets` reject non-public (SSRF) targets (implemented)
+- [x] Edge functions do not expose internal error details (implemented)
+- [ ] Live verification after deploy
 
 ---
 
@@ -107,16 +128,11 @@ npm run build         # Production build            → PASSES
 
 ### Scanner Tests
 
-- [ ] URL scanner correctly identifies missing HTTPS
-- [ ] URL scanner correctly identifies missing title
-- [ ] URL scanner correctly identifies missing meta description
-- [ ] URL scanner correctly identifies missing OG tags
-- [ ] URL scanner correctly counts H1/H2 headings
-- [ ] URL scanner correctly checks robots.txt existence
-- [ ] URL scanner correctly checks sitemap.xml existence
-- [ ] Secret scanner detects common API key patterns
-- [ ] Secret scanner detects `.env` file exposure
-- [ ] Secret scanner does not false-positive on benign strings
+- [x] URL scanner checks HTTPS / title / meta / OG / H1/H2 / robots / sitemap (Deno tests)
+- [x] Secret scanner detects common API key patterns (Deno tests)
+- [x] Secret scanner detects `.env` file exposure (helper + edge function)
+- [x] Secret scanner does not false-positive on placeholder strings (Deno tests)
+- [ ] Dependency audit scanner tests (future)
 
 ### Payment Tests
 
@@ -152,28 +168,28 @@ npm run build         # Production build            → PASSES
 
 ## Recommended Test Infrastructure
 
-For when testing is implemented:
-
-- **Unit/Integration:** Vitest (native Vite integration, fast)
-- **Component:** React Testing Library + Vitest
-- **E2E:** Playwright (browser automation, also needed for ADR-0035 dynamic validation)
-- **API/Edge Function:** Supabase local development + Vitest
-- **Security Rules:** Supabase local development + custom RLS test scripts
-- **CI:** GitHub Actions (not yet configured)
+- **Unit/Integration:** Vitest ✅ installed (`npm test`)
+- **Component:** React Testing Library ✅ installed (setup at `src/test/setup.ts`)
+- **Edge Function:** Deno ✅ (`deno test`, shared modules under `supabase/functions/_shared/`)
+- **Security Rules:** pgTAP suite written — run with `supabase db test` (requires Docker)
+- **E2E:** Playwright — **not yet installed**
+- **CI:** GitHub Actions workflow added (`.github/workflows/ci.yml`)
 
 ---
 
 ## What Blocks Production Release
 
-1. No automated tests of any kind.
-2. Auth bypass ("Skip for now") still present.
-3. Supabase RLS policies not verified.
-4. No backend ownership checks for privileged operations.
-5. No Stripe webhook verification.
-6. No secret scanning capability (contradicts product promise).
+1. RLS pgTAP tests not executed (requires Docker/local Supabase).
+2. Edge functions not deployed to remote Supabase.
+3. Live auth/email verification not performed.
+4. No Stripe webhook verification.
+5. No rate limiting on public endpoints.
+6. No E2E tests (Playwright).
+7. CI not run on GitHub (not pushed).
 
 ---
 
 ## Statement
 
-This document describes the testing posture as inspected. Where tests are listed as "not yet implemented", they do not exist in the repository. Do not claim tests exist if you have not written them.
+This document describes the testing posture as inspected. Where tests are listed as "written" they exist in the repository; where they are marked live-verification they require a deployed backend. Do not claim tests pass if they have not been run.
+

@@ -1,6 +1,6 @@
 # Documentation Hierarchy — Reticle Systems
 
-**Last updated:** 2026-07-12
+**Last updated:** 2026-08-01
 
 ---
 
@@ -18,8 +18,9 @@
 | Document | Status |
 |---|---|
 | [Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md](Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md) | **Canonical.** Product scope, architecture, roadmap, feature inventory. |
-| [CURRENT_BUILD_STATUS.md](CURRENT_BUILD_STATUS.md) | **Canonical.** What is actually implemented, inspected 2026-07-12. |
+| [CURRENT_BUILD_STATUS.md](CURRENT_BUILD_STATUS.md) | **Canonical.** What is actually implemented, inspected 2026-08-01. |
 | [ROADMAP.md](ROADMAP.md) | **Canonical.** Ordered, dependency-aware implementation sequence. |
+| [WORK_STILL_TO_BE_DONE.md](WORK_STILL_TO_BE_DONE.md) | **Canonical.** Outstanding work + blocker-clearing instructions (2026-08-01). |
 
 ---
 
