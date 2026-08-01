@@ -2,6 +2,7 @@ import { useState, useCallback, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useAuthStore } from '@/stores/authStore'
+import VerifyEmailNotice from '@/components/VerifyEmailNotice'
 
 type Mode = 'signin' | 'signup'
 
@@ -13,10 +14,12 @@ export default function Auth() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [verificationEmail, setVerificationEmail] = useState<string | null>(null)
 
   const toggleMode = useCallback(() => {
     setMode((m) => (m === 'signin' ? 'signup' : 'signin'))
     clearError()
+    setVerificationEmail(null)
   }, [clearError])
 
   const handleSubmit = useCallback(
@@ -28,10 +31,17 @@ export default function Auth() {
       try {
         if (mode === 'signin') {
           await signIn(email, password)
+          navigate('/dashboard')
         } else {
-          await signUp(email, password)
+          const user = await signUp(email, password)
+          // With email confirmation enabled, signUp returns a user without a
+          // confirmed email. Prompt them to verify before granting access.
+          if (user && !user.email_confirmed_at) {
+            setVerificationEmail(email)
+          } else {
+            navigate('/dashboard')
+          }
         }
-        navigate('/dashboard')
       } catch {
         // Error is already set in the store
       } finally {
@@ -40,6 +50,11 @@ export default function Auth() {
     },
     [email, password, mode, signIn, signUp, navigate],
   )
+
+  // Email verification required after sign-up
+  if (verificationEmail) {
+    return <VerifyEmailNotice email={verificationEmail} redirectAfterVerify />
+  }
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center px-4">
@@ -113,16 +128,6 @@ export default function Auth() {
             {mode === 'signin'
               ? 'NO ACCOUNT? CREATE ONE.'
               : 'ALREADY HAVE AN ACCOUNT? SIGN IN.'}
-          </button>
-        </div>
-
-        {/* Skip for demo */}
-        <div className="text-center pt-4 border-t border-border">
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors tracking-wider"
-          >
-            [ SKIP FOR NOW ]
           </button>
         </div>
       </motion.div>
