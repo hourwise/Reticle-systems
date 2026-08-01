@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Info,
   Shield,
+  ShieldAlert,
   Globe,
   TrendingUp,
   Rocket,
@@ -34,7 +35,7 @@ import ProgressScanner from '@/components/ui/ProgressScanner';
 
 // ─── Report tab type ─────────────────────────────────────────────
 
-type ReportTab = 'overview' | 'security' | 'launch' | 'seo' | 'growth' | 'repairs';
+type ReportTab = 'overview' | 'security' | 'secrets' | 'launch' | 'seo' | 'growth' | 'repairs';
 
 // ─── Tab definitions ─────────────────────────────────────────────
 
@@ -47,6 +48,7 @@ interface TabDef {
 const TABS: TabDef[] = [
   { id: 'overview', label: 'OVERVIEW', icon: BarChart3 },
   { id: 'security', label: 'SECURITY', icon: Shield },
+  { id: 'secrets', label: 'SECRETS', icon: ShieldAlert },
   { id: 'launch', label: 'LAUNCH', icon: Rocket },
   { id: 'seo', label: 'SEO', icon: Globe },
   { id: 'growth', label: 'GROWTH', icon: TrendingUp },
@@ -58,7 +60,15 @@ const TABS: TabDef[] = [
 export default function Report() {
   const { projectId } = useParams<{ projectId: string }>();
   const { projects, loading, error } = useProjects();
-  const { runScan, fetchFindings, fetchReport, scanning, job, error: scanError } = useAudit();
+  const {
+    runScan,
+    runSecretScan,
+    fetchFindings,
+    fetchReport,
+    scanning,
+    job,
+    error: scanError,
+  } = useAudit();
   const [scannedFindings, setScannedFindings] = useState<DbFinding[]>([]);
   const [scannedScores, setScannedScores] = useState<{
     security: number;
@@ -166,6 +176,26 @@ export default function Report() {
     await handleScan();
     setScanningLocal(false);
   }, [handleScan]);
+
+  const refreshFindingsAfterScan = useCallback(async () => {
+    if (!projectId) return;
+    const findings = await fetchFindings(projectId);
+    if (findings.length > 0) {
+      setScannedFindings(findings);
+      setHasScanned(true);
+    }
+  }, [projectId, fetchFindings]);
+
+  const handleSecretScan = useCallback(async () => {
+    if (!project || !project.websiteUrl || !projectId) return;
+    setScanningLocal(true);
+    try {
+      await runSecretScan(projectId, project.websiteUrl);
+      await refreshFindingsAfterScan();
+    } finally {
+      setScanningLocal(false);
+    }
+  }, [project, projectId, runSecretScan, refreshFindingsAfterScan]);
 
   // ── Derived data ──
   const critical = allFindings.filter((f) => f.severity === 'critical');
@@ -276,6 +306,14 @@ export default function Report() {
                       <Search size={12} /> [ RUN LIVE SCAN ]
                     </>
                   )}
+                </button>
+              )}
+              {project.websiteUrl && (
+                <button
+                  onClick={handleSecretScan}
+                  className="hal-button text-sm flex items-center gap-1.5"
+                >
+                  <ShieldAlert size={12} /> [ RUN SECRET SCAN ]
                 </button>
               )}
             </div>
@@ -459,13 +497,14 @@ export default function Report() {
               </div>
             )}
 
-            {/* ── Category Tabs (Security, Launch, SEO, Growth) ── */}
-            {(['security', 'launch', 'seo', 'growth'] as const).map((cat) => {
+            {/* ── Category Tabs (Security, Secrets, Launch, SEO, Growth) ── */}
+            {(['security', 'secrets', 'launch', 'seo', 'growth'] as const).map((cat) => {
               if (activeTab !== cat) return null;
 
               const catFindings = allFindings.filter((f) => f.category === cat);
               const catLabels: Record<string, string> = {
                 security: 'SECURITY FINDINGS',
+                secrets: 'EXPOSED SECRETS & KEYS',
                 launch: 'LAUNCH READINESS',
                 seo: 'SEO & VISIBILITY',
                 growth: 'GROWTH & STRATEGY',

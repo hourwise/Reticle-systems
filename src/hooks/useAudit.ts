@@ -38,6 +38,8 @@ interface AuditJob {
 interface UseAuditReturn {
   /** Run a URL scan for the given project */
   runScan: (projectId: string, url: string) => Promise<void>;
+  /** Run a deterministic secret scan for the given project */
+  runSecretScan: (projectId: string, url: string) => Promise<void>;
   /** Fetch findings for a project */
   fetchFindings: (projectId: string) => Promise<DbFinding[]>;
   /** Fetch the latest report for a project */
@@ -50,14 +52,20 @@ interface UseAuditReturn {
   error: string | null;
 }
 
+type ScanKind = 'url_scan' | 'secret_scan';
+const FUNCTION_BY_KIND: Record<ScanKind, string> = {
+  url_scan: 'scan-url',
+  secret_scan: 'scan-secrets',
+};
+
 export function useAudit(): UseAuditReturn {
   const { user, session } = useAuthStore();
   const [scanning, setScanning] = useState(false);
   const [job, setJob] = useState<AuditJob | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const runScan = useCallback(
-    async (projectId: string, url: string) => {
+  const runScanJob = useCallback(
+    async (projectId: string, url: string, kind: ScanKind) => {
       if (!user) return;
 
       setScanning(true);
@@ -73,7 +81,7 @@ export function useAudit(): UseAuditReturn {
           .insert({
             project_id: projectId,
             user_id: user.id,
-            audit_type: 'url_scan',
+            audit_type: kind,
             status: 'queued',
           })
           .select('id, status')
@@ -86,7 +94,7 @@ export function useAudit(): UseAuditReturn {
         const accessToken = session?.access_token;
         if (!accessToken) throw new Error('Not authenticated');
 
-        const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/scan-url`;
+        const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${FUNCTION_BY_KIND[kind]}`;
 
         const res = await fetch(functionUrl, {
           method: 'POST',
@@ -125,6 +133,16 @@ export function useAudit(): UseAuditReturn {
     [user, session]
   );
 
+  const runScan = useCallback(
+    (projectId: string, url: string) => runScanJob(projectId, url, 'url_scan'),
+    [runScanJob]
+  );
+
+  const runSecretScan = useCallback(
+    (projectId: string, url: string) => runScanJob(projectId, url, 'secret_scan'),
+    [runScanJob]
+  );
+
   const fetchFindings = useCallback(async (projectId: string): Promise<DbFinding[]> => {
     const { data, error: fError } = await supabase
       .from('audit_findings')
@@ -152,5 +170,5 @@ export function useAudit(): UseAuditReturn {
     return data as DbReport | null;
   }, []);
 
-  return { runScan, fetchFindings, fetchReport, scanning, job, error };
+  return { runScan, runSecretScan, fetchFindings, fetchReport, scanning, job, error };
 }

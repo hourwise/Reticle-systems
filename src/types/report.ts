@@ -1,7 +1,7 @@
 // Shared finding type used across Report and UI components
 
 export interface Finding {
-  category: 'security' | 'launch' | 'seo' | 'growth';
+  category: 'security' | 'launch' | 'seo' | 'growth' | 'secrets';
   severity: 'critical' | 'high' | 'medium' | 'low' | 'info';
   title: string;
   detail: string;
