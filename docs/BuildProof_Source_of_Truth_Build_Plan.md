@@ -1,3 +1,5 @@
+> **Historical input.** This document is retained for provenance and is not the current source of truth. See [Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md](Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md) for the canonical build plan.
+
 # Reticle Systems — Source of Truth Build Plan
 
 **Product:** Reticle Systems

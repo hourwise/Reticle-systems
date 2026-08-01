@@ -1,3 +1,5 @@
+> **Historical input.** This document is retained for provenance and is not the current source of truth. Its principles have been integrated into [AGENT_RULES.md](AGENT_RULES.md) and [Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md](Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md).
+
 Reading through it, I'd split the advice into three categories:
 
 Already part of the Reticle Systems vision

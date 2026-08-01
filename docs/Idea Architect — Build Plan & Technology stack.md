@@ -1,3 +1,5 @@
+> **Historical input.** This document is retained for provenance and is not the current source of truth. Idea Architect is a planned future module (see [ROADMAP.md](ROADMAP.md) Phase 8). See [Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md](Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md) for the canonical build plan.
+
 # Idea Architect — Build Plan & Technical Roadmap
 
 ## 1. Product Vision

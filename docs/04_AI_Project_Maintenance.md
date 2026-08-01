@@ -1,3 +1,5 @@
+> **Historical input.** This document is retained for provenance and is not the current source of truth. Its principles are preserved in [AGENT_RULES.md](AGENT_RULES.md). See [AI_INDEX.md](../AI_INDEX.md) for current AI agent orientation.
+
 # 04_AI_Project_Maintenance.md
 
 # AI Project Maintenance Standard

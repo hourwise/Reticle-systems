@@ -1,12 +1,14 @@
 # Reticle Systems — Unified Source of Truth & Build Plan
 
-**Version:** 1.0 Unified Consolidation  
-**Date:** 4 July 2026  
+**Version:** 1.1 — 2026-07-12 Assessment Pass  
+**Date:** 4 July 2026 (original); updated 12 July 2026  
 **Product:** Reticle Systems  
 **AI system:** ODIN — Optical Diagnostic & Inspection Network  
 **First commercial wedge:** BuildProof / ODIN Review  
 **Status:** Canonical build plan and source of truth  
 **Purpose:** Single reference document for the founder, coding agents, review agents, and future contributors.
+
+> **Note from 2026-07-12 documentation pass:** This document describes the intended product architecture and long-term vision. The current implementation state differs materially — see [CURRENT_BUILD_STATUS.md](CURRENT_BUILD_STATUS.md) for the inspected codebase reality. The backend described below as "Firebase" does not match the current Supabase implementation. See [ARCHITECTURE.md](ARCHITECTURE.md) for the Firebase/Supabase reconciliation. ADR-0035 (Launch Studio) has been accepted for implementation planning and is integrated into this document at §34.
 
 ---
 
@@ -47,6 +49,19 @@ Every future AI coding agent should read this document before changing the proje
 | `Reticle Systems Addendum — Guided Build intelligence.md` | Integrated into this unified source of truth. |
 | `Reticle Systems Addendum — ODIN Voice.md` | Integrated into this unified source of truth. |
 | `SECURITY.md` | Integrated into this unified source of truth. |
+| `ADR-0035-EVIDENCE-GROUNDED-LAUNCH-STUDIO-AND-DYNAMIC-VALIDATION.md` | Accepted architectural decision. Integrated at §34. Not implemented. |
+
+### New documents created 2026-07-12
+
+| Document | Purpose |
+|---|---|
+| `AI_INDEX.md` | Agent/new-contributor orientation |
+| `CURRENT_BUILD_STATUS.md` | Inspected implementation state |
+| `ARCHITECTURE.md` | Current and target architecture |
+| `ROADMAP.md` | Ordered, dependency-aware implementation sequence |
+| `TESTING_AND_VERIFICATION.md` | Test status and manual checklist |
+| `ADR_INDEX.md` | ADR listing and status |
+| `docs/docs hierarchy.md` | Updated documentation classification |
 
 ---
 
@@ -687,61 +702,62 @@ Every report should include wording similar to:
 
 ## 9.1 Current / near-term stack
 
-The existing project notes favour:
+> **2026-07-12 note:** The current implementation uses Supabase as the canonical backend, not Firebase. This section describes the originally intended stack. See [ARCHITECTURE.md](ARCHITECTURE.md) for the Firebase/Supabase reconciliation and the actual implementation.
 
-### Frontend
+The existing project uses:
+
+### Frontend (implemented)
 
 - Vite
-- React
-- TypeScript
+- React 18
+- TypeScript (strict mode)
 - Tailwind CSS
-- shadcn/ui
 - React Router
 - TanStack Query
-- Zustand or lightweight Context
-- Framer Motion, used sparingly
+- Zustand
+- Framer Motion
+- Radix UI primitives
 
-### Backend
+### Backend (implemented)
 
-- Firebase Authentication
-- Cloud Firestore
-- Firebase Security Rules
-- Firebase Storage
-- Cloud Functions for Firebase
-- Cloud Scheduler / scheduled Cloud Functions where useful
+- Supabase Authentication
+- Supabase PostgreSQL (with RLS)
+- Supabase Edge Functions
+- Supabase Storage (configured, not fully wired)
+- Storage adapter pattern (Supabase + localStorage fallback)
 
-### Payments
+### Backend (legacy/experimental)
+
+- Firebase Cloud Function (scan-url, duplicate of Supabase version)
+- No Firebase config files (firebase.json, rules, indexes) exist
+
+### Payments (planned)
 
 - Stripe Checkout
 - Stripe Customer Portal
 - Stripe Webhooks
 - Credit-based report system
 
-### AI
+### AI (planned)
 
 - OpenAI API or other model providers via backend only
 - Structured outputs / JSON schema validation
 - AI routing layer for model choice and cost control
 - AI usage logs with token and estimated cost tracking
 
-### Scanning tools
+### Scanning tools (planned)
 
 - Gitleaks for secret detection
 - Semgrep for static security scanning
-- npm audit / pnpm audit for JS dependency checks
+- npm audit for JS dependency checks
 - Lighthouse for performance, accessibility, SEO, and best practices
 - Custom regex rules for common AI-code mistakes
-- Custom Supabase/Firebase configuration checks
+- Custom Supabase configuration checks
 
-### Hosting
+### Hosting (implemented)
 
-- Vercel for frontend
-- Firebase for auth, database, storage, functions
-- Optional later worker host for long-running scans:
-  - Fly.io
-  - Render
-  - Railway
-  - AWS ECS/Fargate
+- Vercel for frontend (configured via `vercel.json`)
+- Supabase for auth, database, storage, edge functions
 
 ## 9.2 Standard SaaS stack template for generated projects
 
@@ -2078,6 +2094,8 @@ reticle-systems/
 
 # 25. Build Phases
 
+> **2026-07-12 note:** The phases below describe the original intended sequence from this document. The actual implementation state and reordered roadmap are maintained in [ROADMAP.md](ROADMAP.md) and [CURRENT_BUILD_STATUS.md](CURRENT_BUILD_STATUS.md). The reordered roadmap reflects dependency analysis and starts with stabilisation (Phase 0).
+
 ## Phase 0 — Setup and guardrails
 
 Status: current project notes indicate scaffolding has started/partially completed.
@@ -2736,7 +2754,48 @@ Return a ranked list of issues, confidence level, risk, and recommended fix.
 
 ---
 
-# 34. Non-Negotiable Principles
+# 34. ADR-0035 — Evidence-Grounded Launch Studio
+
+**ADR:** [ADR-0035-EVIDENCE-GROUNDED-LAUNCH-STUDIO-AND-DYNAMIC-VALIDATION.md](ADR-0035-EVIDENCE-GROUNDED-LAUNCH-STUDIO-AND-DYNAMIC-VALIDATION.md)  
+**Status:** Accepted for implementation planning (2026-07-12). None of these modules are implemented.
+
+## 34.1 Summary
+
+ADR-0035 establishes an Evidence-Grounded Launch Studio as a distinct product capability. The Launch Studio generates and validates launch assets from verified product evidence. It is subordinate to product truth — generated images, videos, and copy must never overwrite or invent product capabilities.
+
+## 34.2 Modules (all PLANNED)
+
+- **Store Asset Studio** — Screenshots to store-listing assets with reusable reproducible manifests.
+- **Verified Claims** — Every marketing claim must have a verification state (`verified`, `partially-verified`, `unverified`, `contradicted`, `expired`).
+- **Privacy/Secret Detection** — Validation of generated assets for PII, secrets, test data, development banners.
+- **Demo Video Studio** — Constrained product-demo workflow; not a full video editor.
+- **Launch Pack Generator** — Structured launch packs with evidence provenance.
+- **Dynamic Browser Validation** (future) — Governed browser testing with risk classification and approval gates.
+- **Agent Skill Scanner** (future) — Portable skill-package inspection with trust states.
+- **Marketing-Platform Handoff** (future) — Structured export boundary; not campaign execution.
+
+## 34.3 Delivery Order
+
+| Phase | Scope | Prerequisite |
+|---|---|---|
+| 9a — Store Asset Studio | Screenshots, captions, themes, export, manifests | Core scanning stable |
+| 9b — Evidence & Privacy | Claim records, secret/PII detection | Store Asset Studio |
+| 9c — Launch Pack | Social assets, descriptions, previews | Evidence & Privacy |
+| 9d — Demo Video | Storyboard, narration, scene review | Launch Pack |
+| 9e — Dynamic Validation | Browser test runner, evidence capture | Platform stability |
+| 9f — Skill Scanner | Package inspection, trust classification | Dynamic Validation |
+
+## 34.4 Integration Rule
+
+Launch Studio consumes evidence from the core scanner. It does not replace or bypass scanning. Store Asset Studio is the recommended first Launch Studio slice, built only after the launch-readiness core can supply trustworthy evidence.
+
+## 34.5 Non-Goals
+
+Reticle must NOT become: Canva, CapCut, a general browser automation platform, a social media publisher, a campaign budget manager, a paid-ad optimiser, or a developer skill marketplace.
+
+---
+
+# 35. Non-Negotiable Principles
 
 ## Principle 1 — Be safer than the projects you audit
 
@@ -2770,9 +2829,13 @@ Every implementation slice should build, test, review, and document before movin
 
 The best AI output is not the largest output. It is the clearest, safest, and easiest to maintain.
 
+## Principle 9 — Launch assets are derived from product truth (ADR-0035)
+
+Generated marketing content must reference verifiable product capabilities. Copy must never silently upgrade a partial capability into a complete one.
+
 ---
 
-# 35. Current Strategic Recommendation
+# 36. Current Strategic Recommendation
 
 Build the clear wedge first:
 
@@ -2800,7 +2863,7 @@ This keeps the early product understandable while preserving the larger Reticle 
 
 ---
 
-# 36. Final Build Direction
+# 37. Final Build Direction
 
 Reticle Systems should become the professional layer for AI-assisted builders.
 
@@ -2842,10 +2905,12 @@ The uploaded documents were consolidated as follows:
 - `AGENT_RULES.md` supplied coding agent rules.
 - `SECURITY.md` supplied non-negotiable platform security constraints.
 - `PRIVACY.md` supplied data handling, retention, user rights, and compliance commitments.
-- `04_AI_Project_Maintenance.md.md` supplied AI-readiness, maintenance, preflight, finish gate, and recovery mode.
+- `04_AI_Project_Maintenance.md` supplied AI-readiness, maintenance, preflight, finish gate, and recovery mode.
 - `development philosophy.md` and `ODIN rules.md` supplied the AI-assisted development philosophy.
 - `docs hierarchy.md` supplied the recommended documentation structure.
 - `README.md` supplied quick start, current stack, and repository structure assumptions.
+- `ADR-0035-EVIDENCE-GROUNDED-LAUNCH-STUDIO-AND-DYNAMIC-VALIDATION.md` supplied Launch Studio architecture, verified claims, asset manifests, and marketing handoff boundary. Accepted for implementation planning 2026-07-12. Not implemented.
+- `RETICLE_SYSTEMS_RESEARCH_AND_ROADMAP.md` supplied research input for ADR-0035.
 
 ---
 
@@ -2860,6 +2925,8 @@ The UX is guided, minimal, dark, diagnostic, and non-chat-first.
 The user owns all outputs.
 The platform must be safer than the projects it audits.
 No secrets in frontend. No AI from browser. No frontend payment fulfilment. No raw code stored by default.
-Use Firebase Auth/Firestore/Storage/Functions, Vite/React/TypeScript/Tailwind, Stripe, backend-only AI, deterministic scanners first.
+Current stack: Supabase (Auth/DB/Edge Functions/Storage), Vite/React/TypeScript/Tailwind, Stripe (planned), backend-only AI (planned), deterministic scanners first.
+Firebase code exists in the repository but is legacy/experimental — not used by the frontend.
+ADR-0035 Launch Studio is accepted architecture, planned for after core scanning is stable.
 Build in small slices. Keep the repo AI-readable. Update docs when architecture changes.
 ```

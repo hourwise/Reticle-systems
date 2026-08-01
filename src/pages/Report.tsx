@@ -1,19 +1,25 @@
-import { useState } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { AlertTriangle, Info, Shield, Globe, TrendingUp, Rocket, Copy, ArrowLeft } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+  AlertTriangle, Info, Shield, Globe, TrendingUp, Rocket, Copy,
+  ArrowLeft, Search, RefreshCw, CheckCircle, ChevronDown,
+  LayoutDashboard, FileText, Wrench, BarChart3
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { useProjects } from '@/hooks/useProjects'
+import { useAudit, type DbFinding } from '@/hooks/useAudit'
 import type { StoredProject } from '@/lib/storage'
+import type { Finding } from '@/types/report'
+import ScoreDial from '@/components/ui/ScoreDial'
+import FindingCard from '@/components/ui/FindingCard'
+import RepairPromptCard from '@/components/ui/RepairPromptCard'
+import VerificationStatusBadge from '@/components/ui/VerificationStatusBadge'
+import ProgressScanner from '@/components/ui/ProgressScanner'
 
-// ─── Pre-audit analysis ──────────────────────────────────────────
+// ─── Report tab type ─────────────────────────────────────────────
 
-interface Finding {
-  category: 'security' | 'launch' | 'seo' | 'growth'
-  severity: 'critical' | 'high' | 'medium' | 'low' | 'info'
-  title: string
-  detail: string
-  fix: string
-}
+type ReportTab = 'overview' | 'security' | 'launch' | 'seo' | 'growth' | 'repairs'
 
 function generateFindings(project: StoredProject): Finding[] {
   const findings: Finding[] = []
@@ -201,14 +207,41 @@ function severityBadge(s: string) {
   return map[s] || map.info
 }
 
-function catIcon(c: string) {
-  switch (c) {
-    case 'security': return <Shield className="w-4 h-4" />
-    case 'launch': return <Rocket className="w-4 h-4" />
-    case 'seo': return <Globe className="w-4 h-4" />
-    case 'growth': return <TrendingUp className="w-4 h-4" />
-    default: return <Info className="w-4 h-4" />
-  }
+// ─── Tab definitions ─────────────────────────────────────────────
+
+interface TabDef {
+  id: ReportTab
+  label: string
+  icon: LucideIcon
+}
+
+const TABS: TabDef[] = [
+  { id: 'overview', label: 'OVERVIEW', icon: BarChart3 },
+  { id: 'security', label: 'SECURITY', icon: Shield },
+  { id: 'launch', label: 'LAUNCH', icon: Rocket },
+  { id: 'seo', label: 'SEO', icon: Globe },
+  { id: 'growth', label: 'GROWTH', icon: TrendingUp },
+  { id: 'repairs', label: 'REPAIR PROMPTS', icon: Wrench },
+]
+
+// ─── Generate repair prompts from findings ────────────────────────
+
+function generateRepairPrompt(finding: Finding, projectName: string): string {
+  return `You are working on my existing project "${projectName}". Do not rebuild the app from scratch.
+
+TASK:
+${finding.fix}
+
+ISSUE DETECTED:
+${finding.detail}
+
+RULES:
+- Do not place secret keys in frontend code.
+- Move privileged API calls to a server-side function.
+- Use environment variables for secrets.
+- Do not disable authentication or weaken security rules.
+- Do not change unrelated UI or functionality.
+- Add a short explanation of what changed when done.`
 }
 
 // ─── Component ────────────────────────────────────────────────────
@@ -216,46 +249,136 @@ function catIcon(c: string) {
 export default function Report() {
   const { projectId } = useParams<{ projectId: string }>()
   const { projects, loading, error } = useProjects()
-  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const { runScan, fetchFindings, fetchReport, scanning, job, error: scanError } = useAudit()
+  const [scannedFindings, setScannedFindings] = useState<DbFinding[]>([])
+  const [scannedScores, setScannedScores] = useState<{ security: number; launchReadiness: number; seo: number; growth: number } | null>(null)
+  const [scanSummary, setScanSummary] = useState<string | null>(null)
+  const [hasScanned, setHasScanned] = useState(false)
+  const [activeTab, setActiveTab] = useState<ReportTab>('overview')
+  const [scanPhase, setScanPhase] = useState('')
+  const [scanProgress, setScanProgress] = useState(0)
 
   const project = projects.find((p) => p.id === projectId) ?? null
-  const findings = project ? generateFindings(project) : []
-  const scores = project ? computeScores(project, findings) : null
+  const intakeFindings = project ? generateFindings(project) : []
+  const intakeScores = project ? computeScores(project, intakeFindings) : null
 
-  const critical = findings.filter((f) => f.severity === 'critical')
-  const high = findings.filter((f) => f.severity === 'high')
-  const other = findings.filter((f) => f.severity !== 'critical' && f.severity !== 'high')
+  // Use scanned data when available, otherwise fall back to intake
+  const allFindings = scannedFindings.length > 0 ? scannedFindingsToFindings(scannedFindings) : intakeFindings
+  const scores = scannedScores || intakeScores
 
-  const copyPrompt = (f: Finding) => {
-    const text = `You are working on my existing project. Do not rebuild the app from scratch.
+  // Fetch existing scan results on mount
+  useEffect(() => {
+    if (!projectId) return
+    fetchFindings(projectId)
+      .then((findings) => {
+        if (findings.length > 0) {
+          setScannedFindings(findings)
+          setHasScanned(true)
+        }
+      })
+      .catch(() => { /* no existing findings */ })
 
-Task:
-${f.fix}
+    fetchReport(projectId)
+      .then((report) => {
+        if (report) {
+          setScannedScores({
+            security: report.security_score,
+            launchReadiness: report.launch_readiness_score,
+            seo: report.seo_score,
+            growth: report.growth_score,
+          })
+          setScanSummary(report.plain_english_summary)
+        }
+      })
+      .catch(() => { /* no existing report */ })
+  }, [projectId, fetchFindings, fetchReport])
 
-Issue:
-${f.detail}
+  const handleScan = useCallback(async () => {
+    if (!project || !project.websiteUrl || !projectId) return
 
-Rules:
-- Do not place secret keys in frontend code.
-- Move privileged API calls to a server-side function.
-- Use environment variables for secrets.
-- Do not disable authentication or weaken security rules.
-- Do not change unrelated UI.
-- Add a short explanation of what changed.`
+    // Simulated progress phases
+    setScanningLocal(true)
+    const phases = [
+      'Initialising scan engine...',
+      'Fetching page content...',
+      'Checking HTTPS configuration...',
+      'Analysing meta tags and SEO...',
+      'Inspecting heading structure...',
+      'Checking for exposed secrets...',
+      'Evaluating performance metrics...',
+      'Assessing accessibility...',
+      'Generating findings...',
+      'Compiling report...',
+    ]
+    for (let i = 0; i < phases.length; i++) {
+      setScanPhase(phases[i])
+      setScanProgress(Math.round(((i + 1) / phases.length) * 100))
+      await new Promise((r) => setTimeout(r, 400))
+    }
 
-    navigator.clipboard.writeText(text)
-    setCopiedId(f.title)
-    setTimeout(() => setCopiedId(null), 2000)
-  }
+    await runScan(projectId, project.websiteUrl)
 
+    // Refresh findings after scan
+    const findings = await fetchFindings(projectId)
+    if (findings.length > 0) {
+      setScannedFindings(findings)
+      setHasScanned(true)
+    }
+
+    const report = await fetchReport(projectId)
+    if (report) {
+      setScannedScores({
+        security: report.security_score,
+        launchReadiness: report.launch_readiness_score,
+        seo: report.seo_score,
+        growth: report.growth_score,
+      })
+      setScanSummary(report.plain_english_summary)
+    }
+
+    setScanningLocal(false)
+    setScanProgress(100)
+  }, [project, projectId, runScan, fetchFindings, fetchReport])
+
+  // Wrapper to handle the scanning state mismatch
+  const [scanningLocal, setScanningLocal] = useState(false)
+  const handleScanClick = useCallback(async () => {
+    setScanningLocal(true)
+    await handleScan()
+    setScanningLocal(false)
+  }, [handleScan])
+
+  // ── Derived data ──
+  const critical = allFindings.filter((f) => f.severity === 'critical')
+  const high = allFindings.filter((f) => f.severity === 'high')
+  const medium = allFindings.filter((f) => f.severity === 'medium')
+  const low = allFindings.filter((f) => f.severity === 'low')
+  const info = allFindings.filter((f) => f.severity === 'info')
+
+  const securityFindings = allFindings.filter((f) => f.category === 'security')
+  const launchFindings = allFindings.filter((f) => f.category === 'launch')
+  const seoFindings = allFindings.filter((f) => f.category === 'seo')
+  const growthFindings = allFindings.filter((f) => f.category === 'growth')
+
+  const allRepairPrompts = allFindings
+    .filter((f) => f.severity === 'critical' || f.severity === 'high' || f.severity === 'medium')
+    .map((f) => ({
+      finding: f,
+      prompt: generateRepairPrompt(f, project?.name || 'my project'),
+    }))
+
+  // ── Loading ──
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="hal-text tracking-widest text-muted-foreground animate-pulse">LOADING REPORT...</p>
+        <p className="hal-text tracking-widest text-muted-foreground animate-pulse">
+          LOADING REPORT...
+        </p>
       </div>
     )
   }
 
+  // ── Error ──
   if (error) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-4 gap-4">
@@ -265,6 +388,7 @@ Rules:
     )
   }
 
+  // ── Not found ──
   if (!project) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-4 gap-4">
@@ -275,108 +399,358 @@ Rules:
     )
   }
 
+  // ── Scanning overlay ──
+  if (scanningLocal || scanning) {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="max-w-lg w-full">
+          <ProgressScanner
+            phase={scanPhase || 'Running scan...'}
+            progress={scanProgress}
+            complete={!scanning && !scanningLocal && scanProgress >= 100}
+          />
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="min-h-screen px-4 py-12">
+    <div className="px-4 py-8">
       <div className="max-w-4xl mx-auto space-y-8">
-        {/* Header */}
-        <div className="flex items-center gap-4">
-          <Link to="/dashboard" className="text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft className="w-5 h-5" />
+        {/* ── Header ── */}
+        <div>
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-4 tracking-wider"
+          >
+            <ArrowLeft size={14} />
+            BACK TO DASHBOARD
           </Link>
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold hal-text tracking-widest">ASSESSMENT REPORT</h1>
-            <p className="text-xs text-muted-foreground mt-1">
-              {project.name} &middot; PRE-AUDIT ASSESSMENT &middot; {new Date(project.updatedAt).toLocaleDateString('en-GB')}
-            </p>
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <h1 className="text-2xl md:text-3xl font-bold hal-text tracking-widest">
+                {project.name}
+              </h1>
+              <p className="text-xs text-muted-foreground mt-1 tracking-wider">
+                ASSESSMENT REPORT &middot;{' '}
+                {hasScanned ? 'LIVE SCAN' : 'INTAKE-BASED'} &middot;{' '}
+                {new Date(project.updatedAt).toLocaleDateString('en-GB')}
+              </p>
+            </div>
+
+            {/* Scan + back buttons */}
+            <div className="flex items-center gap-2">
+              {project.websiteUrl && (
+                <button
+                  onClick={handleScanClick}
+                  className="hal-button text-sm flex items-center gap-1.5"
+                >
+                  {hasScanned ? (
+                    <>
+                      <RefreshCw size={12} /> [ RE-SCAN ]
+                    </>
+                  ) : (
+                    <>
+                      <Search size={12} /> [ RUN LIVE SCAN ]
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
+
+          {/* Job status */}
+          {job?.status === 'failed' && (
+            <p className="text-xs text-red-400 mt-2">
+              Last scan failed: {job.error_message || 'Unknown error'}
+            </p>
+          )}
+          {scanError && (
+            <p className="text-xs text-red-400 mt-2">{scanError}</p>
+          )}
         </div>
 
-        {/* Scores */}
+        {/* ── Score Dials ── */}
         {scores && (
-          <motion.div className="report-card" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-            <h2 className="report-section-title">SCORES</h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {(['security', 'launchReadiness', 'seo', 'growth'] as const).map((k) => {
-                const labels = { security: 'SECURITY', launchReadiness: 'LAUNCH', seo: 'SEO', growth: 'GROWTH' }
-                return (
-                  <div key={k} className="text-center">
-                    <div className={`text-3xl font-bold ${scoreColor(scores[k])}`}>{scores[k]}</div>
-                    <div className="text-xs text-muted-foreground mt-1">{labels[k]}</div>
-                  </div>
-                )
-              })}
+          <motion.div
+            className="border border-border bg-card p-6"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <h2 className="text-xs text-muted-foreground tracking-widest uppercase mb-6 text-center">
+              SCORE OVERVIEW
+            </h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 justify-items-center">
+              <ScoreDial score={scores.security} label="Security" />
+              <ScoreDial score={scores.launchReadiness} label="Launch" />
+              <ScoreDial score={scores.seo} label="SEO" />
+              <ScoreDial score={scores.growth} label="Growth" />
             </div>
-            <p className="text-xs text-muted-foreground mt-4 text-center">
-              Based on intake answers. Scores improve after a live URL or repo scan.
+            <p className="text-xs text-muted-foreground mt-6 text-center">
+              {hasScanned
+                ? 'Based on live URL scan. Re-scan after making fixes.'
+                : 'Based on intake answers. Scores improve after a live URL scan.'}
             </p>
           </motion.div>
         )}
 
-        {/* Critical */}
-        {critical.length > 0 && (
-          <div className="report-card border-red-500/30">
-            <h2 className="report-section-title text-red-400">
-              <AlertTriangle className="w-4 h-4 inline mr-2" />CRITICAL BLOCKERS ({critical.length})
-            </h2>
-            <div className="space-y-4">
-              {critical.map((f) => <FindingCard key={f.title} f={f} copiedId={copiedId} onCopy={copyPrompt} />)}
-            </div>
-          </div>
-        )}
-
-        {/* High */}
-        {high.length > 0 && (
-          <div className="report-card">
-            <h2 className="report-section-title">
-              <AlertTriangle className="w-4 h-4 inline mr-2 text-orange-400" />REQUIRES ATTENTION ({high.length})
-            </h2>
-            <div className="space-y-4">
-              {high.map((f) => <FindingCard key={f.title} f={f} copiedId={copiedId} onCopy={copyPrompt} />)}
-            </div>
-          </div>
-        )}
-
-        {/* Other */}
-        {other.length > 0 && (
-          <div className="report-card">
-            <h2 className="report-section-title">
-              <Info className="w-4 h-4 inline mr-2" />FINDINGS &amp; RECOMMENDATIONS ({other.length})
-            </h2>
-            <div className="space-y-4">
-              {other.map((f) => <FindingCard key={f.title} f={f} copiedId={copiedId} onCopy={copyPrompt} />)}
-            </div>
-          </div>
-        )}
-
-        {/* Summary */}
-        <div className="report-card">
-          <h2 className="report-section-title">EXECUTIVE SUMMARY</h2>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {critical.length > 0
-              ? `O.D.I.N. has identified ${critical.length} critical blocker${critical.length > 1 ? 's' : ''} that should be resolved before launch. `
-              : 'No critical blockers were detected based on your intake answers. '}
-            {high.length > 0
-              ? `${high.length} high-severity finding${high.length > 1 ? 's' : ''} require${high.length === 1 ? 's' : ''} attention. `
-              : ''}
-            {project.websiteUrl
-              ? 'A live URL audit will provide more detailed security and SEO analysis. '
-              : 'Provide a live URL for a full automated scan covering HTTPS, meta tags, and SEO. '}
-            This is a pre-audit assessment based on your intake questionnaire. A repository scan will
-            detect exposed secrets, vulnerable dependencies, and misconfigurations in your actual code.
-          </p>
+        {/* ── Issue summary bar ── */}
+        <div className="flex flex-wrap gap-3 items-center">
+          {critical.length > 0 && (
+            <span className="text-xs tracking-wider px-2.5 py-1 border border-red-500/30 text-red-400 bg-red-500/5">
+              {critical.length} CRITICAL
+            </span>
+          )}
+          {high.length > 0 && (
+            <span className="text-xs tracking-wider px-2.5 py-1 border border-orange-500/30 text-orange-400 bg-orange-500/5">
+              {high.length} HIGH
+            </span>
+          )}
+          {medium.length > 0 && (
+            <span className="text-xs tracking-wider px-2.5 py-1 border border-yellow-500/30 text-yellow-400 bg-yellow-500/5">
+              {medium.length} MEDIUM
+            </span>
+          )}
+          {allFindings.length === 0 && (
+            <span className="text-xs tracking-wider text-green-400 flex items-center gap-1.5">
+              <CheckCircle size={12} /> NO ISSUES DETECTED
+            </span>
+          )}
         </div>
 
-        {/* Disclaimer */}
-        <div className="text-xs text-muted-foreground border-t border-border pt-8 space-y-2">
+        {/* ── Tabs ── */}
+        <div className="border-b border-border">
+          <nav className="flex gap-0 -mb-px overflow-x-auto" role="tablist">
+            {TABS.map((tab) => {
+              const Icon = tab.icon
+              const isActive = activeTab === tab.id
+              const count =
+                tab.id === 'overview'
+                  ? allFindings.length
+                  : tab.id === 'repairs'
+                    ? allRepairPrompts.length
+                    : allFindings.filter((f) => f.category === tab.id).length
+
+              return (
+                <button
+                  key={tab.id}
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-1.5 px-4 py-3 text-xs tracking-wider transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'text-foreground border-b-2 border-foreground'
+                      : 'text-muted-foreground hover:text-foreground border-b-2 border-transparent'
+                  }`}
+                >
+                  <Icon size={12} />
+                  {tab.label}
+                  {count > 0 && (
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 ${
+                        isActive ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </nav>
+        </div>
+
+        {/* ── Tab content ── */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.15 }}
+          >
+            {/* ── Overview Tab ── */}
+            {activeTab === 'overview' && (
+              <div className="space-y-6">
+                {/* Executive summary */}
+                <div className="border border-border bg-card p-5">
+                  <h2 className="text-xs text-muted-foreground tracking-widest uppercase mb-3 flex items-center gap-2">
+                    <FileText size={12} /> EXECUTIVE SUMMARY
+                  </h2>
+                  {scanSummary ? (
+                    <p className="text-sm text-muted-foreground leading-relaxed">{scanSummary}</p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {critical.length > 0
+                        ? `O.D.I.N. has identified ${critical.length} critical blocker${critical.length > 1 ? 's' : ''} that should be resolved before launch. `
+                        : 'No critical blockers were detected. '}
+                      {high.length > 0
+                        ? `${high.length} high-severity finding${high.length > 1 ? 's' : ''} require${high.length === 1 ? 's' : ''} attention. `
+                        : ''}
+                      {project.websiteUrl
+                        ? 'Review the detailed findings below and re-scan after applying fixes.'
+                        : 'Provide a live URL for a full automated scan covering HTTPS, meta tags, and SEO.'}
+                    </p>
+                  )}
+                </div>
+
+                {/* Critical & High findings */}
+                {critical.length > 0 && (
+                  <div>
+                    <h2 className="text-xs text-red-400 tracking-widest uppercase mb-3 flex items-center gap-2">
+                      <AlertTriangle size={12} /> CRITICAL ({critical.length})
+                    </h2>
+                    <div className="space-y-2">
+                      {critical.map((f, i) => (
+                        <FindingCard key={f.title} finding={f} index={i} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {high.length > 0 && (
+                  <div>
+                    <h2 className="text-xs text-orange-400 tracking-widest uppercase mb-3 flex items-center gap-2">
+                      <AlertTriangle size={12} /> REQUIRES ATTENTION ({high.length})
+                    </h2>
+                    <div className="space-y-2">
+                      {high.map((f, i) => (
+                        <FindingCard key={f.title} finding={f} index={i} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* All findings summary */}
+                {allFindings.length > 0 && (
+                  <div>
+                    <h2 className="text-xs text-muted-foreground tracking-widest uppercase mb-3 flex items-center gap-2">
+                      <Info size={12} /> ALL FINDINGS ({allFindings.length})
+                    </h2>
+                    <div className="space-y-2">
+                      {allFindings.map((f, i) => (
+                        <FindingCard key={f.title} finding={f} index={i} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Category Tabs (Security, Launch, SEO, Growth) ── */}
+            {(['security', 'launch', 'seo', 'growth'] as const).map((cat) => {
+              if (activeTab !== cat) return null
+
+              const catFindings = allFindings.filter((f) => f.category === cat)
+              const catLabels: Record<string, string> = {
+                security: 'SECURITY FINDINGS',
+                launch: 'LAUNCH READINESS',
+                seo: 'SEO & VISIBILITY',
+                growth: 'GROWTH & STRATEGY',
+              }
+
+              return (
+                <div key={cat} className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm text-foreground tracking-wider">
+                      {catLabels[cat]}
+                    </h2>
+                    <span className="text-xs text-muted-foreground">
+                      {catFindings.length} finding{catFindings.length !== 1 ? 's' : ''}
+                    </span>
+                  </div>
+
+                  {catFindings.length > 0 ? (
+                    <div className="space-y-2">
+                      {catFindings.map((f, i) => (
+                        <FindingCard key={f.title} finding={f} index={i} />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="border border-border bg-card p-8 text-center">
+                      <CheckCircle size={24} className="mx-auto text-green-400 mb-2" />
+                      <p className="text-sm text-muted-foreground">
+                        No {cat} issues detected.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+
+            {/* ── Repairs Tab ── */}
+            {activeTab === 'repairs' && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm text-foreground tracking-wider">
+                    REPAIR PROMPTS
+                  </h2>
+                  <span className="text-xs text-muted-foreground">
+                    {allRepairPrompts.length} prompt{allRepairPrompts.length !== 1 ? 's' : ''}
+                  </span>
+                </div>
+
+                {allRepairPrompts.length > 0 ? (
+                  <>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Copy these prompts and paste them into your AI builder (Lovable, Bolt, Cursor,
+                      Claude, etc.) to apply the recommended fixes. Each prompt includes the
+                      specific issue and fix instructions.
+                    </p>
+                    <div className="space-y-4">
+                      {allRepairPrompts.map(({ finding, prompt }, i) => (
+                        <RepairPromptCard
+                          key={finding.title}
+                          title={finding.title}
+                          prompt={prompt}
+                          builder={project.builderUsed || undefined}
+                        />
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="border border-border bg-card p-8 text-center">
+                    <CheckCircle size={24} className="mx-auto text-green-400 mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      No repair prompts needed. Your project looks good!
+                    </p>
+                  </div>
+                )}
+
+                {/* Unlock full repair prompts upsell */}
+                {!hasScanned && allRepairPrompts.length > 0 && (
+                  <div className="border border-border bg-card p-5 text-center space-y-3">
+                    <h3 className="text-sm hal-text tracking-wider text-foreground">
+                      UNLOCK DETAILED REPAIR PROMPTS
+                    </h3>
+                    <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                      Run a live URL scan to get precise, line-level repair prompts with code
+                      snippets and detailed fix verification steps.
+                    </p>
+                    {project.websiteUrl && (
+                      <button onClick={handleScanClick} className="hal-button text-sm">
+                        [ RUN LIVE SCAN NOW ]
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+
+        {/* ── Disclaimer ── */}
+        <div className="text-xs text-muted-foreground border-t border-border pt-6 space-y-2">
           <p>
-            <strong>O.D.I.N.</strong> (Optical Diagnostic &amp; Inspection Network) by Reticle Systems provides
-            automated risk assessment and remediation guidance. It does not guarantee that your
-            product is secure and is not a substitute for professional penetration testing, legal
-            advice, or compliance review.
+            <strong>O.D.I.N.</strong> (Optical Diagnostic &amp; Inspection Network) by Reticle
+            Systems provides automated risk assessment and remediation guidance. It does not
+            guarantee that your product is secure and is not a substitute for professional
+            penetration testing, legal advice, or compliance review.
           </p>
           <p>
-            This pre-audit is based solely on your intake answers. A live scan of your website or
-            repository will produce more accurate and detailed findings.
+            {hasScanned
+              ? 'Based on live URL scan. Findings are automated and may require manual verification.'
+              : 'This pre-audit is based solely on your intake answers. A live scan of your website or repository will produce more accurate and detailed findings.'}
           </p>
         </div>
       </div>
@@ -384,31 +758,15 @@ Rules:
   )
 }
 
-// ─── Finding Card ─────────────────────────────────────────────────
+// ─── DbFinding → Finding mapper ────────────────────────────────────
 
-function FindingCard({ f, copiedId, onCopy }: { f: Finding; copiedId: string | null; onCopy: (f: Finding) => void }) {
-  return (
-    <div className="border border-border p-4 space-y-2">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          {catIcon(f.category)}
-          <span className={`text-xs border px-1.5 py-0.5 ${severityBadge(f.severity)}`}>{f.severity.toUpperCase()}</span>
-        </div>
-        <button
-          onClick={() => onCopy(f)}
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1 flex-shrink-0"
-        >
-          <Copy className="w-3 h-3" />
-          {copiedId === f.title ? 'COPIED' : 'COPY PROMPT'}
-        </button>
-      </div>
-      <h3 className="text-sm font-semibold text-foreground">{f.title}</h3>
-      <p className="text-xs text-muted-foreground leading-relaxed">{f.detail}</p>
-      <details className="text-xs">
-        <summary className="text-muted-foreground hover:text-foreground cursor-pointer tracking-wider">[ SHOW FIX ]</summary>
-        <p className="text-foreground mt-2 p-2 border border-border bg-card/50 leading-relaxed">{f.fix}</p>
-      </details>
-    </div>
-  )
+function scannedFindingsToFindings(dbFindings: DbFinding[]): Finding[] {
+  return dbFindings.map((f) => ({
+    category: f.category as Finding['category'],
+    severity: f.severity,
+    title: f.title,
+    detail: f.explanation || '',
+    fix: f.fix_summary || '',
+  }))
 }
 

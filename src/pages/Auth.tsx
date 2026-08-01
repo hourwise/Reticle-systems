@@ -42,7 +42,7 @@ export default function Auth() {
   )
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4">
+    <div className="flex-1 flex flex-col items-center justify-center px-4">
       <motion.div
         className="max-w-md w-full space-y-8"
         initial={{ opacity: 0, y: 12 }}

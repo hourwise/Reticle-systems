@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query'
+import Layout from '@components/layout/Layout'
 import Home from '@pages/Home'
 import Auth from '@pages/Auth'
 import Intake from '@pages/Intake'
@@ -13,8 +14,8 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <main className="min-h-screen bg-background text-foreground">
-          <Routes>
+        <Routes>
+          <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
             <Route path="/auth" element={<Auth />} />
             <Route
@@ -41,8 +42,8 @@ function App() {
                 </AuthGuard>
               }
             />
-          </Routes>
-        </main>
+          </Route>
+        </Routes>
       </BrowserRouter>
     </QueryClientProvider>
   )

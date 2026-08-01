@@ -1,3 +1,5 @@
+> **Historical input.** This document is retained for provenance and is not the current source of truth. Its principles have been integrated into [Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md](Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md) and [AGENT_RULES.md](AGENT_RULES.md).
+
 This information is a development philosophy, not a feature specification.
 
 I'd create a separate foundational document that every AI agent (Codex, Claude Code, Gemini, future ODIN agents, and even human developers) is expected to read before contributing.

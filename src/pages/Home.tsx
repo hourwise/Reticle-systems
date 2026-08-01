@@ -5,7 +5,7 @@ export default function Home() {
   const { user } = useAuthStore()
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4">
+    <div className="flex-1 flex flex-col items-center justify-center px-4">
       {/* HAL-inspired welcome screen */}
       <div className="max-w-2xl text-center space-y-8">
         <h1 className="text-4xl md:text-5xl font-bold hal-text tracking-widest">

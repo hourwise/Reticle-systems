@@ -233,7 +233,7 @@ export default function Intake() {
 
   if (isComplete) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-4">
+      <div className="flex-1 flex flex-col items-center justify-center px-4">
         <motion.div
           className="max-w-2xl text-center space-y-8"
           initial={{ opacity: 0 }}
@@ -295,7 +295,7 @@ export default function Intake() {
   // ── Question screen ───────────────────────────────────────────
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-4">
+    <div className="flex-1 flex flex-col items-center justify-center px-4">
       <div className="max-w-2xl w-full space-y-8">
         {/* Progress bar */}
         <div className="w-full">
