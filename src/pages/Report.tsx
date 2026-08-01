@@ -27,6 +27,7 @@ import type { StoredProject } from '@/lib/storage';
 import type { Finding } from '@/types/report';
 import { generateFindings, computeScores } from '@/lib/scoring';
 import { generateRepairPrompt } from '@/lib/repairPrompts';
+import { getReportAccess, redactFindingsForFree, canViewRepairPrompts } from '@/lib/reportAccess';
 import ScoreDial from '@/components/ui/ScoreDial';
 import FindingCard from '@/components/ui/FindingCard';
 import RepairPromptCard from '@/components/ui/RepairPromptCard';
@@ -90,6 +91,11 @@ export default function Report() {
   const allFindings =
     scannedFindings.length > 0 ? scannedFindingsToFindings(scannedFindings) : intakeFindings;
   const scores = scannedScores || intakeScores;
+
+  // Free/paid report access. With payments disabled this is unrestricted;
+  // when payments are enabled, free-tier users see redacted findings.
+  const access = getReportAccess();
+  const displayedFindings = access.restricted ? redactFindingsForFree(allFindings) : allFindings;
 
   // Fetch existing scan results on mount
   useEffect(() => {
@@ -387,7 +393,7 @@ export default function Report() {
                   ? allFindings.length
                   : tab.id === 'repairs'
                     ? allRepairPrompts.length
-                    : allFindings.filter((f) => f.category === tab.id).length;
+                    : displayedFindings.filter((f) => f.category === tab.id).length;
 
               return (
                 <button
@@ -482,16 +488,28 @@ export default function Report() {
                 )}
 
                 {/* All findings summary */}
-                {allFindings.length > 0 && (
+                {displayedFindings.length > 0 && (
                   <div>
                     <h2 className="text-xs text-muted-foreground tracking-widest uppercase mb-3 flex items-center gap-2">
                       <Info size={12} /> ALL FINDINGS ({allFindings.length})
                     </h2>
                     <div className="space-y-2">
-                      {allFindings.map((f, i) => (
+                      {displayedFindings.map((f, i) => (
                         <FindingCard key={f.title} finding={f} index={i} />
                       ))}
                     </div>
+
+                    {access.restricted && (
+                      <div className="border border-border bg-card p-5 mt-4 text-center space-y-3">
+                        <h3 className="text-sm hal-text tracking-wider text-foreground">
+                          UNLOCK THE FULL REPORT
+                        </h3>
+                        <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                          The free report shows a high-level summary. The full report reveals every
+                          finding with evidence, explanations, and ready-to-paste repair prompts.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -501,7 +519,7 @@ export default function Report() {
             {(['security', 'secrets', 'launch', 'seo', 'growth'] as const).map((cat) => {
               if (activeTab !== cat) return null;
 
-              const catFindings = allFindings.filter((f) => f.category === cat);
+              const catFindings = displayedFindings.filter((f) => f.category === cat);
               const catLabels: Record<string, string> = {
                 security: 'SECURITY FINDINGS',
                 secrets: 'EXPOSED SECRETS & KEYS',
@@ -545,7 +563,19 @@ export default function Report() {
                   </span>
                 </div>
 
-                {allRepairPrompts.length > 0 ? (
+                {!canViewRepairPrompts(access) ? (
+                  <div className="border border-border bg-card p-8 text-center space-y-4">
+                    <ShieldAlert size={24} className="mx-auto text-muted-foreground" />
+                    <h3 className="text-sm hal-text tracking-wider text-foreground">
+                      REPAIR PROMPTS ARE IN THE FULL REPORT
+                    </h3>
+                    <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                      The free report shows a high-level summary. The full report unlocks every
+                      finding with evidence, explanations, and ready-to-paste repair prompts for
+                      your AI builder.
+                    </p>
+                  </div>
+                ) : allRepairPrompts.length > 0 ? (
                   <>
                     <p className="text-xs text-muted-foreground leading-relaxed">
                       Copy these prompts and paste them into your AI builder (Lovable, Bolt, Cursor,
