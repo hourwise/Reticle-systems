@@ -1,0 +1,5 @@
+-- Reticle Systems - local development seed (empty by design).
+--
+-- Local Supabase instances should start with an empty database so that
+-- RLS and ownership behaviour can be tested against a clean slate.
+-- Add dev-only fixtures here if local testing requires them.

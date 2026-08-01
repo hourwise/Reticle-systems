@@ -124,21 +124,56 @@ export const supabaseAdapter: StorageAdapter = {
 
   // ── File uploads ──────────────────────────────────────────────
 
+  /**
+   * Uploads a file into the private per-user `uploads` bucket.
+   * Paths are namespaced as `{user_id}/{path}` to satisfy the storage
+   * RLS policies (see migration 002). Returns the stored user-scoped path.
+   */
   async uploadFile(path: string, file: File): Promise<string> {
-    const { error } = await supabase.storage.from('uploads').upload(path, file, {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
+
+    if (authError || !user) {
+      throw new Error('Must be signed in to upload files')
+    }
+
+    const userPath = `${user.id}/${path.replace(/^\/+/, '')}`
+
+    const { error } = await supabase.storage.from('uploads').upload(userPath, file, {
       cacheControl: '3600',
       upsert: false,
     })
 
     if (error) throw error
-
-    const { data } = supabase.storage.from('uploads').getPublicUrl(path)
-    return data.publicUrl
+    return userPath
   },
 
+  /**
+   * Returns a short-lived signed URL for a file in the private uploads
+   * bucket. Accepts either a full `{user_id}/...` path or a relative path.
+   */
   async getFileUrl(path: string): Promise<string> {
-    const { data } = supabase.storage.from('uploads').getPublicUrl(path)
-    return data.publicUrl
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser()
+
+    if (authError || !user) {
+      throw new Error('Must be signed in to access files')
+    }
+
+    const fullPath = path.startsWith(`${user.id}/`)
+      ? path
+      : `${user.id}/${path.replace(/^\/+/, '')}`
+
+    const { data, error } = await supabase.storage
+      .from('uploads')
+      .createSignedUrl(fullPath, 3600)
+
+    if (error) throw error
+    return data.signedUrl
   },
 }
 

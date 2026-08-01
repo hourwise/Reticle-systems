@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import { useAuthStore } from '@/stores/authStore'
+import { normalizeUrl } from '@/lib/url'
 
 export interface DbFinding {
   id: string
@@ -64,14 +65,8 @@ export function useAudit(): UseAuditReturn {
       setJob(null)
 
       try {
-        // Normalise URL before sending
-        const normalisedUrl = url
-          .trim()
-          .replace(/^https?[:\\]+[\/\\]*/i, '')
-          .replace(/^\/+/, '')
-        const scanUrl = /^https?:\/\//i.test(normalisedUrl)
-          ? normalisedUrl
-          : `https://${normalisedUrl}`
+        // Normalise URL before sending (matches edge-function behaviour)
+        const scanUrl = normalizeUrl(url)
         // 1. Create audit job in DB
         const { data: jobData, error: jobError } = await supabase
           .from('audit_jobs')
