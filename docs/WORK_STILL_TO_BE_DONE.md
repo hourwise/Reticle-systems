@@ -33,7 +33,7 @@ All work was committed to `main` in increments (not pushed). Verification: `type
 3. **No Stripe account/keys** — payment integration (Phase 2) requires real API keys and webhook configuration.
 4. **No OpenAI key** — AI report generation (Phase 3) requires a backend key.
 5. **No GitHub OAuth app credentials** — repo import (Phase 5) requires app setup.
-6. **CI cannot run** — repo is not pushed to GitHub.
+6. **CI not yet run** — the branch is pushed to GitHub and a PR exists; the workflow (`.github/workflows/ci.yml`) triggers on `pull_request` to `main`, so it will run when the PR is opened/updated. Expect and fix any CI failures (the Deno job needs network access to esm.sh).
 7. **No external scanning tools installed** (Semgrep, Gitleaks, Lighthouse) — dependency/static scans need tooling or third-party services.
 
 ---
@@ -49,7 +49,7 @@ All work was committed to `main` in increments (not pushed). Verification: `type
    supabase db test          # runs supabase/tests/rls_policies_test.sql (pgTAP)
    ```
    Fix any failing RLS assertions before proceeding. This validates the security invariants in `TESTING_AND_VERIFICATION.md`.
-2. **Push the repository to GitHub** so CI (`.github/workflows/ci.yml`) runs. Fix any CI failures (expect the Deno job to need network access to esm.sh).
+2. **Open/update the pull request to `main`** so CI (`.github/workflows/ci.yml`) runs — the workflow triggers on `pull_request` to `main`. Fix any CI failures (expect the Deno job to need network access to esm.sh).
 3. **Create a `.env.local`** from `.env.example` with the real `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (anon key only — never the service-role key).
 
 ### 3.2 Deployment & verification (Phase 0/1 completion)
@@ -73,6 +73,17 @@ All work was committed to `main` in increments (not pushed). Verification: `type
 8. Implement Stripe Checkout session creation (new edge function `stripe-create-checkout`).
 9. Implement `stripe-webhook` edge function with signature verification → idempotent credit fulfilment into `credit_ledger`/`credits` (tables exist).
 10. Wire `hasPaidEntitlement()` in `src/lib/reportAccess.ts` to the credits system and flip `VITE_ENABLE_PAYMENTS=true` to activate the free/paid gating already built.
+
+### 3.4 Dependency vulnerabilities (review finding, 2026-08-02)
+
+`npm audit` reports **10 vulnerabilities (7 high, 3 moderate)** after the non-breaking `npm audit fix`. All are tooling/dependency upgrades — none block the reviewed behaviour, but they must be scheduled:
+
+- **react-router-dom / react-router (moderate, RUNTIME)** — CVE-2025-68470 (open redirect via backslash) + SSR `deserializeErrors()` constructor injection. Currently `6.30.4`, which is still inside the affected range. Fix = upgrade to **react-router-dom v7.18+** (breaking major; app is a client-side SPA with hardcoded `to` values, so real-world exposure is low, but upgrade before public launch).
+- **minimatch ReDoS (high, dev-only)** — via `@typescript-eslint` v6 toolchain. Fix = upgrade **@typescript-eslint to v8** (breaking).
+- **esbuild (moderate, dev-only)** — dev-server vulnerability via `vite` 5.4. Fix = upgrade **vite to v8** (breaking; verify build and Vitest config after).
+- After any of these, re-run `npm audit`, `npm ci`, and the full verification suite.
+
+Run `npm audit` in CI as a scheduled/maintenance job (not a hard merge gate for dev-only findings).
 11. Add payment UI: pricing page, credit balance display, payment history (roadmap Phase 2).
 
 ### 3.4 Phase 3 — AI-powered reports

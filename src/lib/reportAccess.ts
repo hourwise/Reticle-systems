@@ -10,6 +10,13 @@ import type { Finding } from '@/types/report';
  *
  * See docs/Reticle_Systems_Unified_Source_of_Truth_Build_Plan.md §8.4/§8.5
  * and ROADMAP Phase 1/2.
+ *
+ * ⚠️ ENFORCEMENT NOTE: this module performs CLIENT-SIDE presentation
+ * gating only. The full findings are still fetched from Supabase and
+ * remain readable via the API. This is NOT a security boundary. Before
+ * enabling paid enforcement in production, redaction must move
+ * server-side (report generation / per-tier projection in backend
+ * functions), consistent with AGENT_RULES #9 and ROADMAP Phase 1.
  */
 
 export type ReportAccessLevel = 'free' | 'paid';

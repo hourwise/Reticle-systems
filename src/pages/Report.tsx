@@ -131,17 +131,17 @@ export default function Report() {
   const handleScan = useCallback(async () => {
     if (!project || !project.websiteUrl || !projectId) return;
 
-    // Simulated progress phases
+    // Staged progress animation while the scan runs. The phase labels only
+    // describe checks the scan-url edge function actually performs (the
+    // secret scan is a separate function).
     setScanningLocal(true);
     const phases = [
       'Initialising scan engine...',
       'Fetching page content...',
-      'Checking HTTPS configuration...',
+      'Checking HTTPS and page status...',
       'Analysing meta tags and SEO...',
       'Inspecting heading structure...',
-      'Checking for exposed secrets...',
-      'Evaluating performance metrics...',
-      'Assessing accessibility...',
+      'Checking robots.txt and sitemap...',
       'Generating findings...',
       'Compiling report...',
     ];
