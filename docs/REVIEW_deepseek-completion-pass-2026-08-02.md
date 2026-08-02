@@ -50,8 +50,8 @@ The branch is **NOT yet production-ready**, but no critical regression or securi
 
 - ✅ Migration `002` adds the missing update/delete policies, revokes client grants on server-only tables (`credits`, `credit_ledger`, `payments`, `ai_usage_logs`), adds `updated_at` triggers, and creates a **private per-user `uploads` bucket** with path-scoped policies.
 - ✅ Migration `003` extends `audit_type` with `secret_scan`.
-- ✅ pgTAP suite (`supabase/tests/rls_policies_test.sql`, 18 assertions) covers anon denial, ownership, server-only tables, and storage paths.
-- ⛔ **RLS has NOT been executed or verified** — requires `supabase start` + `supabase db test` (Docker). This is the single most important outstanding verification and **must run before merge** per the merge gate. The pgTAP fixture inserts directly into `auth.users`; validate it still matches the installed Supabase version.
+- ✅ pgTAP suite (`supabase/tests/rls_policies_test.sql`, 17 assertions) covers anon denial, ownership, server-only tables, and storage paths. **Fixed 2026-08-02**: the original version used `set_config('role', …)` which does not switch the SQL role (tests would have run as superuser, bypassing RLS) and manually inserted `profiles` rows that collide with the `on_auth_user_created` trigger. Now uses `set local role` / `set local request.jwt.claims` and relies on the trigger.
+- ⛔ **RLS has still NOT been executed or verified** — requires `supabase start` + `supabase db test` (Docker daemon unavailable in this environment). This is the single most important outstanding verification and **must run before merge** per the merge gate. The pgTAP fixture inserts directly into `auth.users`; validate it still matches the installed Supabase version.
 
 ## 5. Stripe / payments / report-access enforcement
 
@@ -131,3 +131,28 @@ All three require breaking upgrades with regression risk, so they were **documen
 - ✅ Non-breaking `npm audit fix` applied (lockfile updated).
 
 See `docs/WORK_STILL_TO_BE_DONE.md` for the full outstanding-work list with instructions.
+
+---
+
+## Gate progress (2026-08-02)
+
+### Gate 1 — CI
+
+- **Status: not yet executed on GitHub.** The repo is public (`hourwise/Reticle-systems`) but there is **no open PR and 0 workflow runs** — CI has never run. The workflow only triggers on `push` to `main` or `pull_request` to `main`, and creating a PR requires GitHub credentials not available to this session.
+- **Fix applied (commit `7207858`):** CI and `npm run test:functions` previously ran only `audit_test.ts` (18 tests); the `secrets_test.ts` suite (14 tests) was silently excluded. Both now run the whole `supabase/functions/_shared/` directory (32 tests).
+- **Local simulation of every CI step passes:** `npm ci` → lint → type-check → format:check → build → Vitest 24/24 → `check:secrets` → Deno 32/32.
+- **To trigger:** open a PR from `deepseek/completion-pass-2026-08-02` → `main` (or push to `main`). Then re-check Actions. No checks were weakened to make CI green.
+
+### Gate 2 — Supabase RLS suite
+
+- **Status: blocked by environment.** `supabase start` / `db reset` / `db test` require a Docker daemon. This machine has **no Docker daemon, no Docker Desktop, and no WSL distribution installed**, so the suite cannot be executed here (Supabase CLI 2.75.0 is installed and `supabase login` succeeded).
+- **Fix applied (commit `3c3f5c6`):** corrected the pgTAP suite (role switching + profiles trigger collision; see §4).
+- **To run (on a machine with Docker):**
+  ```bash
+  supabase start
+  supabase db reset
+  supabase db test
+  ```
+  Expected: 17 passing assertions. If `auth.users` fixture inserts fail on a newer Supabase version, complete the inserted columns to match that version's schema.
+
+**Remaining hard gates for merge:** actual CI run on the PR, and execution of the RLS suite. Both require infrastructure (GitHub PR + Docker) outside this session's reach.
