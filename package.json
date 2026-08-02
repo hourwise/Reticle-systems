@@ -13,7 +13,7 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:functions": "deno test --allow-net --allow-env supabase/functions/_shared/audit_test.ts",
+    "test:functions": "deno test --allow-net --allow-env supabase/functions/_shared/",
     "test:all": "npm run test && npm run test:functions",
     "check:secrets": "node scripts/check-secrets.mjs"
   },
