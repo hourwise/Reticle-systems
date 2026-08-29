@@ -598,6 +598,16 @@ describe('readiness and compiler', () => {
       acceptanceCriteria: [],
     };
     expect(lintProjectSpec(missingCriteria).status).toBe('NEEDS_DECISIONS');
+
+    const recommendationPending = readyWebsiteSpec();
+    const needsTechnologyDecision: ProjectSpec = {
+      ...recommendationPending,
+      technologyDecisions: recommendForProject({
+        ...recommendationPending,
+        technologyDecisions: [],
+      }),
+    };
+    expect(lintProjectSpec(needsTechnologyDecision).status).toBe('NEEDS_DECISIONS');
   });
 
   it('compiles the same semantic input to byte-stable outputs', () => {
