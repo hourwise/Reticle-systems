@@ -1,5 +1,19 @@
 # Current Build Status
 
+## Phoenix refocus — 2026-08-29
+
+The dedicated Phoenix branch now contains the first local-first deterministic
+definition slice. `ProjectSpec`, the question engine, Website/Game profiles,
+evidence hashing/classification, technology rules, readiness/conflict analysis,
+the Markdown/JSON compiler, and a Spec Kit-compatible exporter are implemented
+and covered by the new Phoenix regression suite. The `/define` route is
+available without authentication, provider credentials, or an LLM; legacy
+authenticated routes are loaded behind a separate lazy boundary. The legacy
+audit surface remains intact during the controlled migration.
+
+The browser automation check could not run on this host because the bundled
+Playwright wrapper requires a WSL distribution, which is not installed.
+
 **Assessment date:** 2026-08-01
 **Branch:** `main`
 **Repository:** Reticle Systems (local working copy, may differ from public GitHub)
@@ -9,17 +23,17 @@
 
 ## Verification Commands Run (2026-08-01)
 
-| Command | Result | Notes |
-|---|---|---|
-| `npm run type-check` | PASSED | Zero TypeScript errors |
-| `npm run lint` | PASSED | Zero warnings (previous 1 warning fixed) |
-| `npm run format:check` | PASSED | All source files use Prettier style |
-| `npm run build` | PASSED | Builds successfully; 1 chunk >500 KB advisory (not blocking) |
-| `npm test` | PASSED | 24 Vitest tests (4 files) |
-| `npm run test:functions` | PASSED | 32 Deno tests (audit + secrets shared modules) |
-| `npm run check:secrets` | PASSED | No secrets detected in repository |
-| RLS tests (`supabase db test`) | NOT RUN | Requires local Supabase (Docker) — see Blocker 1 |
-| Manual QA on live app | NOT RUN | Requires real `.env` values — see Blocker 5 |
+| Command                        | Result  | Notes                                                        |
+| ------------------------------ | ------- | ------------------------------------------------------------ |
+| `npm run type-check`           | PASSED  | Zero TypeScript errors                                       |
+| `npm run lint`                 | PASSED  | Zero warnings (previous 1 warning fixed)                     |
+| `npm run format:check`         | PASSED  | All source files use Prettier style                          |
+| `npm run build`                | PASSED  | Builds successfully; 1 chunk >500 KB advisory (not blocking) |
+| `npm test`                     | PASSED  | 24 Vitest tests (4 files)                                    |
+| `npm run test:functions`       | PASSED  | 32 Deno tests (audit + secrets shared modules)               |
+| `npm run check:secrets`        | PASSED  | No secrets detected in repository                            |
+| RLS tests (`supabase db test`) | NOT RUN | Requires local Supabase (Docker) — see Blocker 1             |
+| Manual QA on live app          | NOT RUN | Requires real `.env` values — see Blocker 5                  |
 
 ---
 
@@ -29,61 +43,61 @@ Statuses: VERIFIED IMPLEMENTED | IMPLEMENTED BUT UNVERIFIED | PARTIAL | UI SHELL
 
 ### Core Platform
 
-| Feature | Status | Evidence |
-|---|---|---|
-| Public landing/marketing page | UI SHELL / MOCK | `Home.tsx` — HAL-inspired welcome screen. No content pages, pricing page, or SEO landing content. |
-| Authentication | IMPLEMENTED BUT UNVERIFIED | Supabase Auth sign-up/sign-in via `authStore.ts`. **"Skip for now" bypass REMOVED** (2026-08-01). Email verification flow added (`VerifyEmailNotice.tsx`; `AuthGuard` blocks unverified emails). Requires live Supabase to verify end-to-end. No MFA. |
-| Guided intake flow | IMPLEMENTED BUT UNVERIFIED | 10-step question flow in `Intake.tsx`. Saves to storage adapter. |
-| Project creation and management | PARTIAL | `useProjects.ts` via storage adapter. Dashboard lists projects with CRUD. RLS-scoped in Supabase mode. |
-| Dashboard | UI SHELL / MOCK | `Dashboard.tsx` shows project cards, professionalisation levels, stats. Data is intake-derived, not scan-derived. |
-| Launch-readiness scoring | PARTIAL | Client-side heuristic scoring extracted to `src/lib/scoring.ts` (unit-tested). Not backend scoring. Scores derived from intake answers until a live scan runs. |
-| Report generation | PARTIAL | Tabbed report in `Report.tsx` with score dials, findings, repair prompts. Intake heuristics + DB-stored findings from real scans. **Added SECRETS tab** and free/paid report gating infrastructure (2026-08-01). |
-| Free vs paid report | PARTIAL | `src/lib/reportAccess.ts` implements free-tier redaction and repair-prompt gating (unit-tested). Active only when `VITE_ENABLE_PAYMENTS=true`. No payment integration yet. |
-| Repair prompts and fix verification | PARTIAL | `RepairPromptCard.tsx` + `VerificationStatusBadge.tsx` exist. Prompt generation extracted to `src/lib/repairPrompts.ts` (unit-tested). Gated by report access. No re-scan verification loop connected to backend. |
+| Feature                             | Status                     | Evidence                                                                                                                                                                                                                                              |
+| ----------------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public landing/marketing page       | UI SHELL / MOCK            | `Home.tsx` — HAL-inspired welcome screen. No content pages, pricing page, or SEO landing content.                                                                                                                                                     |
+| Authentication                      | IMPLEMENTED BUT UNVERIFIED | Supabase Auth sign-up/sign-in via `authStore.ts`. **"Skip for now" bypass REMOVED** (2026-08-01). Email verification flow added (`VerifyEmailNotice.tsx`; `AuthGuard` blocks unverified emails). Requires live Supabase to verify end-to-end. No MFA. |
+| Guided intake flow                  | IMPLEMENTED BUT UNVERIFIED | 10-step question flow in `Intake.tsx`. Saves to storage adapter.                                                                                                                                                                                      |
+| Project creation and management     | PARTIAL                    | `useProjects.ts` via storage adapter. Dashboard lists projects with CRUD. RLS-scoped in Supabase mode.                                                                                                                                                |
+| Dashboard                           | UI SHELL / MOCK            | `Dashboard.tsx` shows project cards, professionalisation levels, stats. Data is intake-derived, not scan-derived.                                                                                                                                     |
+| Launch-readiness scoring            | PARTIAL                    | Client-side heuristic scoring extracted to `src/lib/scoring.ts` (unit-tested). Not backend scoring. Scores derived from intake answers until a live scan runs.                                                                                        |
+| Report generation                   | PARTIAL                    | Tabbed report in `Report.tsx` with score dials, findings, repair prompts. Intake heuristics + DB-stored findings from real scans. **Added SECRETS tab** and free/paid report gating infrastructure (2026-08-01).                                      |
+| Free vs paid report                 | PARTIAL                    | `src/lib/reportAccess.ts` implements free-tier redaction and repair-prompt gating (unit-tested). Active only when `VITE_ENABLE_PAYMENTS=true`. No payment integration yet.                                                                            |
+| Repair prompts and fix verification | PARTIAL                    | `RepairPromptCard.tsx` + `VerificationStatusBadge.tsx` exist. Prompt generation extracted to `src/lib/repairPrompts.ts` (unit-tested). Gated by report access. No re-scan verification loop connected to backend.                                     |
 
 ### Scanning
 
-| Feature | Status | Evidence |
-|---|---|---|
-| URL-only scanning | IMPLEMENTED BUT UNVERIFIED | `scan-url` Edge Function refactored (2026-08-01): **ownership checks**, **SSRF guard**, timeout/size limits, batched inserts, shared audit module with **18 Deno tests**. Not yet deployed to remote Supabase. |
-| Secret detection | IMPLEMENTED BUT UNVERIFIED | New `scan-secrets` Edge Function (2026-08-01): deterministic regex rules for AWS/GitHub/Stripe/OpenAI/Google keys, private keys, service-role JWTs, embedded Firebase/Supabase config, exposed `.env` detection. Shared module with **14 Deno tests**. Frontend "RUN SECRET SCAN" button on the report page. Not deployed. |
-| ZIP/code/repository scanning | PLANNED | No implementation. |
-| Static analysis (Semgrep) | PLANNED | Documented intent. No implementation. |
-| Dependency audit (npm audit) | PLANNED | Documented intent. No implementation. |
-| Lighthouse integration | PLANNED | Documented intent. No implementation. |
-| Firebase/Supabase config checks | PARTIAL | `scan-secrets` flags embedded Firebase config and Supabase references. Heuristic warnings also in intake-based findings. |
+| Feature                         | Status                     | Evidence                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| URL-only scanning               | IMPLEMENTED BUT UNVERIFIED | `scan-url` Edge Function refactored (2026-08-01): **ownership checks**, **SSRF guard**, timeout/size limits, batched inserts, shared audit module with **18 Deno tests**. Not yet deployed to remote Supabase.                                                                                                             |
+| Secret detection                | IMPLEMENTED BUT UNVERIFIED | New `scan-secrets` Edge Function (2026-08-01): deterministic regex rules for AWS/GitHub/Stripe/OpenAI/Google keys, private keys, service-role JWTs, embedded Firebase/Supabase config, exposed `.env` detection. Shared module with **14 Deno tests**. Frontend "RUN SECRET SCAN" button on the report page. Not deployed. |
+| ZIP/code/repository scanning    | PLANNED                    | No implementation.                                                                                                                                                                                                                                                                                                         |
+| Static analysis (Semgrep)       | PLANNED                    | Documented intent. No implementation.                                                                                                                                                                                                                                                                                      |
+| Dependency audit (npm audit)    | PLANNED                    | Documented intent. No implementation.                                                                                                                                                                                                                                                                                      |
+| Lighthouse integration          | PLANNED                    | Documented intent. No implementation.                                                                                                                                                                                                                                                                                      |
+| Firebase/Supabase config checks | PARTIAL                    | `scan-secrets` flags embedded Firebase config and Supabase references. Heuristic warnings also in intake-based findings.                                                                                                                                                                                                   |
 
 ### Backend and Integrations
 
-| Feature | Status | Evidence |
-|---|---|---|
-| Supabase (canonical backend) | PARTIAL | `supabaseClient.ts` configured. Migrations 001–003. **Migration 002 hardens RLS** (missing update/delete policies, server-only table revokes, updated_at triggers, private per-user `uploads` bucket + storage policies). Not yet applied to remote. |
-| Firebase (legacy/experimental) | DEPRECATED / LEGACY | Explicitly documented in `firebase/DEPRECATED.md` (2026-08-01). Zero frontend imports. Archive/removal pending production confirmation. |
-| Supabase Edge Functions | IMPLEMENTED BUT UNVERIFIED | `scan-url` + `scan-secrets` implemented with shared, tested modules. Not deployed. |
-| Stripe payment integration | PLANNED | `VITE_ENABLE_PAYMENTS=false`. No Stripe SDK, webhooks, checkout, or credit fulfilment. |
-| Credit system | SCAFFOLDED | `credits` + `credit_ledger` tables. `hasPaidEntitlement()` stub in `reportAccess.ts` ready for Phase 2. |
-| OpenAI API integration | PLANNED | `VITE_ENABLE_AI_FEATURES=false`. No SDK or API calls. |
-| GitHub import/export | PLANNED | No GitHub OAuth or repo access. |
-| Storage / file uploads | PARTIAL | `supabaseAdapter` now namespaces uploads per-user and returns signed URLs for the private bucket (2026-08-01), matching migration 002 policies. Not wired to any UI. |
-| Backblaze B2 | PLANNED | B2 env vars documented. No adapter. |
+| Feature                        | Status                     | Evidence                                                                                                                                                                                                                                             |
+| ------------------------------ | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Supabase (canonical backend)   | PARTIAL                    | `supabaseClient.ts` configured. Migrations 001–003. **Migration 002 hardens RLS** (missing update/delete policies, server-only table revokes, updated_at triggers, private per-user `uploads` bucket + storage policies). Not yet applied to remote. |
+| Firebase (legacy/experimental) | DEPRECATED / LEGACY        | Explicitly documented in `firebase/DEPRECATED.md` (2026-08-01). Zero frontend imports. Archive/removal pending production confirmation.                                                                                                              |
+| Supabase Edge Functions        | IMPLEMENTED BUT UNVERIFIED | `scan-url` + `scan-secrets` implemented with shared, tested modules. Not deployed.                                                                                                                                                                   |
+| Stripe payment integration     | PLANNED                    | `VITE_ENABLE_PAYMENTS=false`. No Stripe SDK, webhooks, checkout, or credit fulfilment.                                                                                                                                                               |
+| Credit system                  | SCAFFOLDED                 | `credits` + `credit_ledger` tables. `hasPaidEntitlement()` stub in `reportAccess.ts` ready for Phase 2.                                                                                                                                              |
+| OpenAI API integration         | PLANNED                    | `VITE_ENABLE_AI_FEATURES=false`. No SDK or API calls.                                                                                                                                                                                                |
+| GitHub import/export           | PLANNED                    | No GitHub OAuth or repo access.                                                                                                                                                                                                                      |
+| Storage / file uploads         | PARTIAL                    | `supabaseAdapter` now namespaces uploads per-user and returns signed URLs for the private bucket (2026-08-01), matching migration 002 policies. Not wired to any UI.                                                                                 |
+| Backblaze B2                   | PLANNED                    | B2 env vars documented. No adapter.                                                                                                                                                                                                                  |
 
 ### O.D.I.N. and AI Features
 
-| Feature | Status | Evidence |
-|---|---|---|
-| O.D.I.N. branding | UI SHELL / MOCK | Name used throughout UI. No AI orchestration. |
-| O.D.I.N. guided voice/mentorship | PLANNED | Documented. No implementation. |
-| Idea Miner / Idea Architect | PLANNED | Documented. No implementation. |
+| Feature                          | Status          | Evidence                                      |
+| -------------------------------- | --------------- | --------------------------------------------- |
+| O.D.I.N. branding                | UI SHELL / MOCK | Name used throughout UI. No AI orchestration. |
+| O.D.I.N. guided voice/mentorship | PLANNED         | Documented. No implementation.                |
+| Idea Miner / Idea Architect      | PLANNED         | Documented. No implementation.                |
 
 ### Monitoring, Testing and Operations
 
-| Feature | Status | Evidence |
-|---|---|---|
-| Monitoring/subscriptions | PLANNED | No implementation. |
-| Automated tests | VERIFIED IMPLEMENTED | Vitest (24 tests: scoring, repair prompts, URL utils, report access) + Deno (32 tests: audit + secrets shared modules). |
-| CI/CD | PARTIAL | GitHub Actions workflow added (`.github/workflows/ci.yml`: lint, type-check, format, build, Vitest, Deno tests, secret scan). Not pushed/run on GitHub yet. |
-| Security rules verification | IMPLEMENTED BUT UNVERIFIED | pgTAP RLS test suite written (`supabase/tests/rls_policies_test.sql`). Requires local Supabase (Docker) to execute. |
-| Privacy/retention enforcement | PLANNED | Privacy policy exists as document. No automated enforcement. |
+| Feature                       | Status                     | Evidence                                                                                                                                                    |
+| ----------------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monitoring/subscriptions      | PLANNED                    | No implementation.                                                                                                                                          |
+| Automated tests               | VERIFIED IMPLEMENTED       | Vitest (24 tests: scoring, repair prompts, URL utils, report access) + Deno (32 tests: audit + secrets shared modules).                                     |
+| CI/CD                         | PARTIAL                    | GitHub Actions workflow added (`.github/workflows/ci.yml`: lint, type-check, format, build, Vitest, Deno tests, secret scan). Not pushed/run on GitHub yet. |
+| Security rules verification   | IMPLEMENTED BUT UNVERIFIED | pgTAP RLS test suite written (`supabase/tests/rls_policies_test.sql`). Requires local Supabase (Docker) to execute.                                         |
+| Privacy/retention enforcement | PLANNED                    | Privacy policy exists as document. No automated enforcement.                                                                                                |
 
 ### ADR-0035 Launch Studio
 

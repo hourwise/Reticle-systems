@@ -1,12 +1,15 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
-import Layout from '@components/layout/Layout';
-import Home from '@pages/Home';
-import Auth from '@pages/Auth';
-import Intake from '@pages/Intake';
-import Dashboard from '@pages/Dashboard';
-import Report from '@pages/Report';
-import AuthGuard from '@components/AuthGuard';
+import Define from '@pages/Define';
+
+const LegacyLayout = lazy(() => import('@components/layout/Layout'));
+const LegacyHome = lazy(() => import('@pages/Home'));
+const LegacyAuth = lazy(() => import('@pages/Auth'));
+const LegacyIntake = lazy(() => import('@pages/Intake'));
+const LegacyDashboard = lazy(() => import('@pages/Dashboard'));
+const LegacyReport = lazy(() => import('@pages/Report'));
+const LegacyAuthGuard = lazy(() => import('@components/AuthGuard'));
 
 const queryClient = new QueryClient();
 
@@ -15,31 +18,38 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
-          <Route element={<Layout />}>
-            <Route path="/" element={<Home />} />
-            <Route path="/auth" element={<Auth />} />
+          <Route path="/define" element={<Define />} />
+          <Route
+            element={
+              <Suspense fallback={null}>
+                <LegacyLayout />
+              </Suspense>
+            }
+          >
+            <Route path="/" element={<LegacyHome />} />
+            <Route path="/auth" element={<LegacyAuth />} />
             <Route
               path="/intake"
               element={
-                <AuthGuard>
-                  <Intake />
-                </AuthGuard>
+                <LegacyAuthGuard>
+                  <LegacyIntake />
+                </LegacyAuthGuard>
               }
             />
             <Route
               path="/dashboard"
               element={
-                <AuthGuard>
-                  <Dashboard />
-                </AuthGuard>
+                <LegacyAuthGuard>
+                  <LegacyDashboard />
+                </LegacyAuthGuard>
               }
             />
             <Route
               path="/report/:projectId"
               element={
-                <AuthGuard>
-                  <Report />
-                </AuthGuard>
+                <LegacyAuthGuard>
+                  <LegacyReport />
+                </LegacyAuthGuard>
               }
             />
           </Route>

@@ -8,7 +8,7 @@ Launch readiness and security audit platform for AI-built applications.
 
 Reticle Systems helps non-technical founders and AI-assisted builders check whether their project is safe, structured, visible, and ready to launch.
 
-**Current maturity:** Supabase auth (bypass removed, email verification required), guided intake, dashboard, URL scanning, and deterministic secret scanning are implemented. Automated tests and CI are in place; live deployment/verification remains. See [Current Build Status](CURRENT_BUILD_STATUS.md) for details.
+**Current maturity:** The legacy audit flow remains available, and the Phoenix refocus now has a provider-independent ProjectSpec core, schema-driven Website/Game questions, deterministic technology rules, readiness checks, and compiler exports. Supabase auth, dashboard, URL scanning, and deterministic secret scanning remain available on the legacy surface. See [Reticle Phoenix Source of Truth](RETICLE_SOURCE_OF_TRUTH.md) and [Current Build Status](CURRENT_BUILD_STATUS.md).
 
 ## Quick Start
 
@@ -147,6 +147,7 @@ reticle-systems/
 See [Current Build Status](CURRENT_BUILD_STATUS.md) for the full feature matrix.
 
 **What is implemented:**
+
 - Supabase authentication (email/password; **bypass removed**; email verification required)
 - Guided project intake (10-step question flow)
 - Project dashboard with professionalisation levels
@@ -159,6 +160,7 @@ See [Current Build Status](CURRENT_BUILD_STATUS.md) for the full feature matrix.
 - Automated tests (Vitest + Deno) and a CI workflow
 
 **What is NOT yet implemented:**
+
 - Payment processing (Stripe)
 - AI-powered report generation (OpenAI)
 - Code/ZIP scanning (Semgrep, npm audit, Gitleaks)

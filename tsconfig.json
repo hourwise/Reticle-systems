@@ -23,10 +23,17 @@
       "@hooks/*": ["src/hooks/*"],
       "@types/*": ["src/types/*"],
       "@stores/*": ["src/stores/*"],
-      "@utils/*": ["src/utils/*"]
+      "@utils/*": ["src/utils/*"],
+      "@project-spec": ["packages/project-spec/src/index.ts"],
+      "@question-engine": ["packages/question-engine/src/index.ts"],
+      "@profiles": ["packages/profiles/src/index.ts"],
+      "@technology-rules": ["packages/technology-rules/src/index.ts"],
+      "@readiness": ["packages/readiness/src/index.ts"],
+      "@compiler": ["packages/compiler/src/index.ts"],
+      "@evidence": ["packages/evidence/src/index.ts"],
+      "@requirements": ["packages/requirements/src/index.ts"]
     }
   },
-  "include": ["src"],
+  "include": ["src", "packages/**/*.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
-

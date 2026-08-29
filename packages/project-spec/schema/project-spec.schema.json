@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://reticle.systems/schema/project-spec/1.0.0",
+  "title": "Reticle ProjectSpec",
+  "description": "Canonical deterministic project definition compiled by Reticle.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "rulesetVersions",
+    "project",
+    "goals",
+    "audience",
+    "evidence",
+    "requirements",
+    "visual",
+    "behaviour",
+    "structure",
+    "assets",
+    "constraints",
+    "implementationPreferences",
+    "technologyDecisions",
+    "decisions",
+    "conflicts",
+    "unresolved",
+    "acceptanceCriteria",
+    "profile",
+    "provenance"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "rulesetVersions": {
+      "type": "object",
+      "required": ["projectSpec", "questions", "technology", "compiler"],
+      "properties": {
+        "projectSpec": { "type": "string" },
+        "questions": { "type": "string" },
+        "technology": { "type": "string" },
+        "compiler": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "project": {
+      "type": "object",
+      "required": ["id", "name", "type", "summary", "lifecycle"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^project-[0-9a-f]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "type": { "enum": ["WEBSITE", "GAME"] },
+        "summary": { "type": "string" },
+        "lifecycle": {
+          "enum": ["DRAFT", "INCOMPLETE", "NEEDS_DECISIONS", "CONFLICTING", "READY_TO_BUILD"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "goals": { "$ref": "#/$defs/traceCollection" },
+    "audience": { "$ref": "#/$defs/traceCollection" },
+    "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+    "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+    "visual": { "type": "object" },
+    "behaviour": { "type": "object" },
+    "structure": { "type": "object" },
+    "assets": { "type": "array", "items": { "$ref": "#/$defs/trace" } },
+    "constraints": { "type": "array", "items": { "$ref": "#/$defs/trace" } },
+    "implementationPreferences": { "type": "array", "items": { "$ref": "#/$defs/trace" } },
+    "technologyDecisions": { "type": "array", "items": { "$ref": "#/$defs/technologyDecision" } },
+    "decisions": { "type": "array", "items": { "$ref": "#/$defs/trace" } },
+    "conflicts": { "type": "array", "items": { "$ref": "#/$defs/trace" } },
+    "unresolved": { "type": "array", "items": { "$ref": "#/$defs/trace" } },
+    "acceptanceCriteria": { "type": "array", "items": { "$ref": "#/$defs/trace" } },
+    "profile": { "type": "object", "required": ["id", "answers"] },
+    "provenance": { "type": "object", "required": ["normalizationVersion", "source"] }
+  },
+  "$defs": {
+    "trace": {
+      "type": "object",
+      "required": ["id", "status", "authority", "sourceIds"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "status": { "type": "string" },
+        "authority": { "type": "string" },
+        "sourceIds": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    },
+    "traceCollection": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/trace" }
+    },
+    "requirement": {
+      "allOf": [
+        { "$ref": "#/$defs/trace" },
+        {
+          "type": "object",
+          "required": [
+            "entityId",
+            "contentDigest",
+            "revision",
+            "category",
+            "text",
+            "priority",
+            "polarity",
+            "lifecycle",
+            "acceptanceCriteria",
+            "tags"
+          ],
+          "properties": {
+            "entityId": { "type": "string", "minLength": 1 },
+            "contentDigest": { "type": "string", "minLength": 1 },
+            "revision": { "type": "integer", "minimum": 1 },
+            "previousContentDigest": { "type": "string", "minLength": 1 },
+            "category": { "type": "string" },
+            "text": { "type": "string", "minLength": 1 },
+            "priority": { "enum": ["MUST", "SHOULD", "COULD", "WONT"] },
+            "polarity": { "enum": ["POSITIVE", "NEGATIVE", "NEUTRAL"] },
+            "conflictKey": { "type": "string" },
+            "lifecycle": { "type": "string" },
+            "acceptanceCriteria": { "type": "array" },
+            "tags": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      ]
+    },
+    "evidence": {
+      "allOf": [
+        { "$ref": "#/$defs/trace" },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "hash",
+            "source",
+            "metadata",
+            "annotations",
+            "classifications",
+            "relationships"
+          ],
+          "properties": {
+            "type": { "type": "string" },
+            "hash": { "type": "string", "minLength": 1 },
+            "source": { "type": "string", "minLength": 1 },
+            "metadata": { "type": "object" },
+            "annotations": { "type": "array" },
+            "classifications": { "type": "array" },
+            "relationships": { "type": "array" }
+          }
+        }
+      ]
+    },
+    "technologyDecision": {
+      "allOf": [
+        { "$ref": "#/$defs/trace" },
+        {
+          "type": "object",
+          "required": [
+            "area",
+            "selected",
+            "score",
+            "reasons",
+            "triggeredByRequirementIds",
+            "excludedAlternatives",
+            "alternatives",
+            "rulesetVersion",
+            "catalogueVersion"
+          ],
+          "properties": {
+            "area": { "type": "string" },
+            "selected": { "type": ["string", "null"] },
+            "score": { "type": ["number", "null"] },
+            "reasons": { "type": "array" },
+            "triggeredByRequirementIds": { "type": "array" },
+            "excludedAlternatives": { "type": "array" },
+            "alternatives": { "type": "array" },
+            "rulesetVersion": { "type": "string" },
+            "catalogueVersion": { "type": "string" },
+            "userDecision": { "type": "object" }
+          }
+        }
+      ]
+    }
+  },
+  "additionalProperties": false
+}

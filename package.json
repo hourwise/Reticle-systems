@@ -1,7 +1,7 @@
 {
   "name": "reticle-systems",
   "version": "0.0.1",
-  "description": "Reticle Systems — O.D.I.N. (Optical Diagnostic & Inspection Network). Launch readiness and security audit platform for AI-built applications.",
+  "description": "Reticle — deterministic project-definition compiler. Define before you build.",
   "type": "module",
   "scripts": {
     "dev": "vite",

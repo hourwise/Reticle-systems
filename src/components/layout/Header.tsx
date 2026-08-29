@@ -1,6 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/stores/authStore';
-import { LogOut, LayoutDashboard, Search, User, Menu, X } from 'lucide-react';
+import { LogOut, LayoutDashboard, Search, User, Menu, X, Compass } from 'lucide-react';
 import { useState, useCallback } from 'react';
 
 export default function Header() {
@@ -28,32 +28,45 @@ export default function Header() {
         </Link>
 
         {/* Desktop nav */}
-        {user && (
-          <nav className="hidden md:flex items-center gap-1">
-            <Link
-              to="/dashboard"
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs tracking-wider transition-colors ${
-                isActive('/dashboard')
-                  ? 'text-foreground border-b-2 border-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <LayoutDashboard size={12} />
-              DASHBOARD
-            </Link>
-            <Link
-              to="/intake"
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs tracking-wider transition-colors ${
-                isActive('/intake')
-                  ? 'text-foreground border-b-2 border-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <Search size={12} />
-              NEW SCAN
-            </Link>
-          </nav>
-        )}
+        <nav className="hidden md:flex items-center gap-1">
+          <Link
+            to="/define"
+            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs tracking-wider transition-colors ${
+              isActive('/define')
+                ? 'text-foreground border-b-2 border-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Compass size={12} />
+            DEFINE
+          </Link>
+          {user && (
+            <>
+              <Link
+                to="/dashboard"
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs tracking-wider transition-colors ${
+                  isActive('/dashboard')
+                    ? 'text-foreground border-b-2 border-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <LayoutDashboard size={12} />
+                DASHBOARD
+              </Link>
+              <Link
+                to="/intake"
+                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs tracking-wider transition-colors ${
+                  isActive('/intake')
+                    ? 'text-foreground border-b-2 border-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <Search size={12} />
+                NEW SCAN
+              </Link>
+            </>
+          )}
+        </nav>
 
         {/* User area */}
         <div className="flex items-center gap-3">
@@ -90,37 +103,49 @@ export default function Header() {
       </div>
 
       {/* Mobile nav */}
-      {menuOpen && user && (
+      {menuOpen && (
         <nav className="md:hidden border-t border-border px-4 py-3 space-y-2 animate-in slide-in-from-top-2">
           <Link
-            to="/dashboard"
+            to="/define"
             onClick={() => setMenuOpen(false)}
             className="flex items-center gap-2 px-3 py-2 text-sm tracking-wider text-muted-foreground hover:text-foreground transition-colors"
           >
-            <LayoutDashboard size={14} />
-            DASHBOARD
+            <Compass size={14} />
+            DEFINE
           </Link>
-          <Link
-            to="/intake"
-            onClick={() => setMenuOpen(false)}
-            className="flex items-center gap-2 px-3 py-2 text-sm tracking-wider text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Search size={14} />
-            NEW SCAN
-          </Link>
-          <div className="pt-2 border-t border-border">
-            <p className="px-3 text-xs text-muted-foreground">{user.email}</p>
-            <button
-              onClick={() => {
-                setMenuOpen(false);
-                handleLogOut();
-              }}
-              className="flex items-center gap-2 px-3 py-2 text-sm tracking-wider text-muted-foreground hover:text-foreground transition-colors w-full"
-            >
-              <LogOut size={14} />
-              SIGN OUT
-            </button>
-          </div>
+          {user && (
+            <>
+              <Link
+                to="/dashboard"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2 px-3 py-2 text-sm tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <LayoutDashboard size={14} />
+                DASHBOARD
+              </Link>
+              <Link
+                to="/intake"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-2 px-3 py-2 text-sm tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <Search size={14} />
+                NEW SCAN
+              </Link>
+              <div className="pt-2 border-t border-border">
+                <p className="px-3 text-xs text-muted-foreground">{user.email}</p>
+                <button
+                  onClick={() => {
+                    setMenuOpen(false);
+                    handleLogOut();
+                  }}
+                  className="flex items-center gap-2 px-3 py-2 text-sm tracking-wider text-muted-foreground hover:text-foreground transition-colors w-full"
+                >
+                  <LogOut size={14} />
+                  SIGN OUT
+                </button>
+              </div>
+            </>
+          )}
         </nav>
       )}
     </header>

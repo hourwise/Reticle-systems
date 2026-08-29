@@ -1,6 +1,6 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import path from 'path'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
@@ -15,6 +15,14 @@ export default defineConfig({
       '@types': path.resolve(__dirname, './src/types'),
       '@stores': path.resolve(__dirname, './src/stores'),
       '@utils': path.resolve(__dirname, './src/utils'),
+      '@project-spec': path.resolve(__dirname, './packages/project-spec/src'),
+      '@question-engine': path.resolve(__dirname, './packages/question-engine/src'),
+      '@profiles': path.resolve(__dirname, './packages/profiles/src'),
+      '@technology-rules': path.resolve(__dirname, './packages/technology-rules/src'),
+      '@readiness': path.resolve(__dirname, './packages/readiness/src'),
+      '@compiler': path.resolve(__dirname, './packages/compiler/src'),
+      '@evidence': path.resolve(__dirname, './packages/evidence/src'),
+      '@requirements': path.resolve(__dirname, './packages/requirements/src'),
     },
   },
   test: {
@@ -27,5 +35,4 @@ export default defineConfig({
     port: 5173,
     strictPort: false,
   },
-})
-
+});

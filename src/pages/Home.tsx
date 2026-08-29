@@ -5,56 +5,51 @@ export default function Home() {
   const { user } = useAuthStore();
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center px-4">
-      {/* HAL-inspired welcome screen */}
-      <div className="max-w-2xl text-center space-y-8">
-        <h1 className="text-4xl md:text-5xl font-bold hal-text tracking-widest">GOOD EVENING.</h1>
-
-        <p className="text-xl text-muted-foreground">I CAN ASSESS YOUR PROJECT.</p>
+    <div className="flex-1 flex flex-col items-center justify-center px-4 py-12">
+      <div className="max-w-3xl text-center space-y-8">
+        <p className="text-xs text-muted-foreground tracking-widest">RETICLE PHOENIX</p>
+        <h1 className="text-4xl md:text-5xl font-bold hal-text tracking-widest">
+          DEFINE BEFORE YOU BUILD.
+        </h1>
+        <p className="text-xl text-muted-foreground">TURN AN IDEA INTO A PRECISE TARGET.</p>
 
         <div className="space-y-4 text-lg">
-          <p className="text-foreground">Build fast. Launch safely.</p>
-          <p className="text-muted-foreground text-base">
-            AI-built apps can hide serious problems. O.D.I.N. checks your project for security
-            risks, launch blockers, SEO gaps, and growth weaknesses before they become expensive.
+          <p className="text-foreground">Project definition, compiled deterministically.</p>
+          <p className="text-muted-foreground text-base max-w-2xl mx-auto">
+            Reticle turns incomplete ideas, requirements, visual references, constraints, and
+            decisions into an implementation-ready ProjectSpec before the first line of code.
           </p>
         </div>
 
-        {/* CTA Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center pt-8">
+          <Link to="/define" className="hal-button">
+            [ DEFINE A PROJECT ]
+          </Link>
           {user ? (
-            <>
-              <Link to="/intake" className="hal-button">
-                [ CHECK MY PROJECT ]
-              </Link>
-              <Link to="/dashboard" className="hal-button">
-                [ DASHBOARD ]
-              </Link>
-            </>
+            <Link to="/dashboard" className="hal-button">
+              [ LEGACY AUDIT DASHBOARD ]
+            </Link>
           ) : (
             <Link to="/auth" className="hal-button">
-              [ SIGN IN TO BEGIN ]
+              [ SIGN IN FOR LEGACY AUDITS ]
             </Link>
           )}
         </div>
 
-        {/* Key benefits */}
         <div className="pt-12 border-t border-border space-y-4 text-sm text-muted-foreground">
-          <p>FEATURES:</p>
+          <p>THE DEFINITION LOOP:</p>
           <ul className="space-y-2 text-left max-w-lg mx-auto">
-            <li>▪ Find exposed keys and dangerous configuration mistakes.</li>
-            <li>▪ Understand what your AI-built app actually does.</li>
-            <li>▪ Get plain-English fixes and repair prompts.</li>
-            <li>▪ Improve your landing page, SEO, and launch plan.</li>
+            <li>▪ Capture the idea and ask only relevant profile questions.</li>
+            <li>▪ Keep user decisions separate from evidence and recommendations.</li>
+            <li>▪ Resolve technology choices with deterministic explanations.</li>
+            <li>▪ Lint readiness and export the canonical ProjectSpec.</li>
           </ul>
         </div>
 
-        {/* Disclaimer */}
         <div className="pt-8 text-xs text-muted-foreground border-t border-border">
           <p>
-            Reticle Systems provides automated risk assessment and remediation guidance. It does not
-            guarantee that your product is secure and is not a substitute for professional
-            penetration testing, legal advice, or compliance review.
+            Reticle is a project-definition tool. It does not replace a developer, coding agent,
+            professional security review, legal advice, or compliance assessment.
           </p>
         </div>
       </div>
