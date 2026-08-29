@@ -2,22 +2,24 @@
 
 The migration follows controlled slices rather than a blind rewrite:
 
-| Slice                        | State                                                                                                             |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| R0 preserve and inventory    | Current audit branch checkpoint tagged and archived; dedicated branch created when Git permissions were available |
-| R1 target architecture       | Initial `packages/` structure established                                                                         |
-| R2 ProjectSpec core          | Implemented                                                                                                       |
-| R3 Question Engine           | Implemented                                                                                                       |
-| R4 profile questions         | Initial Website and Game definitions implemented                                                                  |
-| R5 deterministic compiler    | Implemented with JSON and Markdown views                                                                          |
-| R6 technology rules          | Initial catalogue and explanations implemented                                                                    |
-| R7 Website/Game profile core | Initial profile question coverage plus readiness completeness checks implemented                                  |
-| R9 evidence model and board  | Local SHA-256 hashing, content identity, upsert, and manual classification implemented                            |
-| R11 readiness and conflicts  | Readiness linter, direct contradiction detection, and visible constraint conflicts implemented                    |
-| R12 exporters                | Initial Spec Kit-compatible exporter implemented                                                                  |
-| R13 WebMCP                   | Not started                                                                                                       |
-| R14 UI consolidation         | `/define` is the first Phoenix consumer; legacy routes remain intact behind a lazy provider boundary              |
-| R15 legacy removal           | Not started; legacy audit surface preserved                                                                       |
+| Slice                       | State                                                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| R0 preserve and inventory   | Current audit branch checkpoint tagged and archived; dedicated branch created when Git permissions were available |
+| R1 target architecture      | Initial `packages/` structure established                                                                         |
+| R2 ProjectSpec core         | Implemented                                                                                                       |
+| R3 Question Engine          | Implemented                                                                                                       |
+| R4 profile questions        | Initial Website and Game definitions implemented                                                                  |
+| R5 deterministic compiler   | Implemented with JSON and Markdown views                                                                          |
+| R6 technology rules         | Initial catalogue and explanations implemented                                                                    |
+| R7 Website Profile          | Initial Website question coverage plus readiness completeness checks implemented                                  |
+| R8 Game Profile             | Initial Game question coverage plus readiness completeness checks implemented                                     |
+| R9 evidence model           | Local SHA-256 hashing, content identity, upsert, and manual classification primitives implemented                 |
+| R10 Evidence Board          | Local `/define` evidence board with metadata display and explicit classification controls implemented             |
+| R11 readiness and conflicts | Readiness linter, direct contradiction detection, and visible constraint conflicts implemented                    |
+| R12 exporters               | Initial Spec Kit-compatible exporter implemented                                                                  |
+| R13 WebMCP                  | Not started                                                                                                       |
+| R14 UI consolidation        | `/define` is the first Phoenix consumer; legacy routes remain intact behind a lazy provider boundary              |
+| R15 legacy removal          | Not started; legacy audit surface preserved                                                                       |
 
 The legacy audit surface remains intact until its behaviour has been classified
 and migrated. Phoenix local definition does not require authentication or a
