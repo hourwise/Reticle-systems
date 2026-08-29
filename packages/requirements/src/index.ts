@@ -6,6 +6,24 @@ import {
 
 /** Apply a human confirmation without changing the requirement text. */
 export function confirmRequirement(requirement: Requirement, criterionText: string): Requirement {
+  return confirmAcceptanceCriterion(confirmRequirementStatement(requirement), criterionText);
+}
+
+/** Confirm the requirement statement while leaving its acceptance criteria untouched. */
+export function confirmRequirementStatement(requirement: Requirement): Requirement {
+  return {
+    ...requirement,
+    status: 'CONFIRMED',
+    authority: 'USER_CONFIRMED',
+    lifecycle: 'CONFIRMED',
+  };
+}
+
+/** Confirm exactly one user-supplied acceptance criterion for a requirement. */
+export function confirmAcceptanceCriterion(
+  requirement: Requirement,
+  criterionText: string
+): Requirement {
   const criterion = createAcceptanceCriterion(requirement.id, criterionText, 'CONFIRMED');
   return {
     ...requirement,
@@ -36,6 +54,8 @@ export function reviseRequirement(
     Pick<Requirement, 'text' | 'category' | 'priority' | 'acceptanceCriteria' | 'tags'>
   >
 ): Requirement {
+  const statementChanged =
+    patch.text !== undefined || patch.category !== undefined || patch.priority !== undefined;
   const revised = createRequirement({
     text: patch.text ?? requirement.text,
     category: patch.category ?? requirement.category,
@@ -44,7 +64,7 @@ export function reviseRequirement(
     authority: 'USER_STATED',
     acceptanceCriteria:
       patch.acceptanceCriteria?.map((criterion) => criterion.text) ??
-      requirement.acceptanceCriteria.map((criterion) => criterion.text),
+      (statementChanged ? [] : requirement.acceptanceCriteria.map((criterion) => criterion.text)),
     tags: patch.tags ?? requirement.tags,
     sourceIds: requirement.sourceIds,
     entityId: requirement.entityId,

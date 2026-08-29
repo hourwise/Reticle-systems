@@ -11,12 +11,15 @@ import {
   stableStringify,
   type ProjectSpec,
 } from '@project-spec';
+import { phoenixAcceptanceFixtures } from '../../../packages/project-spec/fixtures/characterisation';
 import { compileProject } from '@compiler';
 import { profileQuestions } from '@profiles';
 import {
   applyQuestionAnswer,
   getNextQuestion,
   normalizeQuestionAnswers,
+  rebuildProjectFromAnswers,
+  switchProjectProfile,
   validateAnswer,
   type QuestionDefinition,
 } from '@question-engine';
@@ -28,8 +31,19 @@ import {
   rejectTechnologyDecision,
 } from '@technology-rules';
 import { detectConflicts, lintProjectSpec } from '@readiness';
-import { classifyEvidence, createEvidence, hashBytes, upsertEvidence } from '@evidence';
-import { reviseRequirement } from '@requirements';
+import {
+  classifyEvidence,
+  createEvidence,
+  hashBytes,
+  removeEvidenceFromSpec,
+  upsertEvidence,
+} from '@evidence';
+import {
+  confirmAcceptanceCriterion,
+  confirmRequirement,
+  confirmRequirementStatement,
+  reviseRequirement,
+} from '@requirements';
 import { exportSpecKit } from '../../../packages/exporters/spec-kit/src';
 
 function readyWebsiteSpec() {
@@ -98,6 +112,59 @@ describe('ProjectSpec primitives', () => {
     expect(revised.lifecycle).toBe('CAPTURED');
   });
 
+  it('invalidates confirmation and criteria when a requirement is revised', () => {
+    const original = confirmRequirement(
+      createRequirement({
+        text: 'The project must support accounts.',
+        category: 'SECURITY',
+        priority: 'MUST',
+      }),
+      'A user can sign in.'
+    );
+    const revised = reviseRequirement(original, {
+      text: 'The project must support passkeys.',
+    });
+    expect(revised.entityId).toBe(original.entityId);
+    expect(revised.contentDigest).not.toBe(original.contentDigest);
+    expect(revised.previousContentDigest).toBe(original.contentDigest);
+    expect(revised.revision).toBe(original.revision + 1);
+    expect(revised.lifecycle).toBe('CAPTURED');
+    expect(revised.acceptanceCriteria).toEqual([]);
+    expect(
+      lintProjectSpec({ ...readyWebsiteSpec(), requirements: [revised] }).blockingIssues
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'must-requirements-confirmed', relatedIds: [revised.id] }),
+        expect.objectContaining({ id: 'must-acceptance-criteria', relatedIds: [revised.id] }),
+      ])
+    );
+  });
+
+  it('keeps requirement confirmation separate from acceptance-criterion confirmation', () => {
+    const requirement = createRequirement({
+      text: 'The project must expose a clear success state.',
+      category: 'FUNCTIONAL',
+      priority: 'MUST',
+    });
+    const statementConfirmed = confirmRequirementStatement(requirement);
+    expect(statementConfirmed.lifecycle).toBe('CONFIRMED');
+    expect(statementConfirmed.acceptanceCriteria).toEqual([]);
+    expect(
+      lintProjectSpec({ ...readyWebsiteSpec(), requirements: [statementConfirmed] }).blockingIssues
+    ).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: 'must-acceptance-criteria' })])
+    );
+    const criterionConfirmed = confirmAcceptanceCriterion(
+      statementConfirmed,
+      'A user sees the success state after completing the flow.'
+    );
+    expect(criterionConfirmed.lifecycle).toBe('CONFIRMED');
+    expect(criterionConfirmed.acceptanceCriteria[0].status).toBe('CONFIRMED');
+    expect(confirmRequirement(requirement, 'A user sees the success state.').lifecycle).toBe(
+      'CONFIRMED'
+    );
+  });
+
   it('parses only compatible persisted drafts and reports malformed input clearly', () => {
     const spec = readyWebsiteSpec();
     expect(parseProjectSpec(stableStringify(spec))).toMatchObject({
@@ -108,6 +175,12 @@ describe('ProjectSpec primitives', () => {
     expect(parseProjectSpec(stableStringify({ ...spec, schemaVersion: '0.1.0' })).error).toBe(
       'Saved draft is not a compatible ProjectSpec.'
     );
+    expect(
+      parseProjectSpec(stableStringify({ ...spec, profile: { ...spec.profile, id: 'GAME' } })).error
+    ).toBe('Saved draft is not a compatible ProjectSpec.');
+    expect(
+      parseProjectSpec(stableStringify({ ...spec, requirements: { invalid: true } })).error
+    ).toBe('Saved draft is not a compatible ProjectSpec.');
   });
 
   it('provides a canonical digest that changes only with semantic content', () => {
@@ -196,6 +269,146 @@ describe('question engine', () => {
       conditionalQuestions
     );
     expect(applied.profile.answers['cloud-detail']).toBeUndefined();
+  });
+
+  it('rebuilds answer-derived state without stale requirements or lost confirmations', () => {
+    const fixture = phoenixAcceptanceFixtures.find((item) => item.type === 'WEBSITE')!;
+    const base = createEmptyProjectSpec({ name: 'Draft', type: 'WEBSITE' });
+    const built = rebuildProjectFromAnswers(base, fixture.answers, 'WEBSITE', profileQuestions);
+    const dataRequirement = built.requirements.find((item) =>
+      /persistent project records/.test(item.text)
+    );
+    expect(built.profile.answers['website.auth']).toBe('yes');
+    expect(built.requirements.some((item) => /create an account/.test(item.text))).toBe(true);
+    expect(dataRequirement).toBeDefined();
+
+    const confirmed = confirmRequirement(
+      built.requirements.find((item) => /create an account/.test(item.text))!,
+      'A user can sign in and sign out.'
+    );
+    const confirmedData = confirmRequirement(dataRequirement!, 'Records are saved and reopened.');
+    const changed = rebuildProjectFromAnswers(
+      {
+        ...built,
+        requirements: built.requirements.map((item) => {
+          if (item.id === confirmed.id) return confirmed;
+          if (item.id === confirmedData.id) return confirmedData;
+          return item;
+        }),
+      },
+      { ...fixture.answers, 'website.auth': 'no' },
+      'WEBSITE',
+      profileQuestions
+    );
+    expect(changed.profile.answers['website.auth']).toBe('no');
+    expect(changed.requirements.some((item) => /create an account/.test(item.text))).toBe(false);
+    expect(changed.requirements.find((item) => item.id === dataRequirement!.id)).toMatchObject({
+      id: dataRequirement!.id,
+      lifecycle: 'CONFIRMED',
+      acceptanceCriteria: [expect.objectContaining({ status: 'CONFIRMED' })],
+    });
+    expect(changed.technologyDecisions).toEqual([]);
+    expect(changed.conflicts).toEqual([]);
+    expect(changed.unresolved).toEqual([]);
+  });
+
+  it('switches profiles in both directions without leaking profile state', () => {
+    const website = phoenixAcceptanceFixtures.find((item) => item.type === 'WEBSITE')!;
+    const game = phoenixAcceptanceFixtures.find((item) => item.type === 'GAME')!;
+    const websiteSpec = rebuildProjectFromAnswers(
+      createEmptyProjectSpec({ name: 'Website', type: 'WEBSITE' }),
+      website.answers,
+      'WEBSITE',
+      profileQuestions
+    );
+    const gameSpec = switchProjectProfile(websiteSpec, 'GAME', profileQuestions);
+    expect(gameSpec.project.type).toBe('GAME');
+    expect(gameSpec.profile.id).toBe('GAME');
+    expect(gameSpec.profile.answers['website.pages']).toBeUndefined();
+    expect(gameSpec.requirements.some((item) => /account|persistent project/.test(item.text))).toBe(
+      false
+    );
+    expect(gameSpec.profile.answers['common.project-name']).toBe(
+      website.answers['common.project-name']
+    );
+
+    const gameWithAnswers = rebuildProjectFromAnswers(
+      gameSpec,
+      game.answers,
+      'GAME',
+      profileQuestions
+    );
+    const websiteAgain = switchProjectProfile(gameWithAnswers, 'WEBSITE', profileQuestions);
+    expect(websiteAgain.project.type).toBe('WEBSITE');
+    expect(websiteAgain.profile.answers['game.genre']).toBeUndefined();
+    expect(websiteAgain.profile.answers['website.pages']).toBeUndefined();
+    expect(websiteAgain.technologyDecisions).toEqual([]);
+  });
+
+  it('keeps local persistence round trips digest-stable and resumes at the same question', () => {
+    const fixture = phoenixAcceptanceFixtures.find((item) => item.type === 'WEBSITE')!;
+    const partial = rebuildProjectFromAnswers(
+      createEmptyProjectSpec({ name: 'Partial', type: 'WEBSITE' }),
+      {
+        'common.project-name': fixture.answers['common.project-name'],
+        'common.project-summary': fixture.answers['common.project-summary'],
+      },
+      'WEBSITE',
+      profileQuestions
+    );
+    const evidence = classifyEvidence(
+      createEvidence({ type: 'IMAGE', source: 'screen.png', hash: 'persisted-hash' }),
+      'REFERENCE',
+      ['LAYOUT']
+    );
+    const withState: ProjectSpec = {
+      ...partial,
+      evidence: [evidence],
+      visual: { ...partial.visual, referenceEvidenceIds: [evidence.id] },
+      constraints: [
+        {
+          id: 'offline-constraint',
+          status: 'CAPTURED',
+          authority: 'USER_STATED',
+          sourceIds: [],
+          kind: 'OFFLINE',
+          mode: 'MUST',
+          value: 'local-first draft persistence',
+        },
+      ],
+    };
+    const restored = parseProjectSpec(stableStringify(withState)).spec!;
+    expect(canonicalDigest(restored)).toBe(canonicalDigest(withState));
+    expect(
+      getNextQuestion(profileQuestions, restored.profile.answers, restored.project.type)?.id
+    ).toBe(
+      getNextQuestion(profileQuestions, withState.profile.answers, withState.project.type)?.id
+    );
+    expect(restored.evidence[0].classifications[0].classification).toBe('REFERENCE');
+  });
+
+  it('uses the stable Website and Game fixtures as explicit ready-after-decisions journeys', () => {
+    for (const fixture of phoenixAcceptanceFixtures) {
+      const draft = rebuildProjectFromAnswers(
+        createEmptyProjectSpec({ name: 'Fixture', type: fixture.type }),
+        fixture.answers,
+        fixture.type,
+        profileQuestions
+      );
+      expect(getNextQuestion(profileQuestions, draft.profile.answers, fixture.type)).toBeNull();
+      expect(lintProjectSpec(draft).status).not.toBe('READY_TO_BUILD');
+
+      const requirements = draft.requirements.map((requirement) =>
+        confirmRequirement(requirement, `The fixture demonstrates: ${requirement.text}`)
+      );
+      const ready = {
+        ...draft,
+        requirements,
+        acceptanceCriteria: requirements.flatMap((requirement) => requirement.acceptanceCriteria),
+        technologyDecisions: recommendForProject(draft).map(acceptTechnologyDecision),
+      };
+      expect(lintProjectSpec(ready).status).toBe('READY_TO_BUILD');
+    }
   });
 });
 
@@ -598,6 +811,11 @@ describe('readiness and compiler', () => {
       acceptanceCriteria: [],
     };
     expect(lintProjectSpec(missingCriteria).status).toBe('NEEDS_DECISIONS');
+    expect(
+      lintProjectSpec(missingCriteria).blockingIssues.find(
+        (item) => item.id === 'must-acceptance-criteria'
+      )?.relatedIds
+    ).toContain(missingCriteriaRequirement.id);
 
     const recommendationPending = readyWebsiteSpec();
     const needsTechnologyDecision: ProjectSpec = {
@@ -653,6 +871,12 @@ describe('readiness and compiler', () => {
     expect(unusualOutput.files['technology-decisions.md']).toContain('Zig + Custom Runtime');
     expect(unusualOutput.files['technology-decisions.md']).not.toContain('Next.js');
     expect(isProjectSpec(JSON.parse(unusualOutput.files['project-spec.json']))).toBe(true);
+    expect(canonicalDigest(JSON.parse(first.files['project-spec.json']))).toBe(
+      canonicalDigest(spec)
+    );
+    expect(canonicalDigest(JSON.parse(exportSpecKit(spec).files['project-spec.json']))).toBe(
+      canonicalDigest(spec)
+    );
     expect(Object.values(unusualOutput.files).join('\n')).not.toContain('C:\\Users\\');
   });
 
@@ -714,5 +938,41 @@ describe('evidence model', () => {
         metadata: { size: 10 * 1024 * 1024 + 1 },
       })
     ).toThrow('Evidence must be no larger than 10 MB.');
+  });
+
+  it('supports reclassification and safe removal without changing evidence identity', () => {
+    const first = createEvidence({ type: 'IMAGE', source: 'first.png', hash: 'same-content' });
+    const classified = classifyEvidence(first, 'REFERENCE', ['LAYOUT']);
+    const reclassified = classifyEvidence(classified, 'DO_NOT_COPY', ['COLOUR'], 'Do not copy.');
+    expect(reclassified.id).toBe(first.id);
+    expect(reclassified.hash).toBe(first.hash);
+    expect(reclassified.classifications).toHaveLength(1);
+    expect(reclassified.classifications[0]).toMatchObject({
+      classification: 'DO_NOT_COPY',
+      areas: ['COLOUR'],
+    });
+
+    const spec = createEmptyProjectSpec({ name: 'Evidence', type: 'WEBSITE' });
+    const linked: ProjectSpec = {
+      ...spec,
+      evidence: [reclassified],
+      visual: { ...spec.visual, referenceEvidenceIds: [reclassified.id] },
+      assets: [
+        {
+          id: 'asset',
+          status: 'CAPTURED',
+          authority: 'USER_STATED',
+          sourceIds: [],
+          name: 'hero',
+          type: 'image',
+          sourceEvidenceIds: [reclassified.id],
+          required: false,
+        },
+      ],
+    };
+    const removed = removeEvidenceFromSpec(linked, reclassified.id);
+    expect(removed.evidence).toEqual([]);
+    expect(removed.visual.referenceEvidenceIds).toEqual([]);
+    expect(removed.assets[0].sourceEvidenceIds).toEqual([]);
   });
 });

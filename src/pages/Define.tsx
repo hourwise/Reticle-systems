@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  applyQuestionAnswer,
   getNextQuestion,
   getRelevantQuestions,
+  questionApplies,
+  rebuildProjectFromAnswers,
+  switchProjectProfile,
   validateAnswer,
 } from '@question-engine';
 import { profileQuestions } from '@profiles';
@@ -17,9 +19,20 @@ import {
   type EvidenceClassification,
   type ProjectSpec,
   type ProjectType,
+  type TechnologyDecision,
 } from '@project-spec';
-import { classifyEvidence, createEvidence, hashBytes, upsertEvidence } from '@evidence';
-import { confirmRequirement as confirmRequirementRecord } from '@requirements';
+import {
+  classifyEvidence,
+  createEvidence,
+  hashBytes,
+  removeEvidenceFromSpec,
+  upsertEvidence,
+} from '@evidence';
+import {
+  confirmAcceptanceCriterion as confirmAcceptanceCriterionRecord,
+  confirmRequirementStatement as confirmRequirementStatementRecord,
+  reviseRequirement as reviseRequirementRecord,
+} from '@requirements';
 import {
   recommendForProject,
   acceptTechnologyDecision,
@@ -94,15 +107,30 @@ function downloadFile(name: string, contents: string): void {
   URL.revokeObjectURL(url);
 }
 
+function technologyStateLabel(decision: TechnologyDecision): string {
+  if (decision.status === 'USER_CONFIRMED') {
+    return decision.userDecision?.type === 'ACCEPT_ALTERNATIVE'
+      ? 'ALTERNATIVE_ACCEPTED'
+      : 'ACCEPTED';
+  }
+  if (decision.status === 'REJECTED') return 'REJECTED';
+  if (decision.status === 'RECOMMENDED_NOT_ACCEPTED') return 'RECOMMENDED';
+  return 'UNRESOLVED';
+}
+
 export default function Define() {
   const [profile, setProfile] = useState<ProjectType | null>(null);
   const [spec, setSpec] = useState<ProjectSpec | null>(null);
   const [compiled, setCompiled] = useState<CompiledProject | null>(null);
   const [savedState, setSavedState] = useState<SavedSpecState>(() => loadSavedSpec());
   const savedSpec = savedState.spec;
+  const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
+  const [pendingProfile, setPendingProfile] = useState<ProjectType | null>(null);
   const [draft, setDraft] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [criterionDrafts, setCriterionDrafts] = useState<Record<string, string>>({});
+  const [requirementDrafts, setRequirementDrafts] = useState<Record<string, string>>({});
+  const [editingRequirementId, setEditingRequirementId] = useState<string | null>(null);
   const [evidenceAreaDrafts, setEvidenceAreaDrafts] = useState<Record<string, EvidenceArea>>({});
   const [constraintKind, setConstraintKind] = useState<ConstraintKind>('OFFLINE');
   const [constraintMode, setConstraintMode] = useState<ConstraintMode>('MUST');
@@ -112,8 +140,11 @@ export default function Define() {
 
   const currentQuestion = useMemo(() => {
     if (!spec) return null;
+    if (editingQuestionId) {
+      return profileQuestions.find((question) => question.id === editingQuestionId) ?? null;
+    }
     return getNextQuestion(profileQuestions, spec.profile.answers, spec.project.type);
-  }, [spec]);
+  }, [editingQuestionId, spec]);
 
   const relevantQuestionCount = useMemo(() => {
     if (!spec) return 0;
@@ -171,7 +202,13 @@ export default function Define() {
       setError(validation.message ?? 'That answer is not valid.');
       return;
     }
-    const updated = applyQuestionAnswer(spec, currentQuestion, value, profileQuestions);
+    const updated = rebuildProjectFromAnswers(
+      spec,
+      { ...spec.profile.answers, [currentQuestion.id]: value },
+      spec.project.type,
+      profileQuestions
+    );
+    setEditingQuestionId(null);
     const nextQuestion = getNextQuestion(
       profileQuestions,
       updated.profile.answers,
@@ -189,6 +226,8 @@ export default function Define() {
     setProfile(type);
     setSpec(createEmptyProjectSpec({ name: 'Untitled project', type }));
     setCompiled(null);
+    setEditingQuestionId(null);
+    setPendingProfile(null);
     setError(null);
   }
 
@@ -196,6 +235,8 @@ export default function Define() {
     if (!savedSpec) return;
     setProfile(savedSpec.project.type);
     setSpec(savedSpec);
+    setEditingQuestionId(null);
+    setPendingProfile(null);
     setCompiled(
       getNextQuestion(profileQuestions, savedSpec.profile.answers, savedSpec.project.type)
         ? null
@@ -216,17 +257,105 @@ export default function Define() {
     persist(nextCompiled);
   }
 
-  function confirmRequirement(requirementId: string): void {
+  function updateWithTechnologyRecalculation(nextSpec: ProjectSpec): void {
+    const changedSpec = { ...nextSpec, technologyDecisions: [] };
+    updateCompiled({
+      ...changedSpec,
+      technologyDecisions: recommendForProject(changedSpec),
+    });
+  }
+
+  function editQuestion(questionId: string): void {
+    if (!spec) return;
+    setCompiled(null);
+    setEditingQuestionId(questionId);
+    setError(null);
+  }
+
+  function goBackToPreviousQuestion(): void {
+    if (!spec) return;
+    const answered = profileQuestions.filter((question) => {
+      const value = spec.profile.answers[question.id];
+      const hasValue = Array.isArray(value)
+        ? value.length > 0
+        : value !== undefined && value !== null && String(value).trim() !== '';
+      return (
+        hasValue &&
+        (question.profile === 'COMMON' || question.profile === spec.project.type) &&
+        questionApplies(question, spec.profile.answers, spec.project.type)
+      );
+    });
+    const currentIndex = editingQuestionId
+      ? answered.findIndex((question) => question.id === editingQuestionId)
+      : answered.length;
+    const previous = answered[currentIndex - 1];
+    if (previous) editQuestion(previous.id);
+  }
+
+  function requestProfileSwitch(type: ProjectType): void {
+    if (!spec || spec.project.type === type) return;
+    setPendingProfile(type);
+  }
+
+  function applyProfileSwitch(): void {
+    if (!spec || !pendingProfile) return;
+    const switched = switchProjectProfile(spec, pendingProfile, profileQuestions);
+    setProfile(pendingProfile);
+    setSpec(switched);
+    setCompiled(null);
+    setEditingQuestionId(null);
+    setPendingProfile(null);
+    persistSpec(switched);
+  }
+
+  function confirmRequirementStatement(requirementId: string): void {
     if (!compiled) return;
     const requirement = compiled.spec.requirements.find((item) => item.id === requirementId);
     if (!requirement) return;
+    const requirements = compiled.spec.requirements.map((item) =>
+      item.id === requirementId ? confirmRequirementStatementRecord(item) : item
+    );
+    updateCompiled({
+      ...compiled.spec,
+      requirements,
+      acceptanceCriteria: requirements.flatMap((item) => item.acceptanceCriteria),
+    });
+  }
+
+  function confirmAcceptanceCriterion(requirementId: string): void {
+    if (!compiled) return;
+    const requirement = compiled.spec.requirements.find((item) => item.id === requirementId);
+    if (!requirement || requirement.lifecycle !== 'CONFIRMED') return;
     const text =
       criterionDrafts[requirementId]?.trim() ||
       `The implementation demonstrates: ${requirement.text}`;
     const requirements = compiled.spec.requirements.map((item) =>
-      item.id === requirementId ? confirmRequirementRecord(item, text) : item
+      item.id === requirementId ? confirmAcceptanceCriterionRecord(item, text) : item
     );
     updateCompiled({
+      ...compiled.spec,
+      requirements,
+      acceptanceCriteria: requirements.flatMap((item) => item.acceptanceCriteria),
+    });
+  }
+
+  function saveRequirementRevision(requirementId: string): void {
+    if (!compiled) return;
+    const requirement = compiled.spec.requirements.find((item) => item.id === requirementId);
+    const text = requirementDrafts[requirementId]?.trim();
+    if (!requirement || !text) return;
+    if (text === requirement.text) {
+      setEditingRequirementId(null);
+      return;
+    }
+    const requirements = compiled.spec.requirements.map((item) =>
+      item.id === requirementId
+        ? reviseRequirementRecord(item, { text, acceptanceCriteria: [] })
+        : item
+    );
+    setEditingRequirementId(null);
+    setCriterionDrafts((values) => ({ ...values, [requirementId]: '' }));
+    updateWithTechnologyRecalculation({
       ...compiled.spec,
       requirements,
       acceptanceCriteria: requirements.flatMap((item) => item.acceptanceCriteria),
@@ -243,6 +372,11 @@ export default function Define() {
     if (!compiled) return;
     const technologyDecisions = compiled.spec.technologyDecisions.map(rejectTechnologyDecision);
     updateCompiled({ ...compiled.spec, technologyDecisions });
+  }
+
+  function regenerateTechnology(): void {
+    if (!compiled) return;
+    updateWithTechnologyRecalculation(compiled.spec);
   }
 
   function selectTechnologyAlternative(name: string): void {
@@ -279,8 +413,40 @@ export default function Define() {
         ...compiled.spec,
         evidence: upsertEvidence(compiled.spec.evidence, evidence),
       });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Evidence could not be added.');
     } finally {
       setEvidenceBusy(false);
+    }
+  }
+
+  function removeEvidence(evidenceId: string): void {
+    if (!compiled) return;
+    updateCompiled(removeEvidenceFromSpec(compiled.spec, evidenceId));
+  }
+
+  async function importProject(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const parsed = parseProjectSpec(await file.text());
+      if (!parsed.spec) {
+        setError(parsed.error ?? 'ProjectSpec import failed.');
+        return;
+      }
+      persistSpec(parsed.spec);
+      setProfile(parsed.spec.project.type);
+      setSpec(parsed.spec);
+      setEditingQuestionId(null);
+      setCompiled(
+        getNextQuestion(profileQuestions, parsed.spec.profile.answers, parsed.spec.project.type)
+          ? null
+          : compileProject(parsed.spec)
+      );
+      setError(null);
+    } catch {
+      setError('ProjectSpec import failed while reading the file.');
     }
   }
 
@@ -326,9 +492,13 @@ export default function Define() {
     setProfile(null);
     setSpec(null);
     setCompiled(null);
+    setEditingQuestionId(null);
+    setPendingProfile(null);
     setDraft('');
     setSelected([]);
     setCriterionDrafts({});
+    setRequirementDrafts({});
+    setEditingRequirementId(null);
     setEvidenceAreaDrafts({});
     setConstraintValue('');
     setError(null);
@@ -372,6 +542,16 @@ export default function Define() {
               </span>
             </button>
           </div>
+          <label className="hal-button text-xs cursor-pointer inline-flex">
+            [ IMPORT PROJECTSPEC JSON ]
+            <input
+              type="file"
+              accept="application/json,.json"
+              onChange={importProject}
+              className="hidden"
+              aria-label="Import ProjectSpec JSON"
+            />
+          </label>
           {savedSpec && (
             <div className="border border-border p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
@@ -391,6 +571,9 @@ export default function Define() {
               draft.
             </p>
           )}
+          {error && (
+            <p className="text-xs text-destructive border border-destructive/30 p-3">{error}</p>
+          )}
           <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-6">
             <span>CANONICAL OUTPUT: PROJECTSPEC</span>
             <Link to="/" className="hover:text-foreground">
@@ -409,9 +592,13 @@ export default function Define() {
       <div className="flex-1 flex flex-col items-center justify-center px-4 py-12">
         <div className="max-w-2xl w-full space-y-8">
           <div className="flex items-center justify-between text-xs text-muted-foreground tracking-widest">
-            <span>{spec.project.type} PROFILE / NO LLM</span>
             <span>
-              {answeredQuestionCount + 1} OF {relevantQuestionCount}
+              {spec.project.type} PROFILE / {editingQuestionId ? 'EDITING ANSWER' : 'NO LLM'}
+            </span>
+            <span>
+              {editingQuestionId
+                ? 'REVISIT'
+                : `${answeredQuestionCount + 1} OF ${relevantQuestionCount}`}
             </span>
           </div>
           <div className="h-0.5 bg-border">
@@ -427,6 +614,53 @@ export default function Define() {
             {currentQuestion.helpText && (
               <p className="text-sm text-muted-foreground">{currentQuestion.helpText}</p>
             )}
+          </div>
+
+          {pendingProfile && (
+            <div role="alert" className="border border-yellow-500/50 p-4 space-y-3 text-sm">
+              <p>
+                Switching to {pendingProfile} prunes answers and derived requirements that belong
+                only to {spec.project.type}. Shared answers are preserved.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button onClick={applyProfileSwitch} className="hal-button text-xs">
+                  [ CONFIRM PROFILE SWITCH ]
+                </button>
+                <button
+                  onClick={() => setPendingProfile(null)}
+                  className="hal-button text-xs text-muted-foreground"
+                >
+                  [ CANCEL ]
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-3 border-y border-border py-3">
+            <button onClick={goBackToPreviousQuestion} className="hal-button text-xs">
+              [ BACK ]
+            </button>
+            {editingQuestionId && (
+              <button
+                onClick={() => {
+                  setEditingQuestionId(null);
+                  if (!getNextQuestion(profileQuestions, spec.profile.answers, spec.project.type)) {
+                    setCompiled(compileProject(spec));
+                  }
+                }}
+                className="hal-button text-xs text-muted-foreground"
+              >
+                [ CANCEL EDIT ]
+              </button>
+            )}
+            <button
+              onClick={() =>
+                requestProfileSwitch(spec.project.type === 'WEBSITE' ? 'GAME' : 'WEBSITE')
+              }
+              className="hal-button text-xs text-muted-foreground"
+            >
+              [ SWITCH TO {spec.project.type === 'WEBSITE' ? 'GAME' : 'WEBSITE'} ]
+            </button>
           </div>
 
           {currentQuestion.options &&
@@ -483,7 +717,14 @@ export default function Define() {
 
           {(currentQuestion.answerType === 'text' || currentQuestion.answerType === 'number') && (
             <div className="space-y-3">
+              <label
+                htmlFor={currentQuestion.id}
+                className="text-xs text-muted-foreground tracking-widest"
+              >
+                YOUR ANSWER
+              </label>
               <textarea
+                id={currentQuestion.id}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
@@ -546,6 +787,42 @@ export default function Define() {
           </span>
         </div>
 
+        <div className="flex flex-wrap gap-3 border-y border-border py-3">
+          <button
+            onClick={() => editQuestion(profile === 'WEBSITE' ? 'website.frontend' : 'game.engine')}
+            className="hal-button text-xs"
+          >
+            [ CHANGE TECHNOLOGY PREFERENCE ]
+          </button>
+          <button
+            onClick={() => requestProfileSwitch(profile === 'WEBSITE' ? 'GAME' : 'WEBSITE')}
+            className="hal-button text-xs text-muted-foreground"
+          >
+            [ SWITCH TO {profile === 'WEBSITE' ? 'GAME' : 'WEBSITE'} ]
+          </button>
+        </div>
+
+        {pendingProfile && (
+          <div role="alert" className="border border-yellow-500/50 p-4 space-y-3 text-sm">
+            <p>
+              Switching to {pendingProfile} prunes answers and derived requirements that belong only
+              to {compiled.spec.project.type}. Evidence, constraints, and shared answers are
+              preserved.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button onClick={applyProfileSwitch} className="hal-button text-xs">
+                [ CONFIRM PROFILE SWITCH ]
+              </button>
+              <button
+                onClick={() => setPendingProfile(null)}
+                className="hal-button text-xs text-muted-foreground"
+              >
+                [ CANCEL ]
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="grid md:grid-cols-3 gap-4">
           <div className="border border-border p-5">
             <p className="text-xs text-muted-foreground tracking-widest">REQUIREMENTS</p>
@@ -565,6 +842,22 @@ export default function Define() {
           <p className="text-xs text-destructive border border-destructive/30 p-3">{error}</p>
         )}
 
+        {report.blockingIssues.length > 0 && (
+          <section role="alert" className="border border-red-500/50 p-6 space-y-3">
+            <p className="text-xs text-red-400 tracking-widest">PROJECT IS NOT READY TO BUILD</p>
+            <ul className="text-sm text-red-100 space-y-2">
+              {report.blockingIssues.map((issue) => (
+                <li key={issue.id}>
+                  {issue.label}: {issue.message}
+                  {issue.relatedIds.length > 0 && (
+                    <span className="text-red-300"> [{issue.relatedIds.join(', ')}]</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
         {technology && (
           <section className="border border-border p-6 space-y-4">
             <div className="flex items-start justify-between gap-4">
@@ -575,6 +868,9 @@ export default function Define() {
                 <h2 className="text-2xl hal-text mt-2">
                   {technology.selected ?? 'NO ELIGIBLE TECHNOLOGY'}
                 </h2>
+                <p className="text-xs text-muted-foreground mt-2">
+                  DECISION STATE: {technologyStateLabel(technology)}
+                </p>
               </div>
               <span className="text-xs border border-border px-2 py-1">
                 {technology.score ?? '—'} / 100
@@ -591,6 +887,12 @@ export default function Define() {
                 .map((alternative) => `${alternative.name} (${alternative.score})`)
                 .join(', ') || 'none'}
             </p>
+            <p className="text-xs text-muted-foreground">
+              Ruleset {technology.rulesetVersion} · Catalogue {technology.catalogueVersion}
+            </p>
+            <button onClick={regenerateTechnology} className="hal-button text-xs">
+              [ REGENERATE RECOMMENDATION ]
+            </button>
             {technology.status !== 'USER_CONFIRMED' && technology.selected && (
               <div className="flex flex-wrap gap-3">
                 <button onClick={acceptTechnology} className="hal-button">
@@ -643,6 +945,7 @@ export default function Define() {
                 onChange={addEvidence}
                 disabled={evidenceBusy}
                 className="hidden"
+                aria-label="Add image or document evidence"
               />
             </label>
           </div>
@@ -655,7 +958,7 @@ export default function Define() {
               {compiled.spec.evidence.map((evidence) => (
                 <div
                   key={evidence.id}
-                  className="border-t border-border pt-4 grid md:grid-cols-[1fr_auto_auto] gap-3 items-center"
+                  className="border-t border-border pt-4 grid md:grid-cols-[1fr_auto_auto_auto] gap-3 items-center"
                 >
                   <div>
                     <p className="text-sm">{evidence.source}</p>
@@ -664,6 +967,7 @@ export default function Define() {
                     </p>
                   </div>
                   <select
+                    aria-label={`Evidence area for ${evidence.source}`}
                     value={
                       evidenceAreaDrafts[evidence.id] ??
                       evidence.classifications.at(-1)?.areas[0] ??
@@ -684,6 +988,7 @@ export default function Define() {
                     ))}
                   </select>
                   <select
+                    aria-label={`Classification for ${evidence.source}`}
                     value={evidence.classifications.at(-1)?.classification ?? ''}
                     onChange={(event) => {
                       if (event.target.value) {
@@ -702,6 +1007,12 @@ export default function Define() {
                       </option>
                     ))}
                   </select>
+                  <button
+                    onClick={() => removeEvidence(evidence.id)}
+                    className="hal-button text-xs text-muted-foreground"
+                  >
+                    [ REMOVE ]
+                  </button>
                 </div>
               ))}
             </div>
@@ -719,6 +1030,7 @@ export default function Define() {
           </div>
           <div className="grid md:grid-cols-[auto_auto_1fr_auto] gap-2">
             <select
+              aria-label="Constraint kind"
               value={constraintKind}
               onChange={(event) => setConstraintKind(event.target.value as ConstraintKind)}
               className="bg-background border border-border px-3 py-2 text-xs"
@@ -730,6 +1042,7 @@ export default function Define() {
               ))}
             </select>
             <select
+              aria-label="Constraint mode"
               value={constraintMode}
               onChange={(event) => setConstraintMode(event.target.value as ConstraintMode)}
               className="bg-background border border-border px-3 py-2 text-xs"
@@ -738,6 +1051,7 @@ export default function Define() {
               <option value="MUST_NOT">MUST NOT</option>
             </select>
             <input
+              aria-label="Constraint value"
               value={constraintValue}
               onChange={(event) => setConstraintValue(event.target.value)}
               placeholder="Constraint value..."
@@ -774,9 +1088,16 @@ export default function Define() {
             <div className="border border-red-500/50 p-4 space-y-2">
               <p className="text-xs text-red-400 tracking-widest">BLOCKING CONFLICTS</p>
               {report.conflicts.map((conflict) => (
-                <p key={conflict.id} className="text-sm text-red-200">
-                  {conflict.message}
-                </p>
+                <div key={conflict.id} className="text-sm text-red-200 space-y-1">
+                  <p>WHAT / WHY: {conflict.message}</p>
+                  <p className="text-xs text-red-300">
+                    CAUSES: {conflict.relatedIds.join(', ') || 'current project state'}
+                  </p>
+                  <p className="text-xs text-red-300">
+                    NEEDED DECISION: remove or revise one of the listed causes, then recheck
+                    readiness.
+                  </p>
+                </div>
               ))}
             </div>
           )}
@@ -787,27 +1108,94 @@ export default function Define() {
             <p className="text-xs text-muted-foreground tracking-widest">HUMAN DECISION QUEUE</p>
             <h2 className="text-2xl hal-text mt-2">CONFIRM MUST REQUIREMENTS</h2>
             <p className="text-sm text-muted-foreground mt-2">
-              Each acceptance criterion below is a draft until you confirm it. Reticle does not
-              silently promote captured statements into requirements.
+              Confirm the requirement statement first, then confirm its acceptance criterion as a
+              separate decision. Missing criteria remain a readiness blocker.
             </p>
           </div>
           <div className="space-y-4">
             {compiled.spec.requirements.map((requirement) => {
               const confirmed = requirement.lifecycle === 'CONFIRMED';
+              const criterion = requirement.acceptanceCriteria.at(-1);
+              const criterionConfirmed = criterion?.status === 'CONFIRMED';
+              const editing = editingRequirementId === requirement.id;
               return (
                 <div key={requirement.id} className="border-t border-border pt-4 space-y-2">
                   <div className="flex items-start justify-between gap-4">
-                    <p className="text-sm">
-                      <span className="text-muted-foreground">[{requirement.priority}]</span>{' '}
-                      {requirement.text}
-                    </p>
-                    {confirmed && <span className="text-xs text-green-400">CONFIRMED</span>}
+                    <div className="space-y-1">
+                      <p className="text-sm">
+                        <span className="text-muted-foreground">[{requirement.priority}]</span>{' '}
+                        {requirement.text}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {requirement.entityId} · REVISION {requirement.revision}
+                      </p>
+                    </div>
+                    <span
+                      className={confirmed ? 'text-xs text-green-400' : 'text-xs text-yellow-400'}
+                    >
+                      REQUIREMENT: {confirmed ? 'CONFIRMED' : 'NEEDS CONFIRMATION'}
+                    </span>
                   </div>
-                  {!confirmed && (
+                  {editing ? (
                     <div className="flex flex-col md:flex-row gap-2">
+                      <label htmlFor={`requirement-${requirement.id}`} className="sr-only">
+                        Revised requirement wording
+                      </label>
                       <input
+                        id={`requirement-${requirement.id}`}
+                        value={requirementDrafts[requirement.id] ?? requirement.text}
+                        onChange={(event) =>
+                          setRequirementDrafts((values) => ({
+                            ...values,
+                            [requirement.id]: event.target.value,
+                          }))
+                        }
+                        className="flex-1 bg-transparent border border-border px-3 py-2 text-sm focus:outline-none focus:border-foreground"
+                      />
+                      <button
+                        onClick={() => saveRequirementRevision(requirement.id)}
+                        className="hal-button text-xs"
+                      >
+                        [ SAVE REVISION ]
+                      </button>
+                      <button
+                        onClick={() => setEditingRequirementId(null)}
+                        className="hal-button text-xs text-muted-foreground"
+                      >
+                        [ CANCEL ]
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        setRequirementDrafts((values) => ({
+                          ...values,
+                          [requirement.id]: requirement.text,
+                        }));
+                        setEditingRequirementId(requirement.id);
+                      }}
+                      className="hal-button text-xs"
+                    >
+                      [ EDIT WORDING ]
+                    </button>
+                  )}
+                  <div className="border-l border-border pl-4 space-y-2">
+                    <p
+                      className={
+                        criterionConfirmed ? 'text-xs text-green-400' : 'text-xs text-yellow-400'
+                      }
+                    >
+                      ACCEPTANCE CRITERIA: {criterionConfirmed ? 'CONFIRMED' : 'MISSING'}
+                    </p>
+                    <div className="flex flex-col md:flex-row gap-2">
+                      <label htmlFor={`criterion-${requirement.id}`} className="sr-only">
+                        Acceptance criterion for {requirement.text}
+                      </label>
+                      <input
+                        id={`criterion-${requirement.id}`}
                         value={
                           criterionDrafts[requirement.id] ??
+                          criterion?.text ??
                           `The implementation demonstrates: ${requirement.text}`
                         }
                         onChange={(event) =>
@@ -819,13 +1207,22 @@ export default function Define() {
                         className="flex-1 bg-transparent border border-border px-3 py-2 text-sm focus:outline-none focus:border-foreground"
                       />
                       <button
-                        onClick={() => confirmRequirement(requirement.id)}
-                        className="hal-button text-xs"
+                        onClick={() => confirmAcceptanceCriterion(requirement.id)}
+                        disabled={!confirmed}
+                        className="hal-button text-xs disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        [ CONFIRM ]
+                        {confirmed ? '[ SAVE ACCEPTANCE CRITERION ]' : '[ CONFIRM CRITERION ]'}
                       </button>
+                      {!confirmed && (
+                        <button
+                          onClick={() => confirmRequirementStatement(requirement.id)}
+                          className="hal-button text-xs"
+                        >
+                          [ CONFIRM REQUIREMENT ]
+                        </button>
+                      )}
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })}

@@ -5,6 +5,7 @@ import {
   type EvidenceClassification,
   type EvidenceItem,
   type EvidenceType,
+  type ProjectSpec,
 } from '../../project-spec/src/index';
 
 export interface NewEvidenceInput {
@@ -87,6 +88,21 @@ export function upsertEvidence(items: EvidenceItem[], evidence: EvidenceItem): E
   );
 }
 
+export function removeEvidenceFromSpec(spec: ProjectSpec, evidenceId: string): ProjectSpec {
+  return {
+    ...spec,
+    evidence: spec.evidence.filter((item) => item.id !== evidenceId),
+    visual: {
+      ...spec.visual,
+      referenceEvidenceIds: spec.visual.referenceEvidenceIds.filter((id) => id !== evidenceId),
+    },
+    assets: spec.assets.map((asset) => ({
+      ...asset,
+      sourceEvidenceIds: asset.sourceEvidenceIds.filter((id) => id !== evidenceId),
+    })),
+  };
+}
+
 export function classifyEvidence(
   evidence: EvidenceItem,
   classification: EvidenceClassification,
@@ -97,7 +113,6 @@ export function classifyEvidence(
     ...evidence,
     status: 'CONFIRMED',
     classifications: [
-      ...evidence.classifications.filter((item) => item.classification !== classification),
       {
         classification,
         areas: [...new Set(areas)].sort(),

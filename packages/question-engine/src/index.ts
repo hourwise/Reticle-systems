@@ -1,4 +1,5 @@
 import {
+  createEmptyProjectSpec,
   createRequirement,
   createStatement,
   stableId,
@@ -198,6 +199,7 @@ export function applyQuestionAnswer(
           category: 'FUNCTIONAL',
           priority: 'MUST',
           authority: 'USER_STATED',
+          sourceIds: [question.id],
         })
       );
       return {
@@ -372,4 +374,91 @@ function addCapturedRequirement(
     requirements,
     acceptanceCriteria: requirements.flatMap((item) => item.acceptanceCriteria),
   };
+}
+
+/**
+ * Rebuild answer-derived semantic state from the canonical answer set. This
+ * is the safe backtracking primitive: an answer made irrelevant is removed,
+ * and requirements/preferences derived from it are not carried forward.
+ */
+export function rebuildProjectFromAnswers(
+  baseSpec: ProjectSpec,
+  answers: QuestionAnswers,
+  profile: ProjectType,
+  definitions: QuestionDefinition[]
+): ProjectSpec {
+  const normalizedAnswers = normalizeQuestionAnswers(definitions, answers, profile);
+  let rebuilt = createEmptyProjectSpec({
+    name: 'Untitled project',
+    type: profile,
+    source: baseSpec.provenance.source,
+  });
+  for (const question of definitions) {
+    const value = normalizedAnswers[question.id];
+    if (!hasAnswer(value) || !questionApplies(question, normalizedAnswers, profile)) continue;
+    rebuilt = applyQuestionAnswer(rebuilt, question, value, []);
+  }
+
+  const questionIds = new Set(definitions.map((question) => question.id));
+  const preservedRequirements = baseSpec.requirements.filter((requirement) =>
+    requirement.sourceIds.every((sourceId) => !questionIds.has(sourceId))
+  );
+  const preservedPreferences = baseSpec.implementationPreferences.filter((preference) =>
+    preference.sourceIds.every((sourceId) => !questionIds.has(sourceId))
+  );
+  const existingRequirements = new Map(
+    baseSpec.requirements.map((requirement) => [requirement.id, requirement])
+  );
+  const requirements = [
+    ...new Map(
+      [...preservedRequirements, ...rebuilt.requirements].map((requirement) => [
+        requirement.id,
+        (() => {
+          const existing = existingRequirements.get(requirement.id);
+          return existing &&
+            (existing.contentDigest === requirement.contentDigest ||
+              existing.revision > requirement.revision)
+            ? existing
+            : requirement;
+        })(),
+      ])
+    ).values(),
+  ];
+  const existingPreferences = new Map(
+    baseSpec.implementationPreferences.map((preference) => [preference.id, preference])
+  );
+  const implementationPreferences = [
+    ...new Map(
+      [...preservedPreferences, ...rebuilt.implementationPreferences].map((preference) => [
+        preference.id,
+        existingPreferences.get(preference.id) ?? preference,
+      ])
+    ).values(),
+  ];
+  return {
+    ...rebuilt,
+    project: { ...rebuilt.project, lifecycle: 'DRAFT' },
+    requirements,
+    acceptanceCriteria: requirements.flatMap((requirement) => requirement.acceptanceCriteria),
+    implementationPreferences,
+    evidence: baseSpec.evidence,
+    assets: baseSpec.assets,
+    constraints: baseSpec.constraints,
+    decisions: baseSpec.decisions,
+    visual: {
+      ...rebuilt.visual,
+      referenceEvidenceIds: baseSpec.visual.referenceEvidenceIds,
+    },
+  };
+}
+
+export function switchProjectProfile(
+  spec: ProjectSpec,
+  profile: ProjectType,
+  definitions: QuestionDefinition[]
+): ProjectSpec {
+  const commonAnswers = Object.fromEntries(
+    Object.entries(spec.profile.answers).filter(([questionId]) => questionId.startsWith('common.'))
+  );
+  return rebuildProjectFromAnswers(spec, commonAnswers, profile, definitions);
 }

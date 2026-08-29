@@ -563,10 +563,334 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
+const ITEM_STATUSES = [
+  'CAPTURED',
+  'NEEDS_CLARIFICATION',
+  'CONFIRMED',
+  'CONFLICTING',
+  'RECOMMENDED_NOT_ACCEPTED',
+  'USER_CONFIRMED',
+  'REJECTED',
+  'SUPERSEDED',
+  'UNRESOLVED',
+] as const;
+const AUTHORITIES = [
+  'OBSERVED',
+  'EXTRACTED',
+  'USER_STATED',
+  'USER_CONFIRMED',
+  'DERIVED',
+  'RECOMMENDED',
+  'UNRESOLVED',
+  'REJECTED',
+  'SUPERSEDED',
+] as const;
+const REQUIREMENT_CATEGORIES = [
+  'FUNCTIONAL',
+  'VISUAL',
+  'BEHAVIOURAL',
+  'TECHNICAL',
+  'PERFORMANCE',
+  'ACCESSIBILITY',
+  'SECURITY',
+  'PRIVACY',
+  'BUSINESS',
+  'CONTENT',
+  'PLATFORM',
+  'OPERATIONAL',
+] as const;
+const REQUIREMENT_PRIORITIES = ['MUST', 'SHOULD', 'COULD', 'WONT'] as const;
+const REQUIREMENT_LIFECYCLES = [
+  'CAPTURED',
+  'NEEDS_CLARIFICATION',
+  'CONFIRMED',
+  'CONFLICTING',
+  'SUPERSEDED',
+  'REJECTED',
+] as const;
+const EVIDENCE_TYPES = [
+  'IMAGE',
+  'SCREENSHOT',
+  'URL',
+  'DOCUMENT',
+  'SKETCH',
+  'ARTWORK',
+  'TEXT_STATEMENT',
+  'ASSET',
+] as const;
+const EVIDENCE_CLASSIFICATIONS = [
+  'LIKE',
+  'DISLIKE',
+  'REFERENCE',
+  'MUST_MATCH_CHARACTER',
+  'INSPIRATION_ONLY',
+  'DO_NOT_COPY',
+] as const;
+const EVIDENCE_AREAS = [
+  'LAYOUT',
+  'COLOUR',
+  'TYPOGRAPHY',
+  'SPACING',
+  'NAVIGATION',
+  'COMPONENT_STYLE',
+  'IMAGERY',
+  'MOTION',
+  'SCALE',
+  'COMPOSITION',
+  'GAMEPLAY',
+  'CAMERA',
+  'HUD',
+  'ANIMATION',
+  'OTHER',
+] as const;
+const PREFERENCE_AREAS = [
+  'LANGUAGE',
+  'FRONTEND_FRAMEWORK',
+  'BACKEND_FRAMEWORK',
+  'GAME_ENGINE',
+  'DATABASE',
+  'STYLING',
+  'HOSTING',
+  'CLOUD_PROVIDER',
+  'MOBILE_FRAMEWORK',
+  'DEPLOYMENT_MODEL',
+  'OPERATING_SYSTEM',
+  'LICENSE',
+  'EXTERNAL_SERVICE',
+] as const;
+const PREFERENCE_STATES = [
+  'REQUIRED',
+  'PREFERRED',
+  'DONT_MIND',
+  'AVOID',
+  'FORBIDDEN',
+  'NOT_SURE',
+] as const;
+const CONSTRAINT_KINDS = [
+  'OFFLINE',
+  'REMOTE_API',
+  'ACCOUNTS',
+  'PRIVATE_CLOUD_DATA',
+  'PLATFORM',
+  'TECHNOLOGY',
+  'CUSTOM',
+] as const;
+
+function isOneOf<T extends readonly string[]>(value: unknown, values: T): value is T[number] {
+  return typeof value === 'string' && values.includes(value as T[number]);
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isPrimitiveRecord(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    Object.values(value).every(
+      (item) => typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean'
+    )
+  );
+}
+
+function isTrace(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    isOneOf(value.status, ITEM_STATUSES) &&
+    isOneOf(value.authority, AUTHORITIES) &&
+    isStringArray(value.sourceIds) &&
+    (value.priority === undefined || isOneOf(value.priority, REQUIREMENT_PRIORITIES)) &&
+    (value.notes === undefined || typeof value.notes === 'string')
+  );
+}
+
+function isStatement(value: unknown): value is Statement {
+  return isRecord(value) && isTrace(value) && typeof value.text === 'string';
+}
+
+function isAcceptanceCriterion(value: unknown): value is AcceptanceCriterion {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    typeof value.requirementId === 'string' &&
+    typeof value.text === 'string' &&
+    isOneOf(value.status, ['UNRESOLVED', 'CONFIRMED', 'REJECTED'] as const)
+  );
+}
+
+function isRequirement(value: unknown): value is Requirement {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    typeof value.entityId === 'string' &&
+    typeof value.contentDigest === 'string' &&
+    Number.isInteger(value.revision) &&
+    (value.previousContentDigest === undefined ||
+      typeof value.previousContentDigest === 'string') &&
+    isOneOf(value.category, REQUIREMENT_CATEGORIES) &&
+    typeof value.text === 'string' &&
+    isOneOf(value.priority, REQUIREMENT_PRIORITIES) &&
+    isOneOf(value.polarity, ['POSITIVE', 'NEGATIVE', 'NEUTRAL'] as const) &&
+    (value.conflictKey === undefined || typeof value.conflictKey === 'string') &&
+    isOneOf(value.lifecycle, REQUIREMENT_LIFECYCLES) &&
+    Array.isArray(value.acceptanceCriteria) &&
+    value.acceptanceCriteria.every(isAcceptanceCriterion) &&
+    isStringArray(value.tags)
+  );
+}
+
+function isEvidence(value: unknown): value is EvidenceItem {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    isOneOf(value.type, EVIDENCE_TYPES) &&
+    typeof value.hash === 'string' &&
+    typeof value.source === 'string' &&
+    isPrimitiveRecord(value.metadata) &&
+    isStringArray(value.annotations) &&
+    isStringArray(value.relationships) &&
+    Array.isArray(value.classifications) &&
+    value.classifications.every(
+      (classification: unknown) =>
+        isRecord(classification) &&
+        isOneOf(classification.classification, EVIDENCE_CLASSIFICATIONS) &&
+        Array.isArray(classification.areas) &&
+        classification.areas.every((area) => isOneOf(area, EVIDENCE_AREAS)) &&
+        (classification.note === undefined || typeof classification.note === 'string') &&
+        isOneOf(classification.authority, AUTHORITIES)
+    )
+  );
+}
+
+function isAsset(value: unknown): value is Asset {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    typeof value.name === 'string' &&
+    typeof value.type === 'string' &&
+    isStringArray(value.sourceEvidenceIds) &&
+    typeof value.required === 'boolean'
+  );
+}
+
+function isConstraint(value: unknown): value is Constraint {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    isOneOf(value.kind, CONSTRAINT_KINDS) &&
+    isOneOf(value.mode, ['MUST', 'MUST_NOT'] as const) &&
+    typeof value.value === 'string'
+  );
+}
+
+function isImplementationPreference(value: unknown): value is ImplementationPreference {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    isOneOf(value.area, PREFERENCE_AREAS) &&
+    typeof value.subject === 'string' &&
+    isOneOf(value.state, PREFERENCE_STATES) &&
+    (value.rationale === undefined || typeof value.rationale === 'string')
+  );
+}
+
+function isTechnologyDecision(value: unknown): value is TechnologyDecision {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    isOneOf(value.area, PREFERENCE_AREAS) &&
+    (typeof value.selected === 'string' || value.selected === null) &&
+    (typeof value.score === 'number' || value.score === null) &&
+    isStringArray(value.reasons) &&
+    isStringArray(value.triggeredByRequirementIds) &&
+    isStringArray(value.excludedAlternatives) &&
+    Array.isArray(value.alternatives) &&
+    value.alternatives.every(
+      (alternative: unknown) =>
+        isRecord(alternative) &&
+        typeof alternative.name === 'string' &&
+        typeof alternative.score === 'number' &&
+        typeof alternative.reason === 'string' &&
+        (alternative.excludedBy === undefined || isStringArray(alternative.excludedBy))
+    ) &&
+    typeof value.rulesetVersion === 'string' &&
+    typeof value.catalogueVersion === 'string' &&
+    (value.userDecision === undefined ||
+      (isRecord(value.userDecision) &&
+        isOneOf(value.userDecision.type, [
+          'ACCEPT_RECOMMENDATION',
+          'REJECT_RECOMMENDATION',
+          'ACCEPT_ALTERNATIVE',
+        ] as const) &&
+        (typeof value.userDecision.selected === 'string' || value.userDecision.selected === null) &&
+        isOneOf(value.userDecision.authority, ['USER_CONFIRMED', 'REJECTED'] as const)))
+  );
+}
+
+function isPage(value: unknown): value is PageDefinition {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    typeof value.name === 'string' &&
+    typeof value.route === 'string' &&
+    typeof value.purpose === 'string'
+  );
+}
+
+function isUserFlow(value: unknown): value is UserFlow {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    typeof value.name === 'string' &&
+    isStringArray(value.steps) &&
+    isStringArray(value.states)
+  );
+}
+
+function isDecision(value: unknown): value is Decision {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    typeof value.prompt === 'string' &&
+    isStringArray(value.options) &&
+    (typeof value.selected === 'string' || value.selected === null) &&
+    (value.resolution === undefined || typeof value.resolution === 'string')
+  );
+}
+
+function isConflict(value: unknown): value is Conflict {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    typeof value.kind === 'string' &&
+    typeof value.message === 'string' &&
+    isStringArray(value.relatedIds) &&
+    typeof value.blocking === 'boolean' &&
+    (value.resolution === undefined || typeof value.resolution === 'string')
+  );
+}
+
+function isUnresolved(value: unknown): value is UnresolvedItem {
+  return (
+    isRecord(value) &&
+    isTrace(value) &&
+    typeof value.category === 'string' &&
+    typeof value.prompt === 'string' &&
+    typeof value.blocking === 'boolean' &&
+    isStringArray(value.relatedIds)
+  );
+}
+
+function isArrayOf<T>(value: unknown, guard: (item: unknown) => item is T): value is T[] {
+  return Array.isArray(value) && value.every(guard);
+}
+
 export function isProjectSpec(value: unknown): value is ProjectSpec {
   if (!isRecord(value)) return false;
   const project = value.project;
   const profile = value.profile;
+  const rulesets = value.rulesetVersions;
   const requiredCollections = [
     'goals',
     'audience',
@@ -581,76 +905,83 @@ export function isProjectSpec(value: unknown): value is ProjectSpec {
     'unresolved',
     'acceptanceCriteria',
   ];
-  const requirementsValid =
-    Array.isArray(value.requirements) &&
-    value.requirements.every(
-      (requirement) =>
-        isRecord(requirement) &&
-        typeof requirement.entityId === 'string' &&
-        typeof requirement.contentDigest === 'string' &&
-        typeof requirement.revision === 'number' &&
-        typeof requirement.text === 'string' &&
-        Array.isArray(requirement.acceptanceCriteria) &&
-        Array.isArray(requirement.tags)
-    );
-  const evidenceValid =
-    Array.isArray(value.evidence) &&
-    value.evidence.every(
-      (evidence) =>
-        isRecord(evidence) &&
-        typeof evidence.hash === 'string' &&
-        typeof evidence.source === 'string' &&
-        Array.isArray(evidence.classifications)
-    );
-  const technologyDecisionsValid =
-    Array.isArray(value.technologyDecisions) &&
-    value.technologyDecisions.every(
-      (decision) =>
-        isRecord(decision) &&
-        typeof decision.rulesetVersion === 'string' &&
-        typeof decision.catalogueVersion === 'string'
+  const rulesetsValid =
+    isRecord(rulesets) &&
+    Object.keys(RULESET_VERSIONS).every(
+      (key) => rulesets[key] === RULESET_VERSIONS[key as keyof typeof RULESET_VERSIONS]
+    ) &&
+    Object.keys(rulesets).every((key) => key in RULESET_VERSIONS);
+  const profileAnswersValid =
+    isRecord(profile) &&
+    isRecord(profile.answers) &&
+    Object.values(profile.answers).every(
+      (answer) =>
+        typeof answer === 'string' ||
+        typeof answer === 'number' ||
+        typeof answer === 'boolean' ||
+        isStringArray(answer)
     );
   return (
     value.schemaVersion === PROJECT_SPEC_SCHEMA_VERSION &&
-    isRecord(value.rulesetVersions) &&
+    rulesetsValid &&
     isRecord(project) &&
     typeof project.id === 'string' &&
     typeof project.name === 'string' &&
     (project.type === 'WEBSITE' || project.type === 'GAME') &&
     typeof project.summary === 'string' &&
-    typeof project.lifecycle === 'string' &&
+    isOneOf(project.lifecycle, [
+      'DRAFT',
+      'INCOMPLETE',
+      'NEEDS_DECISIONS',
+      'CONFLICTING',
+      'READY_TO_BUILD',
+    ] as const) &&
     isRecord(profile) &&
     profile.id === project.type &&
-    isRecord(profile.answers) &&
+    profileAnswersValid &&
     isRecord(value.visual) &&
-    Array.isArray(value.visual.direction) &&
-    Array.isArray(value.visual.referenceEvidenceIds) &&
+    isArrayOf(value.visual.direction, isStatement) &&
+    isStringArray(value.visual.referenceEvidenceIds) &&
     isRecord(value.behaviour) &&
-    Array.isArray(value.behaviour.flows) &&
-    Array.isArray(value.behaviour.states) &&
+    isArrayOf(value.behaviour.flows, isUserFlow) &&
+    isStringArray(value.behaviour.states) &&
     isRecord(value.structure) &&
-    Array.isArray(value.structure.pages) &&
-    Array.isArray(value.structure.targetPlatforms) &&
+    isArrayOf(value.structure.pages, isPage) &&
+    isStringArray(value.structure.targetPlatforms) &&
     isRecord(value.provenance) &&
-    typeof value.provenance.normalizationVersion === 'string' &&
+    value.provenance.normalizationVersion === PROJECT_SPEC_SCHEMA_VERSION &&
     (value.provenance.source === 'LOCAL' ||
       value.provenance.source === 'CLOUD' ||
       value.provenance.source === 'IMPORT') &&
     requiredCollections.every((key) => Array.isArray(value[key])) &&
-    requirementsValid &&
-    evidenceValid &&
-    technologyDecisionsValid
+    isArrayOf(value.goals, isStatement) &&
+    isArrayOf(value.audience, isStatement) &&
+    isArrayOf(value.evidence, isEvidence) &&
+    isArrayOf(value.requirements, isRequirement) &&
+    isArrayOf(value.assets, isAsset) &&
+    isArrayOf(value.constraints, isConstraint) &&
+    isArrayOf(value.implementationPreferences, isImplementationPreference) &&
+    isArrayOf(value.technologyDecisions, isTechnologyDecision) &&
+    isArrayOf(value.decisions, isDecision) &&
+    isArrayOf(value.conflicts, isConflict) &&
+    isArrayOf(value.unresolved, isUnresolved) &&
+    isArrayOf(value.acceptanceCriteria, isAcceptanceCriterion)
   );
 }
 
 export function parseProjectSpec(raw: string): ProjectSpecParseResult {
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isProjectSpec(parsed)) {
-      return { spec: null, error: 'Saved draft is not a compatible ProjectSpec.' };
-    }
-    return { spec: normalizeProjectSpec(parsed), error: null };
+    parsed = JSON.parse(raw);
   } catch {
     return { spec: null, error: 'Saved draft contains invalid JSON.' };
+  }
+  if (!isProjectSpec(parsed)) {
+    return { spec: null, error: 'Saved draft is not a compatible ProjectSpec.' };
+  }
+  try {
+    return { spec: normalizeProjectSpec(parsed), error: null };
+  } catch {
+    return { spec: null, error: 'Saved draft is structurally invalid.' };
   }
 }
