@@ -11,6 +11,8 @@ import {
 const REQUIRED_PROFILE_FIELDS: Record<ProjectSpec['project']['type'], string[]> = {
   WEBSITE: [
     'website.pages',
+    'website.visitor-actions',
+    'website.content-ownership',
     'website.auth',
     'website.data',
     'website.payments',

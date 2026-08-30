@@ -20,6 +20,7 @@ The migration follows controlled slices rather than a blind rewrite:
 | R13 WebMCP                  | Not started                                                                                                       |
 | R14 UI consolidation        | `/define` is the first Phoenix consumer; legacy routes remain intact behind a lazy provider boundary              |
 | R15 legacy removal          | Not started; legacy audit surface preserved                                                                       |
+| R16 guided definition       | Implemented bounded C3B click-first questions, uncertainty/delegation semantics, and local reference tray       |
 
 The legacy audit surface remains intact until its behaviour has been classified
 and migrated. Phoenix local definition does not require authentication or a

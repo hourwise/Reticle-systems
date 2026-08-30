@@ -12,6 +12,7 @@ import { profileQuestions } from '@profiles';
 import {
   createEmptyProjectSpec,
   parseProjectSpec,
+  stableHash,
   stableId,
   type ConstraintKind,
   type ConstraintMode,
@@ -22,8 +23,10 @@ import {
 } from '@project-spec';
 import {
   classifyEvidence,
+  createColourEvidence,
   createEvidence,
   hashBytes,
+  parseColourValues,
   removeEvidenceFromSpec,
   upsertEvidence,
 } from '@evidence';
@@ -45,8 +48,10 @@ import ExportCard from '@components/reticle/ExportCard';
 import PrecisionInspector from '@components/reticle/PrecisionInspector';
 import TechnologyDecisionCard from '@components/reticle/TechnologyDecisionCard';
 import TypewriterQuestion from '@components/reticle/TypewriterQuestion';
+import ReferenceTray from '@components/reticle/ReferenceTray';
 import { downloadPhoenixFile } from '@/lib/phoenixDownload';
 import { LOCAL_SPEC_KEY, loadPhoenixSpec, type PhoenixSavedState } from '@/lib/phoenixStorage';
+import { humanReadinessMessage, humanReadinessTitle } from '@/lib/readinessPresentation';
 const EVIDENCE_CLASSIFICATIONS: EvidenceClassification[] = [
   'LIKE',
   'DISLIKE',
@@ -55,6 +60,14 @@ const EVIDENCE_CLASSIFICATIONS: EvidenceClassification[] = [
   'INSPIRATION_ONLY',
   'DO_NOT_COPY',
 ];
+const EVIDENCE_CLASSIFICATION_LABELS: Record<EvidenceClassification, string> = {
+  LIKE: 'Strong preference',
+  DISLIKE: 'Avoid',
+  REFERENCE: 'Reference',
+  MUST_MATCH_CHARACTER: 'Must match character',
+  INSPIRATION_ONLY: 'Inspiration only',
+  DO_NOT_COPY: 'Do not copy',
+};
 const EVIDENCE_AREAS: EvidenceArea[] = [
   'LAYOUT',
   'COLOUR',
@@ -103,6 +116,7 @@ export default function Define() {
   const [pendingProfile, setPendingProfile] = useState<ProjectType | null>(null);
   const [draft, setDraft] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
+  const [customDraft, setCustomDraft] = useState('');
   const [criterionDrafts, setCriterionDrafts] = useState<Record<string, string>>({});
   const [requirementDrafts, setRequirementDrafts] = useState<Record<string, string>>({});
   const [editingRequirementId, setEditingRequirementId] = useState<string | null>(null);
@@ -141,6 +155,11 @@ export default function Define() {
     const value = spec.profile.answers[currentQuestion.id];
     setDraft(typeof value === 'string' ? value : '');
     setSelected(Array.isArray(value) ? value : []);
+    setCustomDraft(
+      Array.isArray(value)
+        ? (value.find((item) => item.startsWith('custom:'))?.replace(/^custom:/i, '') ?? '')
+        : ''
+    );
     setError(null);
   }, [currentQuestion, spec]);
 
@@ -172,14 +191,23 @@ export default function Define() {
 
   function commitAnswer(value: unknown): void {
     if (!spec || !currentQuestion) return;
-    const validation = validateAnswer(currentQuestion, value);
+    let answerValue = value;
+    if (Array.isArray(value) && value.includes('other')) {
+      const custom = customDraft.trim();
+      if (!custom) {
+        setError('Describe the different action before continuing.');
+        return;
+      }
+      answerValue = value.map((item) => (item === 'other' ? `custom:${custom}` : item));
+    }
+    const validation = validateAnswer(currentQuestion, answerValue);
     if (!validation.valid) {
       setError(validation.message ?? 'That answer is not valid.');
       return;
     }
     const updated = rebuildProjectFromAnswers(
       spec,
-      { ...spec.profile.answers, [currentQuestion.id]: value },
+      { ...spec.profile.answers, [currentQuestion.id]: answerValue },
       spec.project.type,
       profileQuestions
     );
@@ -363,10 +391,8 @@ export default function Define() {
     updateCompiled({ ...compiled.spec, technologyDecisions });
   }
 
-  async function addEvidence(event: ChangeEvent<HTMLInputElement>): Promise<void> {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file || !compiled) return;
+  async function addEvidenceFile(file: File): Promise<void> {
+    if (!compiled) return;
     const allowedType =
       file.type.startsWith('image/') ||
       file.type === 'application/pdf' ||
@@ -387,11 +413,74 @@ export default function Define() {
       updateCompiled({
         ...compiled.spec,
         evidence: upsertEvidence(compiled.spec.evidence, evidence),
+        visual: {
+          ...compiled.spec.visual,
+          referenceEvidenceIds: [
+            ...new Set([...compiled.spec.visual.referenceEvidenceIds, evidence.id]),
+          ],
+        },
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Evidence could not be added.');
     } finally {
       setEvidenceBusy(false);
+    }
+  }
+
+  async function addEvidence(event: ChangeEvent<HTMLInputElement>): Promise<void> {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) await addEvidenceFile(file);
+  }
+
+  async function addReferenceUrl(url: string): Promise<void> {
+    if (!compiled) return;
+    try {
+      const parsed = new URL(url);
+      if (!['http:', 'https:'].includes(parsed.protocol)) {
+        throw new Error('Use an http or https URL.');
+      }
+      const normalized = parsed.toString();
+      const evidence = createEvidence({
+        type: 'URL',
+        source: normalized,
+        hash: stableHash(`URL|${normalized}`),
+        metadata: { format: 'URL' },
+        annotation: 'URL recorded by the user; Reticle did not fetch it.',
+      });
+      updateCompiled({
+        ...compiled.spec,
+        evidence: upsertEvidence(compiled.spec.evidence, evidence),
+        visual: {
+          ...compiled.spec.visual,
+          referenceEvidenceIds: [
+            ...new Set([...compiled.spec.visual.referenceEvidenceIds, evidence.id]),
+          ],
+        },
+      });
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The URL could not be recorded.');
+    }
+  }
+
+  async function addColourReference(value: string): Promise<void> {
+    if (!compiled) return;
+    try {
+      const evidence = createColourEvidence(parseColourValues(value));
+      updateCompiled({
+        ...compiled.spec,
+        evidence: upsertEvidence(compiled.spec.evidence, evidence),
+        visual: {
+          ...compiled.spec.visual,
+          referenceEvidenceIds: [
+            ...new Set([...compiled.spec.visual.referenceEvidenceIds, evidence.id]),
+          ],
+        },
+      });
+      setError(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'The colour reference could not be added.');
     }
   }
 
@@ -427,9 +516,9 @@ export default function Define() {
 
   function classifyEvidenceItem(evidenceId: string, classification: EvidenceClassification): void {
     if (!compiled) return;
-    const area = evidenceAreaDrafts[evidenceId] ?? 'OTHER';
     const evidence = compiled.spec.evidence.find((item) => item.id === evidenceId);
     if (!evidence) return;
+    const area = evidenceAreaDrafts[evidenceId] ?? (evidence.palette ? 'COLOUR' : 'OTHER');
     const updatedEvidence = classifyEvidence(evidence, classification, [area]);
     updateCompiled({
       ...compiled.spec,
@@ -471,6 +560,7 @@ export default function Define() {
     setPendingProfile(null);
     setDraft('');
     setSelected([]);
+    setCustomDraft('');
     setCriterionDrafts({});
     setRequirementDrafts({});
     setEditingRequirementId(null);
@@ -589,6 +679,8 @@ export default function Define() {
   if (!compiled && currentQuestion) {
     const isMultiple =
       currentQuestion.answerType === 'multiple' || currentQuestion.answerType === 'ordered';
+    const isChoice = Boolean(currentQuestion.options);
+    const customSelected = selected.includes('other');
     return (
       <AppShell>
         <div className="reticle-container py-12 sm:py-16">
@@ -596,7 +688,7 @@ export default function Define() {
             <div className="min-w-0 space-y-8">
               <div className="flex items-center justify-between text-xs text-muted-foreground tracking-widest">
                 <span>
-                  {spec.project.type} PROFILE /{' '}
+                  {spec.project.type === 'WEBSITE' ? 'Website definition' : 'Game definition'} ·{' '}
                   {editingQuestionId ? 'EDITING ANSWER' : 'LOCAL-FIRST'}
                 </span>
                 <span>
@@ -616,13 +708,22 @@ export default function Define() {
               <div className="space-y-3">
                 <h1>
                   <TypewriterQuestion
-                    text={currentQuestion.prompt}
+                    text={currentQuestion.mainQuestion ?? currentQuestion.prompt}
                     questionId={currentQuestion.id}
                     className="text-3xl md:text-4xl"
                   />
                 </h1>
-                {currentQuestion.helpText && (
-                  <p className="text-sm text-muted-foreground">{currentQuestion.helpText}</p>
+                {(currentQuestion.helpText || currentQuestion.whyThisMatters) && (
+                  <div className="space-y-1">
+                    {currentQuestion.helpText && (
+                      <p className="text-sm text-muted-foreground">{currentQuestion.helpText}</p>
+                    )}
+                    {currentQuestion.whyThisMatters && (
+                      <p className="text-xs text-muted-foreground">
+                        Why this matters: {currentQuestion.whyThisMatters}
+                      </p>
+                    )}
+                  </div>
                 )}
               </div>
 
@@ -675,37 +776,55 @@ export default function Define() {
                 </button>
               </div>
 
-              {currentQuestion.options &&
-                !isMultiple &&
-                currentQuestion.answerType !== 'text' &&
-                currentQuestion.answerType !== 'number' && (
-                  <div className="grid md:grid-cols-2 gap-3">
-                    {currentQuestion.options.map((option) => (
-                      <button
-                        key={option.value}
-                        onClick={() =>
-                          commitAnswer(
-                            currentQuestion.answerType === 'boolean'
-                              ? option.value === 'true'
-                              : option.value
-                          )
-                        }
-                        className="hal-button text-left"
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
+              {isChoice && !isMultiple && (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {currentQuestion.options?.map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() =>
+                        commitAnswer(
+                          currentQuestion.answerType === 'boolean'
+                            ? option.value === 'true'
+                            : option.value
+                        )
+                      }
+                      className="reticle-card group p-5 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                    >
+                      <span className="flex items-start justify-between gap-3">
+                        <span className="text-base font-semibold text-primary">
+                          {option.humanLabel ?? option.label}
+                        </span>
+                        {option.semanticMeaning === 'UNRESOLVED' && (
+                          <span className="reticle-mono text-[10px] text-yellow-700">
+                            OPEN DECISION
+                          </span>
+                        )}
+                        {option.semanticMeaning === 'DELEGATED' && (
+                          <span className="reticle-mono text-[10px] text-muted-foreground">
+                            RULES MAY CHOOSE
+                          </span>
+                        )}
+                      </span>
+                      {(option.shortHelp || option.helpText) && (
+                        <span className="mt-2 block text-sm leading-6 text-muted-foreground">
+                          {option.shortHelp ?? option.helpText}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {isMultiple && currentQuestion.options && (
                 <div className="space-y-3">
-                  <div className="grid md:grid-cols-2 gap-3">
+                  <div className="grid gap-3 md:grid-cols-2">
                     {currentQuestion.options.map((option) => {
                       const active = selected.includes(option.value);
                       return (
                         <button
                           key={option.value}
+                          type="button"
                           onClick={() =>
                             setSelected((values) =>
                               active
@@ -713,16 +832,49 @@ export default function Define() {
                                 : [...values, option.value]
                             )
                           }
-                          className={`hal-button text-left ${active ? 'bg-foreground text-background' : ''}`}
+                          className={`reticle-card p-5 text-left transition-colors ${active ? 'border-primary bg-muted' : 'hover:border-primary'}`}
                         >
-                          {active ? '[ SELECTED ] ' : ''}
-                          {option.label}
+                          <span className="flex items-start justify-between gap-3">
+                            <span className="text-base font-semibold text-primary">
+                              {active ? 'Selected: ' : ''}
+                              {option.humanLabel ?? option.label}
+                            </span>
+                            {option.semanticMeaning === 'CUSTOM' && (
+                              <span className="reticle-mono text-[10px] text-muted-foreground">
+                                CUSTOM
+                              </span>
+                            )}
+                          </span>
+                          {(option.shortHelp || option.helpText) && (
+                            <span className="mt-2 block text-sm leading-6 text-muted-foreground">
+                              {option.shortHelp ?? option.helpText}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
                   </div>
-                  <button onClick={() => commitAnswer(selected)} className="hal-button w-full">
-                    [ CONTINUE ]
+                  {customSelected && (
+                    <div className="space-y-2 border-l-2 border-primary pl-4">
+                      <label htmlFor={`${currentQuestion.id}-custom`} className="reticle-label">
+                        Describe the different action
+                      </label>
+                      <input
+                        id={`${currentQuestion.id}-custom`}
+                        value={customDraft}
+                        onChange={(event) => setCustomDraft(event.target.value)}
+                        className="w-full border border-border bg-transparent px-3 py-2 text-sm focus:outline-none focus:border-primary"
+                        placeholder="For example: request a quote"
+                      />
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => commitAnswer(selected)}
+                    disabled={selected.length === 0 || (customSelected && !customDraft.trim())}
+                    className="hal-button w-full disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Continue
                   </button>
                 </div>
               )}
@@ -730,26 +882,17 @@ export default function Define() {
               {(currentQuestion.answerType === 'text' ||
                 currentQuestion.answerType === 'number') && (
                 <div className="space-y-3">
-                  <label
-                    htmlFor={currentQuestion.id}
-                    className="text-xs text-muted-foreground tracking-widest"
-                  >
-                    YOUR ANSWER
+                  <label htmlFor={currentQuestion.id} className="reticle-label">
+                    Your answer
                   </label>
                   <textarea
                     id={currentQuestion.id}
                     value={draft}
                     onChange={(event) => setDraft(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter' && !event.shiftKey) {
-                        event.preventDefault();
-                        commitAnswer(draft);
-                      }
-                    }}
                     autoFocus
                     rows={currentQuestion.id === 'common.requirements' ? 5 : 3}
                     className="w-full bg-transparent border border-border px-4 py-3 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"
-                    placeholder="Type your answer..."
+                    placeholder="Write a clear answer..."
                   />
                   <button
                     onClick={() =>
@@ -757,7 +900,7 @@ export default function Define() {
                     }
                     className="hal-button w-full"
                   >
-                    [ CONTINUE ]
+                    Continue
                   </button>
                 </div>
               )}
@@ -852,8 +995,9 @@ export default function Define() {
               <p className="text-3xl hal-text mt-2">{report.blockingIssues.length}</p>
             </div>
             <div className="border border-border p-5">
-              <p className="text-xs text-muted-foreground tracking-widest">CANONICAL ID</p>
+              <p className="text-xs text-muted-foreground tracking-widest">PROJECT REFERENCE</p>
               <p className="text-sm hal-text mt-3">{compiled.spec.project.id}</p>
+              <p className="text-[10px] text-muted-foreground mt-1">ProjectSpec ID</p>
             </div>
           </div>
 
@@ -867,9 +1011,13 @@ export default function Define() {
               <ul className="text-sm text-red-100 space-y-2">
                 {report.blockingIssues.map((issue) => (
                   <li key={issue.id}>
-                    {issue.label}: {issue.message}
+                    <span className="font-semibold">{humanReadinessTitle(issue)}</span> —{' '}
+                    {humanReadinessMessage(issue)}
                     {issue.relatedIds.length > 0 && (
-                      <span className="text-red-300"> [{issue.relatedIds.join(', ')}]</span>
+                      <span className="text-red-300">
+                        {' '}
+                        Technical IDs: {issue.relatedIds.join(', ')}
+                      </span>
                     )}
                   </li>
                 ))}
@@ -890,14 +1038,21 @@ export default function Define() {
             />
           )}
 
+          <ReferenceTray
+            disabled={evidenceBusy}
+            onFile={addEvidenceFile}
+            onUrl={addReferenceUrl}
+            onColours={addColourReference}
+          />
+
           <section className="border border-border p-6 space-y-5">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
               <div>
-                <p className="text-xs text-muted-foreground tracking-widest">EVIDENCE BOARD</p>
-                <h2 className="text-2xl hal-text mt-2">REFERENCE CLASSIFICATION</h2>
+                <p className="text-xs text-muted-foreground tracking-widest">REFERENCES</p>
+                <h2 className="text-2xl hal-text mt-2">TELL RETICLE WHAT THIS MEANS</h2>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Add a local image or document. Reticle records its hash and waits for your
-                  explicit classification.
+                  Classify each reference by what it represents. Reticle records your choice and
+                  keeps the original evidence separate from product behaviour.
                 </p>
               </div>
               <label className="hal-button text-xs cursor-pointer">
@@ -925,6 +1080,20 @@ export default function Define() {
                   >
                     <div>
                       <p className="text-sm">{evidence.source}</p>
+                      {evidence.palette && (
+                        <div className="mt-3 flex flex-wrap gap-2" aria-label="Colour values">
+                          {evidence.palette.map((colour) => (
+                            <span key={colour} className="flex items-center gap-1 text-xs">
+                              <span
+                                className="h-5 w-5 rounded-full border border-border"
+                                style={{ backgroundColor: colour }}
+                                aria-hidden="true"
+                              />
+                              {colour}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                       <p className="text-xs text-muted-foreground mt-1">
                         {evidence.type} · {evidence.hash.slice(0, 16)}…
                       </p>
@@ -934,7 +1103,7 @@ export default function Define() {
                       value={
                         evidenceAreaDrafts[evidence.id] ??
                         evidence.classifications.at(-1)?.areas[0] ??
-                        'OTHER'
+                        (evidence.palette ? 'COLOUR' : 'OTHER')
                       }
                       onChange={(event) =>
                         setEvidenceAreaDrafts((values) => ({
@@ -966,7 +1135,7 @@ export default function Define() {
                       <option value="">CLASSIFY…</option>
                       {EVIDENCE_CLASSIFICATIONS.map((classification) => (
                         <option key={classification} value={classification}>
-                          {classification}
+                          {EVIDENCE_CLASSIFICATION_LABELS[classification]}
                         </option>
                       ))}
                     </select>
@@ -984,7 +1153,7 @@ export default function Define() {
 
           <section className="border border-border p-6 space-y-5">
             <div>
-              <p className="text-xs text-muted-foreground tracking-widest">CONSTRAINT QUEUE</p>
+              <p className="text-xs text-muted-foreground tracking-widest">PROJECT BOUNDARIES</p>
               <h2 className="text-2xl hal-text mt-2">MAKE CONTRADICTIONS VISIBLE</h2>
               <p className="text-sm text-muted-foreground mt-2">
                 Constraints are explicit user statements. Add opposing constraints to see a blocking
@@ -1068,7 +1237,7 @@ export default function Define() {
 
           <section className="border border-border p-6 space-y-5">
             <div>
-              <p className="text-xs text-muted-foreground tracking-widest">HUMAN DECISION QUEUE</p>
+              <p className="text-xs text-muted-foreground tracking-widest">YOUR DECISIONS</p>
               <h2 className="text-2xl hal-text mt-2">CONFIRM MUST REQUIREMENTS</h2>
               <p className="text-sm text-muted-foreground mt-2">
                 Confirm the requirement statement first, then confirm its acceptance criterion as a
@@ -1096,7 +1265,7 @@ export default function Define() {
                       <span
                         className={confirmed ? 'text-xs text-green-400' : 'text-xs text-yellow-400'}
                       >
-                        REQUIREMENT: {confirmed ? 'CONFIRMED' : 'NEEDS CONFIRMATION'}
+                        Requirement: {confirmed ? 'Confirmed' : 'Needs your confirmation'}
                       </span>
                     </div>
                     {editing ? (
@@ -1148,8 +1317,18 @@ export default function Define() {
                           criterionConfirmed ? 'text-xs text-green-400' : 'text-xs text-yellow-400'
                         }
                       >
-                        ACCEPTANCE CRITERIA: {criterionConfirmed ? 'CONFIRMED' : 'MISSING'}
+                        Criterion:{' '}
+                        {criterionConfirmed
+                          ? 'Confirmed'
+                          : criterion?.notes === 'RULE_SUGGESTED'
+                            ? 'Suggested · needs your confirmation'
+                            : 'Needs your confirmation'}
                       </p>
+                      {criterion?.notes === 'RULE_SUGGESTED' && (
+                        <p className="text-xs text-muted-foreground">
+                          Suggested by deterministic rules · source {criterion.sourceIds.join(', ')}
+                        </p>
+                      )}
                       <div className="flex flex-col md:flex-row gap-2">
                         <label htmlFor={`criterion-${requirement.id}`} className="sr-only">
                           Acceptance criterion for {requirement.text}
@@ -1174,14 +1353,14 @@ export default function Define() {
                           disabled={!confirmed}
                           className="hal-button text-xs disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          {confirmed ? '[ SAVE ACCEPTANCE CRITERION ]' : '[ CONFIRM CRITERION ]'}
+                          {confirmed ? 'Accept criterion' : 'Confirm requirement first'}
                         </button>
                         {!confirmed && (
                           <button
                             onClick={() => confirmRequirementStatement(requirement.id)}
                             className="hal-button text-xs"
                           >
-                            [ CONFIRM REQUIREMENT ]
+                            Confirm requirement
                           </button>
                         )}
                       </div>
@@ -1193,7 +1372,9 @@ export default function Define() {
           </section>
 
           <section className="border border-border p-6 space-y-4">
-            <p className="text-xs text-muted-foreground tracking-widest">READINESS LINTER</p>
+            <p className="text-xs text-muted-foreground tracking-widest">
+              WHAT STILL NEEDS ATTENTION
+            </p>
             <div className="grid md:grid-cols-2 gap-3">
               {report.checks.map((check) => (
                 <div key={check.id} className="border border-border/70 p-3 text-sm">
@@ -1208,8 +1389,13 @@ export default function Define() {
                   >
                     {check.status}
                   </span>
-                  <p className="mt-1">{check.label}</p>
-                  <p className="text-xs text-muted-foreground mt-1">{check.message}</p>
+                  <p className="mt-1">{humanReadinessTitle(check)}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {humanReadinessMessage(check)}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground mt-2">
+                    {check.id} · {check.label}
+                  </p>
                 </div>
               ))}
             </div>

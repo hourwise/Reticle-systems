@@ -11,6 +11,12 @@ Important invariants:
 - evidence identity is content-addressed by its hash, not by a mutable filename;
 - canonical serialization sorts object keys and semantic collections;
 - every important item carries status, authority, and provenance IDs;
+- guided unresolved answers are blocking `unresolved` records, while an explicit
+  `DONT_MIND` answer is a separate captured delegation decision;
+- rule-suggested acceptance criteria use `DERIVED` authority and
+  `RULE_SUGGESTED` notes until a user accepts them;
+- explicitly entered colour references retain a canonical uppercase HEX palette
+  on the evidence item;
 - every `MUST` requirement needs human confirmation and confirmed acceptance criteria;
 - technology recommendations remain `RECOMMENDED_NOT_ACCEPTED` until the user accepts them;
 - technology decisions retain an explicit user decision record for accepting the

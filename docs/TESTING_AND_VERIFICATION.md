@@ -1,10 +1,15 @@
 # Testing & Verification — Reticle Systems
 
-**Last updated:** 2026-08-01
+**Last updated:** 2026-08-30
 
 ---
 
-## Current State (2026-08-01)
+## Current State (2026-08-30)
+
+The Phoenix C3B guided-definition slice adds deterministic regressions for
+unresolved versus delegated answers, rule-suggested criteria provenance, and
+canonical colour reference parsing. These are local ProjectSpec/UI checks; no
+real-browser acceptance is claimed.
 
 **Automated test infrastructure is now in place.**
 

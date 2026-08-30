@@ -142,6 +142,8 @@ export interface EvidenceItem extends Trace {
   hash: string;
   source: string;
   metadata: Record<string, string | number | boolean>;
+  /** Canonical six-digit HEX values for explicitly supplied colour references. */
+  palette?: string[];
   annotations: string[];
   classifications: Array<{
     classification: EvidenceClassification;
@@ -349,6 +351,19 @@ export function createAcceptanceCriterion(
   };
 }
 
+/** Create a deterministic rule suggestion without presenting it as user-confirmed. */
+export function createSuggestedAcceptanceCriterion(
+  requirementId: string,
+  text: string
+): AcceptanceCriterion {
+  return {
+    ...createAcceptanceCriterion(requirementId, text, 'UNRESOLVED'),
+    authority: 'DERIVED',
+    sourceIds: [requirementId],
+    notes: 'RULE_SUGGESTED',
+  };
+}
+
 export function createRequirement(input: {
   text: string;
   category: RequirementCategory;
@@ -452,6 +467,7 @@ export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
     spec.evidence.map((item) => ({
       ...item,
       sourceIds: [...item.sourceIds].sort(),
+      palette: item.palette ? [...new Set(item.palette)] : undefined,
       annotations: [...item.annotations].sort(),
       relationships: [...item.relationships].sort(),
       classifications: [...item.classifications]
@@ -748,6 +764,7 @@ function isEvidence(value: unknown): value is EvidenceItem {
     typeof value.hash === 'string' &&
     typeof value.source === 'string' &&
     isPrimitiveRecord(value.metadata) &&
+    (value.palette === undefined || isStringArray(value.palette)) &&
     isStringArray(value.annotations) &&
     isStringArray(value.relationships) &&
     Array.isArray(value.classifications) &&

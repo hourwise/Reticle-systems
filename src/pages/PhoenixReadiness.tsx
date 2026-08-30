@@ -64,9 +64,11 @@ export default function PhoenixReadiness() {
               <section aria-labelledby="readiness-blockers">
                 <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-border pb-3">
                   <h2 id="readiness-blockers" className="text-2xl font-semibold text-primary">
-                    Needs {report.blockingIssues.length} decisions
+                    {report.blockingIssues.length === 1
+                      ? 'One choice still needs your attention'
+                      : `${report.blockingIssues.length} choices still need your attention`}
                   </h2>
-                  <span className="reticle-label">Exact blockers</span>
+                  <span className="reticle-label">What to review</span>
                 </div>
                 <ul className="space-y-3">
                   {report.blockingIssues.map((issue) => (

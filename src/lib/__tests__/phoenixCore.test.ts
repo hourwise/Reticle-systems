@@ -11,7 +11,10 @@ import {
   stableStringify,
   type ProjectSpec,
 } from '@project-spec';
-import { phoenixAcceptanceFixtures } from '../../../packages/project-spec/fixtures/characterisation';
+import {
+  phoenixAcceptanceFixtures,
+  phoenixGuidedAcceptanceFixtures,
+} from '../../../packages/project-spec/fixtures/characterisation';
 import { compileProject } from '@compiler';
 import { profileQuestions } from '@profiles';
 import {
@@ -34,8 +37,10 @@ import { detectConflicts, lintProjectSpec } from '@readiness';
 import {
   classifyEvidence,
   createEvidence,
+  createColourEvidence,
   hashBytes,
   removeEvidenceFromSpec,
+  parseColourValues,
   upsertEvidence,
 } from '@evidence';
 import {
@@ -68,6 +73,8 @@ function readyWebsiteSpec() {
       id: 'WEBSITE',
       answers: {
         'website.pages': 'Define',
+        'website.visitor-actions': ['browse-content'],
+        'website.content-ownership': 'admins',
         'website.auth': 'no',
         'website.data': 'none',
         'website.payments': 'no',
@@ -409,6 +416,81 @@ describe('question engine', () => {
       };
       expect(lintProjectSpec(ready).status).toBe('READY_TO_BUILD');
     }
+  });
+
+  it('keeps uncertainty out of requirements and records it as unresolved work', () => {
+    for (const fixture of phoenixGuidedAcceptanceFixtures) {
+      const draft = rebuildProjectFromAnswers(
+        createEmptyProjectSpec({ name: 'Guided fixture', type: fixture.type }),
+        fixture.answers,
+        fixture.type,
+        profileQuestions
+      );
+      const unresolvedSourceIds = draft.unresolved.flatMap((item) => item.sourceIds);
+      expect(unresolvedSourceIds.length).toBeGreaterThan(0);
+      expect(
+        draft.requirements.some((requirement) =>
+          /\b(?:unsure|unknown|not sure|i haven't decided|tbd)\b/i.test(requirement.text)
+        )
+      ).toBe(false);
+      expect(lintProjectSpec(draft).status).not.toBe('READY_TO_BUILD');
+    }
+  });
+
+  it('distinguishes deterministic delegation from an unresolved choice', () => {
+    const fixture = phoenixGuidedAcceptanceFixtures.find((item) => item.type === 'GAME')!;
+    const draft = rebuildProjectFromAnswers(
+      createEmptyProjectSpec({ name: 'Delegation', type: 'GAME' }),
+      fixture.answers,
+      'GAME',
+      profileQuestions
+    );
+    expect(draft.decisions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          sourceIds: ['game.engine'],
+          selected: 'DONT_MIND',
+          resolution: expect.stringContaining('deterministic ruleset'),
+        }),
+      ])
+    );
+    expect(draft.decisions).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ sourceIds: ['game.camera'] })])
+    );
+    expect(draft.unresolved).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ relatedIds: ['game.camera'], authority: 'UNRESOLVED' }),
+      ])
+    );
+    expect(draft.requirements.some((item) => /camera perspective/i.test(item.text))).toBe(false);
+  });
+
+  it('attaches rule-suggested criteria with explicit provenance', () => {
+    const fixture = phoenixGuidedAcceptanceFixtures.find((item) => item.type === 'WEBSITE')!;
+    const draft = rebuildProjectFromAnswers(
+      createEmptyProjectSpec({ name: 'Suggested', type: 'WEBSITE' }),
+      fixture.answers,
+      'WEBSITE',
+      profileQuestions
+    );
+    const visitorRequirement = draft.requirements.find((item) => /browse content/i.test(item.text));
+    expect(visitorRequirement?.acceptanceCriteria[0]).toMatchObject({
+      status: 'UNRESOLVED',
+      authority: 'DERIVED',
+      notes: 'RULE_SUGGESTED',
+      sourceIds: [visitorRequirement?.id],
+    });
+  });
+});
+
+describe('reference tray colour semantics', () => {
+  it('normalizes supported colour formats to canonical HEX evidence', () => {
+    expect(parseColourValues('#abc, rgb(255, 0, 16) hsl(120, 100%, 50%)')).toEqual([
+      '#AABBCC',
+      '#FF0010',
+      '#00FF00',
+    ]);
+    expect(createColourEvidence(['#abc', '#ABC']).palette).toEqual(['#AABBCC']);
   });
 });
 

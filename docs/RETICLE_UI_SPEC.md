@@ -1,7 +1,8 @@
 # Reticle Intelligent Precision UI Specification
 
-This document records the C3 presentation contract for Reticle Phoenix. It is a UI specification,
-not a change to the ProjectSpec schema or to any deterministic compiler package.
+This document records the C3 presentation contract and the bounded C3B guided-intake addendum for
+Reticle Phoenix. It governs implementation rules; the small optional semantic fields required by
+C3B remain part of the existing versioned ProjectSpec contract.
 
 ## Authority and scope
 
@@ -31,6 +32,31 @@ The authority chain for this sealed reference set is explicit:
 If a prototype screenshot conflicts with semantic behaviour, semantic correctness wins. Prototype
 mock data, auth/account imagery, notifications, old dates, and prototype-only content are not
 required product behaviour.
+
+## C3B guided definition addendum
+
+C3A remains the approved visual identity and shell. The seven sealed images in
+`docs/ui-reference/guided-intake/` define interaction patterns for guided intake only; they do not
+replace `docs/ui-reference/DESIGN.md` or the C3A screenshots. They show the following bounded
+patterns: single choice, multi-select, unresolved choice, technical guidance, descriptive
+reference tray, colour-reference classification, and human-facing criterion review.
+
+Guided definition is click-first. Website and Game questions use controlled choices when the
+semantic vocabulary is known. Free text remains available for genuinely descriptive content such
+as purpose, project name, unusual actions, player verbs, and custom constraints. The canonical
+question model retains a machine-safe `value` and may provide `humanLabel`, `shortHelp`, and an
+explicit semantic meaning for an unresolved or delegated option. Canonical vocabularies and
+existing domain semantics always override prototype mock options.
+
+`I haven't decided` / `Not sure` is an unresolved ProjectSpec decision and must never be emitted as
+requirement content. `I don't mind` is a distinct, explicit delegation to deterministic rules. A
+rule-suggested acceptance criterion is visibly separate from the requirement confirmation and
+remains unresolved until the user accepts it. No percentages, AI styling, inferred image meaning,
+or invented authority are part of this addendum.
+
+The Reference Tray records pasted or uploaded files, URLs without fetching them, and explicitly
+entered colour values. Colour values normalize to canonical six-digit uppercase HEX and remain
+user-supplied evidence. Classification is explicit and uses the existing evidence vocabulary.
 
 ## Visual system
 

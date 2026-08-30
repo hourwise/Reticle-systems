@@ -1,8 +1,10 @@
 import {
   createEmptyProjectSpec,
+  createSuggestedAcceptanceCriterion,
   createRequirement,
   createStatement,
   stableId,
+  type Decision,
   type ImplementationPreference,
   type ProjectSpec,
   type ProjectType,
@@ -20,12 +22,25 @@ export type AnswerType =
   | 'preference'
   | 'technology-preference';
 
+export type AnswerPresentation =
+  | 'SINGLE_CHOICE'
+  | 'MULTI_SELECT'
+  | 'YES_NO_UNRESOLVED'
+  | 'FREE_TEXT'
+  | 'LONG_TEXT'
+  | 'TECHNICAL_GUIDED_CHOICE';
+
+export type QuestionOptionMeaning = 'ASSERTION' | 'UNRESOLVED' | 'DELEGATED' | 'CUSTOM';
+
 export type QuestionCategory = RequirementCategory | 'PROJECT' | 'STRUCTURE';
 
 export interface QuestionOption {
   label: string;
   value: string;
   helpText?: string;
+  humanLabel?: string;
+  shortHelp?: string;
+  semanticMeaning?: QuestionOptionMeaning;
 }
 
 export interface ApplicabilityCondition {
@@ -40,8 +55,11 @@ export interface QuestionDefinition {
   profile: ProjectType | 'COMMON';
   category: QuestionCategory;
   prompt: string;
+  mainQuestion?: string;
   helpText?: string;
+  whyThisMatters?: string;
   answerType: AnswerType;
+  presentation?: AnswerPresentation;
   options?: QuestionOption[];
   required: boolean;
   appliesWhen?: ApplicabilityCondition[];
@@ -70,6 +88,69 @@ function hasAnswer(value: unknown): boolean {
   return Array.isArray(value)
     ? value.length > 0
     : value !== undefined && value !== null && String(value).trim() !== '';
+}
+
+/** An unresolved answer is a deliberate open decision, never requirement content. */
+export function isUnresolvedAnswer(question: QuestionDefinition, value: unknown): boolean {
+  const values = Array.isArray(value) ? value : [value];
+  if (
+    question.options?.some(
+      (option) => values.includes(option.value) && option.semanticMeaning === 'UNRESOLVED'
+    )
+  ) {
+    return true;
+  }
+  if (question.answerType === 'text' || question.answerType === 'number') return false;
+  return values.some((item) =>
+    /^(?:unsure|unknown|not sure|i haven't decided|i have not decided|haven't decided|tbd)$/i.test(
+      String(item).trim()
+    )
+  );
+}
+
+/** Delegation is distinct from uncertainty: the user explicitly permits a deterministic choice. */
+export function isDelegatedAnswer(question: QuestionDefinition, value: unknown): boolean {
+  const values = Array.isArray(value) ? value : [value];
+  return Boolean(
+    question.options?.some(
+      (option) => values.includes(option.value) && option.semanticMeaning === 'DELEGATED'
+    ) ||
+    values.some((item) => /^(?:DONT_MIND|I don't mind|no preference)$/i.test(String(item).trim()))
+  );
+}
+
+function withoutQuestionUnresolved(spec: ProjectSpec, questionId: string): ProjectSpec {
+  return {
+    ...spec,
+    unresolved: spec.unresolved.filter((item) => !item.sourceIds.includes(questionId)),
+    decisions: spec.decisions.filter((item) => !item.sourceIds.includes(questionId)),
+  };
+}
+
+function unresolvedAnswer(question: QuestionDefinition): ProjectSpec['unresolved'][number] {
+  return {
+    id: stableId('unresolved-answer', question.id),
+    status: 'UNRESOLVED',
+    authority: 'UNRESOLVED',
+    sourceIds: [question.id],
+    category: question.category,
+    prompt: question.mainQuestion ?? question.prompt,
+    blocking: question.required,
+    relatedIds: [question.id],
+  };
+}
+
+function delegatedDecision(question: QuestionDefinition, value: unknown): Decision {
+  return {
+    id: stableId('decision', question.id, String(value)),
+    status: 'CAPTURED',
+    authority: 'USER_STATED',
+    sourceIds: [question.id],
+    prompt: question.mainQuestion ?? question.prompt,
+    options: (question.options ?? []).map((option) => option.humanLabel ?? option.label),
+    selected: String(value),
+    resolution: 'The user delegated this choice to the deterministic ruleset.',
+  };
 }
 
 export function questionApplies(
@@ -162,7 +243,21 @@ export function applyQuestionAnswer(
     { ...spec.profile.answers, [question.id]: value as never },
     spec.project.type
   ) as ProjectSpec['profile']['answers'];
-  const next: ProjectSpec = { ...spec, profile: { ...spec.profile, answers } };
+  let next: ProjectSpec = { ...spec, profile: { ...spec.profile, answers } };
+  next = withoutQuestionUnresolved(next, question.id);
+  if (isUnresolvedAnswer(question, value)) {
+    return {
+      ...next,
+      unresolved: [...next.unresolved, unresolvedAnswer(question)],
+    };
+  }
+  if (isDelegatedAnswer(question, value)) {
+    next = {
+      ...next,
+      decisions: [...next.decisions, delegatedDecision(question, value)],
+    };
+    if (question.id === 'game.camera') return next;
+  }
 
   switch (question.id) {
     case 'common.project-name':
@@ -227,12 +322,53 @@ export function applyQuestionAnswer(
         }));
       return { ...next, structure: { ...next.structure, pages } };
     }
+    case 'website.visitor-actions': {
+      const actions = (Array.isArray(value) ? value : [value])
+        .map(String)
+        .map((action) => action.replace(/^custom:/i, '').trim())
+        .filter(Boolean)
+        .filter((action) => action.toLowerCase() !== 'other');
+      return addCapturedRequirements(
+        next,
+        actions.map((action) => [
+          `Visitors can ${humanizeChoice(action)}.`,
+          'FUNCTIONAL' as const,
+          `A visitor can ${humanizeChoice(action)} in the first-release flow.`,
+        ]),
+        question.id
+      );
+    }
+    case 'website.content-ownership':
+      if (value === 'admins') {
+        return addCapturedRequirement(
+          next,
+          'Site administrators can add and manage content.',
+          'CONTENT',
+          question.id
+        );
+      }
+      if (value === 'visitors') {
+        return addCapturedRequirement(
+          next,
+          'Visitors can add and manage content.',
+          'CONTENT',
+          question.id
+        );
+      }
+      return addCapturedRequirement(
+        next,
+        'Site administrators and visitors can add and manage content.',
+        'CONTENT',
+        question.id
+      );
     case 'website.auth':
       return addCapturedRequirement(
         next,
         value === 'yes'
-          ? 'Users can create an account and sign in.'
-          : 'The product does not require user accounts.',
+          ? 'Visitors can create an account and sign in.'
+          : value === 'partial'
+            ? 'Some visitor features require an account.'
+            : 'The product does not require visitor accounts.',
         'FUNCTIONAL',
         question.id
       );
@@ -255,7 +391,7 @@ export function applyQuestionAnswer(
     case 'website.responsive':
       return addCapturedRequirement(
         next,
-        `The interface supports these screen sizes: ${Array.isArray(value) ? value.join(', ') : String(value)}.`,
+        `The interface supports these screen sizes: ${Array.isArray(value) ? value.map(humanizeChoice).join(', ') : humanizeChoice(String(value))}.`,
         'BEHAVIOURAL',
         question.id
       );
@@ -280,6 +416,36 @@ export function applyQuestionAnswer(
         next,
         `The game supports ${String(value)}.`,
         'TECHNICAL',
+        question.id
+      );
+    case 'game.controls':
+      return addCapturedRequirement(
+        next,
+        `Players can use these controls: ${Array.isArray(value) ? value.map(humanizeChoice).join(', ') : humanizeChoice(String(value))}.`,
+        'BEHAVIOURAL',
+        question.id
+      );
+    case 'game.player-verbs': {
+      const verbs = (Array.isArray(value) ? value : [value])
+        .map(String)
+        .map((verb) => verb.replace(/^custom:/i, '').trim())
+        .filter(Boolean)
+        .filter((verb) => verb.toLowerCase() !== 'other');
+      return addCapturedRequirements(
+        next,
+        verbs.map((verb) => [
+          `Players can ${verb}.`,
+          'FUNCTIONAL' as const,
+          `A player can ${verb} during a playable session.`,
+        ]),
+        question.id
+      );
+    }
+    case 'game.camera':
+      return addCapturedRequirement(
+        next,
+        `The game uses a ${humanizeChoice(String(value))} camera perspective.`,
+        'VISUAL',
         question.id
       );
     case 'game.art-direction':
@@ -329,14 +495,19 @@ export function applyQuestionAnswer(
     }
     case 'website.hosting': {
       const subject = String(value).trim();
-      const state = /not sure/i.test(subject) ? 'NOT_SURE' : 'PREFERRED';
+      const state =
+        subject === 'DONT_MIND'
+          ? 'DONT_MIND'
+          : /not sure|haven't decided/i.test(subject)
+            ? 'NOT_SURE'
+            : 'PREFERRED';
       const preference: ImplementationPreference = {
         id: stableId('preference', 'HOSTING', subject, state),
         status: 'CAPTURED',
         authority: 'USER_STATED',
         sourceIds: [question.id],
         area: 'HOSTING',
-        subject,
+        subject: subject === 'DONT_MIND' ? 'Hosting' : subject,
         state,
       };
       return {
@@ -352,19 +523,46 @@ export function applyQuestionAnswer(
   }
 }
 
+function humanizeChoice(value: string): string {
+  const humanized = value
+    .replace(/^custom:/i, '')
+    .replace(/[-_]+/g, ' ')
+    .trim();
+  return humanized ? `${humanized[0].toLowerCase()}${humanized.slice(1)}` : humanized;
+}
+
+function addCapturedRequirements(
+  spec: ProjectSpec,
+  entries: Array<[text: string, category: RequirementCategory, criterion?: string]>,
+  sourceId: string
+): ProjectSpec {
+  return entries.reduce(
+    (current, [text, category, criterion]) =>
+      addCapturedRequirement(current, text, category, sourceId, criterion),
+    spec
+  );
+}
+
 function addCapturedRequirement(
   spec: ProjectSpec,
   text: string,
   category: RequirementCategory,
-  sourceId: string
+  sourceId: string,
+  suggestedCriterion?: string
 ): ProjectSpec {
-  const requirement = createRequirement({
+  const created = createRequirement({
     text,
     category,
     priority: 'MUST',
     authority: 'USER_STATED',
     sourceIds: [sourceId],
   });
+  const requirement = suggestedCriterion
+    ? {
+        ...created,
+        acceptanceCriteria: [createSuggestedAcceptanceCriterion(created.id, suggestedCriterion)],
+      }
+    : created;
   const requirements = [
     ...spec.requirements.filter((item) => item.id !== requirement.id),
     requirement,
@@ -406,6 +604,12 @@ export function rebuildProjectFromAnswers(
   const preservedPreferences = baseSpec.implementationPreferences.filter((preference) =>
     preference.sourceIds.every((sourceId) => !questionIds.has(sourceId))
   );
+  const preservedDecisions = baseSpec.decisions.filter((decision) =>
+    decision.sourceIds.every((sourceId) => !questionIds.has(sourceId))
+  );
+  const preservedUnresolved = baseSpec.unresolved.filter((item) =>
+    item.sourceIds.every((sourceId) => !questionIds.has(sourceId))
+  );
   const existingRequirements = new Map(
     baseSpec.requirements.map((requirement) => [requirement.id, requirement])
   );
@@ -435,6 +639,24 @@ export function rebuildProjectFromAnswers(
       ])
     ).values(),
   ];
+  const existingDecisions = new Map(baseSpec.decisions.map((decision) => [decision.id, decision]));
+  const decisions = [
+    ...new Map(
+      [...preservedDecisions, ...rebuilt.decisions].map((decision) => [
+        decision.id,
+        existingDecisions.get(decision.id) ?? decision,
+      ])
+    ).values(),
+  ];
+  const existingUnresolved = new Map(baseSpec.unresolved.map((item) => [item.id, item]));
+  const unresolved = [
+    ...new Map(
+      [...preservedUnresolved, ...rebuilt.unresolved].map((item) => [
+        item.id,
+        existingUnresolved.get(item.id) ?? item,
+      ])
+    ).values(),
+  ];
   return {
     ...rebuilt,
     project: { ...rebuilt.project, lifecycle: 'DRAFT' },
@@ -444,7 +666,8 @@ export function rebuildProjectFromAnswers(
     evidence: baseSpec.evidence,
     assets: baseSpec.assets,
     constraints: baseSpec.constraints,
-    decisions: baseSpec.decisions,
+    decisions,
+    unresolved,
     visual: {
       ...rebuilt.visual,
       referenceEvidenceIds: baseSpec.visual.referenceEvidenceIds,

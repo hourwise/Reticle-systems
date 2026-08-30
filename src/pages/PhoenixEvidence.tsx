@@ -103,7 +103,24 @@ export default function PhoenixEvidence() {
                   return (
                     <article key={item.id} className="reticle-card overflow-hidden">
                       <div className="flex min-h-52 items-center justify-center bg-muted p-8 text-primary">
-                        <FileImage size={44} strokeWidth={1.2} aria-hidden="true" />
+                        {item.palette ? (
+                          <div
+                            className="flex flex-wrap justify-center gap-3"
+                            aria-label="Colour palette"
+                          >
+                            {item.palette.map((colour) => (
+                              <span
+                                key={colour}
+                                className="h-16 w-16 rounded-full border border-border shadow-sm"
+                                style={{ backgroundColor: colour }}
+                                title={colour}
+                                aria-label={colour}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <FileImage size={44} strokeWidth={1.2} aria-hidden="true" />
+                        )}
                       </div>
                       <div className="space-y-3 p-5">
                         <div className="flex items-start justify-between gap-4">

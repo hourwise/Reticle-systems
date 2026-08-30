@@ -18,9 +18,9 @@ describe('Phoenix route boundary', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /website \/ web application/i }));
 
-    const nameField = screen.getByLabelText('YOUR ANSWER');
+    const nameField = screen.getByLabelText('Your answer');
     fireEvent.change(nameField, { target: { value: 'Atlas Desk' } });
-    fireEvent.click(screen.getByRole('button', { name: '[ CONTINUE ]' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByRole('button', { name: 'What are you building?' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '[ BACK ]' }));
     expect(screen.getByRole('button', { name: 'What is the project called?' })).toBeInTheDocument();
@@ -36,7 +36,31 @@ describe('Phoenix route boundary', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/prunes answers/i);
     fireEvent.click(screen.getByRole('button', { name: '[ CONFIRM PROFILE SWITCH ]' }));
     expect(screen.getByRole('button', { name: 'What is the project called?' })).toBeInTheDocument();
-    expect(screen.getByText('GAME PROFILE / LOCAL-FIRST')).toBeInTheDocument();
+    expect(screen.getByText('Game definition · LOCAL-FIRST')).toBeInTheDocument();
     expect(screen.queryByText('Which pages or routes must exist?')).not.toBeInTheDocument();
+  });
+
+  it('uses guided controls for Website visitor actions', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /website \/ web application/i }));
+
+    const answer = (value: string) => {
+      fireEvent.change(screen.getByLabelText('Your answer'), { target: { value } });
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    };
+    answer('Atlas Desk');
+    answer('A small public website.');
+    answer('Help visitors find useful information.');
+    answer('Independent visitors.');
+    answer('Visitors can browse the content.');
+    fireEvent.click(screen.getByRole('button', { name: 'Web browser' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    answer('Home, Stories');
+
+    expect(
+      screen.getByRole('heading', { name: 'What should visitors be able to do?' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Browse content/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Something else/ })).toBeInTheDocument();
   });
 });

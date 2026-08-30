@@ -140,6 +140,7 @@
             "hash": { "type": "string", "minLength": 1 },
             "source": { "type": "string", "minLength": 1 },
             "metadata": { "type": "object" },
+            "palette": { "type": "array", "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" } },
             "annotations": { "type": "array" },
             "classifications": { "type": "array" },
             "relationships": { "type": "array" }

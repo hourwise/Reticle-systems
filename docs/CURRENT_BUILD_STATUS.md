@@ -1,5 +1,19 @@
 # Current Build Status
 
+## Phoenix C3B guided definition — 2026-08-30
+
+The bounded C3B slice is implemented on `codex/reticle-phoenix-refocus`. Website
+intake now asks for visitor actions, content ownership, and account scope through
+controlled choices; Game intake uses controlled player verbs and an expanded
+camera choice. Unresolved answers remain blocking ProjectSpec decisions, while
+`DONT_MIND` is recorded as explicit delegation to deterministic rules.
+
+The local Reference Tray records pasted/uploaded references, URLs without
+fetching, and explicitly entered colour palettes. Colour values normalize to
+uppercase six-digit HEX. C3A remains the visual identity authority. MCP/WebMCP,
+AI/OCR, cloud persistence, deployment, billing, and legacy removal remain out of
+scope.
+
 ## Phoenix refocus — 2026-08-29
 
 The dedicated Phoenix branch now contains the first local-first deterministic

@@ -117,11 +117,17 @@ checking each surface.
       inspector link, filters, exports, and reset. Focus is visible, labels are perceivable, and
       reduced motion removes reveal delay and nonessential transitions.
 
+## C3B guided intake status
+
+No C3B real-browser checklist checks were performed in this environment, so no manual acceptance
+items are marked complete. Automated jsdom coverage exercises the new Website guided controls and
+the Reference Tray paste boundary; it is not a substitute for real-browser acceptance.
+
 ## Result recording
 
 Record each failed checkbox with the journey letter, visible state, exported digest (if relevant),
-and the stable issue ID. Do not mark C2 accepted until all required journeys pass and both Website
-and Game exports validate.
+and the stable issue ID. Do not mark C3B accepted until the required real-browser checks pass and
+both Website and Game exports validate.
 
 Final browser status line:
 

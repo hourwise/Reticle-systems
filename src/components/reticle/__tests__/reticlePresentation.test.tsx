@@ -6,6 +6,7 @@ import ReadinessIssue from '../ReadinessIssue';
 import RequirementRow from '../RequirementRow';
 import TechnologyDecisionCard from '../TechnologyDecisionCard';
 import TypewriterQuestion from '../TypewriterQuestion';
+import ReferenceTray from '../ReferenceTray';
 import { createEmptyProjectSpec, createRequirement } from '@project-spec';
 import { acceptTechnologyDecision, recommendForProject } from '@technology-rules';
 import { lintProjectSpec } from '@readiness';
@@ -51,7 +52,7 @@ describe('Reticle presentation contract', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Precision Inspector')).toBeInTheDocument();
+    expect(screen.getByText('Project summary')).toBeInTheDocument();
     expect(screen.getByText('No confirmed decision yet.')).toBeInTheDocument();
     expect(screen.getByText('Recent decision')).toBeInTheDocument();
     expect(screen.queryByText(/\d+%/)).not.toBeInTheDocument();
@@ -86,7 +87,7 @@ describe('Reticle presentation contract', () => {
     render(<RequirementRow requirement={requirement} />);
 
     expect(screen.getByText('REV 2')).toBeInTheDocument();
-    expect(screen.getByText('Criteria: MISSING')).toBeInTheDocument();
+    expect(screen.getByText('Criterion: Needs your confirmation')).toBeInTheDocument();
     expect(screen.getByText(requirement.text)).toBeInTheDocument();
     expect(screen.queryByText('CONFIRMED')).not.toBeInTheDocument();
   });
@@ -98,7 +99,17 @@ describe('Reticle presentation contract', () => {
     render(<ReadinessIssue issue={issue} />);
 
     expect(screen.getByText(issue.id)).toBeInTheDocument();
-    expect(screen.getByText(issue.label)).toBeInTheDocument();
-    expect(screen.getByText(issue.message)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(issue.label))).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(issue.message))).toBeInTheDocument();
+  });
+
+  it('accepts an image pasted into the reference tray', () => {
+    const onFile = vi.fn();
+    render(<ReferenceTray onFile={onFile} onUrl={vi.fn()} onColours={vi.fn()} />);
+    const file = new File(['image-bytes'], 'reference.png', { type: 'image/png' });
+    fireEvent.paste(screen.getByRole('region', { name: 'Reference tray' }), {
+      clipboardData: { files: [file] },
+    });
+    expect(onFile).toHaveBeenCalledWith(file);
   });
 });

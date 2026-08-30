@@ -29,17 +29,15 @@ export default function PrecisionInspector({ spec, report }: PrecisionInspectorP
   return (
     <aside
       className="reticle-card h-fit overflow-hidden lg:sticky lg:top-24"
-      aria-label="Precision Inspector"
+      aria-label="Project summary"
     >
       <div className="border-b border-border px-6 py-5">
         <p className="reticle-label">Project workspace</p>
-        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-primary">
-          Precision Inspector
-        </h2>
+        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-primary">Project summary</h2>
       </div>
       <div className="space-y-6 p-6">
         <div className="flex items-center justify-between gap-4">
-          <span className="reticle-label">Current status</span>
+          <span className="reticle-label">Where things stand</span>
           <span
             className={`rounded px-3 py-1.5 text-xs font-semibold tracking-wide ${
               report.status === 'READY_TO_BUILD'
@@ -55,11 +53,11 @@ export default function PrecisionInspector({ spec, report }: PrecisionInspectorP
         <div className="grid grid-cols-2 gap-3">
           <div className="reticle-card p-4">
             <p className="text-3xl font-medium text-primary">{confirmedRequirements}</p>
-            <p className="reticle-label mt-1">Confirmed</p>
+            <p className="reticle-label mt-1">Confirmed requirements</p>
           </div>
           <div className="reticle-card p-4">
             <p className="text-3xl font-medium text-foreground">{report.blockingIssues.length}</p>
-            <p className="reticle-label mt-1">Decisions needed</p>
+            <p className="reticle-label mt-1">Choices to review</p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 text-sm">
@@ -68,7 +66,7 @@ export default function PrecisionInspector({ spec, report }: PrecisionInspectorP
             <p className="mt-1 font-semibold">{report.conflicts.length}</p>
           </div>
           <div>
-            <p className="reticle-label">MUST criteria missing</p>
+            <p className="reticle-label">Criteria to confirm</p>
             <p className="mt-1 font-semibold">{mustCriteriaMissing}</p>
           </div>
         </div>
@@ -95,7 +93,7 @@ export default function PrecisionInspector({ spec, report }: PrecisionInspectorP
           </div>
         )}
         <Link to="/evidence" className="hal-button block w-full text-center text-xs">
-          [ REVIEW EVIDENCE ]
+          Review references
         </Link>
       </div>
     </aside>

@@ -29,7 +29,7 @@ export default function RequirementRow({
             <span
               className={`text-xs font-semibold ${requirement.lifecycle === 'CONFIRMED' ? 'text-green-400' : 'text-yellow-400'}`}
             >
-              {requirement.lifecycle}
+              {requirement.lifecycle === 'CONFIRMED' ? 'Confirmed' : 'Needs your confirmation'}
             </span>
           </div>
           <span className="reticle-mono text-xs text-muted-foreground">
@@ -43,7 +43,7 @@ export default function RequirementRow({
             {requirement.sourceIds.length > 0 ? requirement.sourceIds.join(', ') : 'user stated'}
           </span>
           <span className={criterionConfirmed ? 'text-green-400' : 'text-yellow-400'}>
-            Criteria: {criterionConfirmed ? 'CONFIRMED' : 'MISSING'}
+            Criterion: {criterionConfirmed ? 'Confirmed' : 'Needs your confirmation'}
           </span>
         </div>
         {showControls && children}
