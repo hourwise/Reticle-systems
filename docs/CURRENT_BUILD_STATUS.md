@@ -1,5 +1,18 @@
 # Current Build Status
 
+## Phoenix C3C consumer guided journey — 2026-08-30
+
+C3C is implementation-complete on the accepted C3B baseline. Fresh Website and Game journeys
+structure the intake around bounded selections, gate detailed technology controls behind explicit
+guidance modes, and derive page/stored-information proposals from selected capabilities. The
+normal review is grouped into consumer sections with explicit batch confirmation; deterministic
+criteria can be batch-confirmed only when provenance and eligibility are present. Internal IDs,
+rulesets, catalogue data, and provenance remain available through progressive technical disclosure.
+
+The C3B/C3A reference manifests are unchanged. Human product acceptance has not been performed in
+this environment; the browser checklist records the repeatable Website Pickles and gherkins and
+deliberately vague Game journeys.
+
 ## Phoenix C3B guided definition — 2026-08-30
 
 The bounded C3B slice is implemented on `codex/reticle-phoenix-refocus`. Website

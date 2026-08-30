@@ -21,9 +21,14 @@ describe('Phoenix route boundary', () => {
     const nameField = screen.getByLabelText('Your answer');
     fireEvent.change(nameField, { target: { value: 'Atlas Desk' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByRole('button', { name: 'What are you building?' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'What is this website mainly for?' })
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Your answer')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '[ BACK ]' }));
-    expect(screen.getByRole('button', { name: 'What is the project called?' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'What should we call this project?' })
+    ).toBeInTheDocument();
 
     const saved = JSON.parse(window.localStorage.getItem('reticle:phoenix:latest-spec') ?? '{}');
     expect(saved.profile.answers['common.project-name']).toBe('Atlas Desk');
@@ -35,7 +40,9 @@ describe('Phoenix route boundary', () => {
     fireEvent.click(screen.getByRole('button', { name: '[ SWITCH TO GAME ]' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/prunes answers/i);
     fireEvent.click(screen.getByRole('button', { name: '[ CONFIRM PROFILE SWITCH ]' }));
-    expect(screen.getByRole('button', { name: 'What is the project called?' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'What should we call this project?' })
+    ).toBeInTheDocument();
     expect(screen.getByText('Game definition · LOCAL-FIRST')).toBeInTheDocument();
     expect(screen.queryByText('Which pages or routes must exist?')).not.toBeInTheDocument();
   });
@@ -44,23 +51,31 @@ describe('Phoenix route boundary', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /website \/ web application/i }));
 
-    const answer = (value: string) => {
+    const textAnswer = (value: string) => {
       fireEvent.change(screen.getByLabelText('Your answer'), { target: { value } });
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     };
-    answer('Atlas Desk');
-    answer('A small public website.');
-    answer('Help visitors find useful information.');
-    answer('Independent visitors.');
-    answer('Visitors can browse the content.');
-    fireEvent.click(screen.getByRole('button', { name: 'Web browser' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    answer('Home, Stories');
+    textAnswer('Atlas Desk');
+    fireEvent.click(screen.getByRole('button', { name: 'Show photos, videos or other content' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Anyone' }));
 
     expect(
-      screen.getByRole('heading', { name: 'What should visitors be able to do?' })
+      screen.getByRole('heading', { name: 'What should people be able to do?' })
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Browse content/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Upload something/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Something else/ })).toBeInTheDocument();
+  });
+
+  it('starts Game with bounded genre choices rather than a genre essay', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Game/i }));
+    fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'Lantern Loop' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show photos, videos or other content' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Anyone' }));
+    expect(screen.getByRole('heading', { name: 'What kind of game is it?' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Puzzle' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Your answer')).not.toBeInTheDocument();
   });
 });

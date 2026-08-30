@@ -53,11 +53,11 @@ export default function PrecisionInspector({ spec, report }: PrecisionInspectorP
         <div className="grid grid-cols-2 gap-3">
           <div className="reticle-card p-4">
             <p className="text-3xl font-medium text-primary">{confirmedRequirements}</p>
-            <p className="reticle-label mt-1">Confirmed requirements</p>
+            <p className="reticle-label mt-1">Confirmed</p>
           </div>
           <div className="reticle-card p-4">
             <p className="text-3xl font-medium text-foreground">{report.blockingIssues.length}</p>
-            <p className="reticle-label mt-1">Choices to review</p>
+            <p className="reticle-label mt-1">Choices left</p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3 text-sm">
@@ -66,7 +66,7 @@ export default function PrecisionInspector({ spec, report }: PrecisionInspectorP
             <p className="mt-1 font-semibold">{report.conflicts.length}</p>
           </div>
           <div>
-            <p className="reticle-label">Criteria to confirm</p>
+            <p className="reticle-label">Checks to confirm</p>
             <p className="mt-1 font-semibold">{mustCriteriaMissing}</p>
           </div>
         </div>

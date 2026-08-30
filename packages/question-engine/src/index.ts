@@ -5,6 +5,7 @@ import {
   createStatement,
   stableId,
   type Decision,
+  type Authority,
   type ImplementationPreference,
   type ProjectSpec,
   type ProjectType,
@@ -20,7 +21,8 @@ export type AnswerType =
   | 'range'
   | 'ordered'
   | 'preference'
-  | 'technology-preference';
+  | 'technology-preference'
+  | 'proposal';
 
 export type AnswerPresentation =
   | 'SINGLE_CHOICE'
@@ -28,7 +30,8 @@ export type AnswerPresentation =
   | 'YES_NO_UNRESOLVED'
   | 'FREE_TEXT'
   | 'LONG_TEXT'
-  | 'TECHNICAL_GUIDED_CHOICE';
+  | 'TECHNICAL_GUIDED_CHOICE'
+  | 'PROPOSAL_CONFIRMATION';
 
 export type QuestionOptionMeaning = 'ASSERTION' | 'UNRESOLVED' | 'DELEGATED' | 'CUSTOM';
 
@@ -63,13 +66,53 @@ export interface QuestionDefinition {
   options?: QuestionOption[];
   required: boolean;
   appliesWhen?: ApplicabilityCondition[];
+  appliesWhenAny?: ApplicabilityCondition[];
   dependsOn?: string[];
+  /** Retained only so older imported answer sets can be rebuilt safely. */
+  legacy?: boolean;
+  proposalKind?: 'WEBSITE_PAGES' | 'WEBSITE_STORED_DATA';
   produces: string[];
   validation?: (value: unknown) => string | null;
   followUps?: string[];
 }
 
 export type QuestionAnswers = Record<string, unknown>;
+
+const LEGACY_QUESTION_IDS = new Set([
+  'common.project-name',
+  'common.project-summary',
+  'common.goal',
+  'common.audience',
+  'common.requirements',
+  'common.platforms',
+  'website.pages',
+  'website.visitor-actions',
+  'website.content-ownership',
+  'website.auth',
+  'website.data',
+  'website.payments',
+  'website.responsive',
+  'website.accessibility',
+  'website.seo',
+  'website.hosting',
+  'website.frontend',
+  'game.genre',
+  'game.dimensions',
+  'game.camera',
+  'game.controls',
+  'game.player-verbs',
+  'game.multiplayer',
+  'game.progression',
+  'game.art-direction',
+  'game.engine',
+]);
+
+function isPreC3CAnswerSet(answers: QuestionAnswers): boolean {
+  return (
+    answers['common.primary-purpose'] === undefined &&
+    answers['common.project-summary'] !== undefined
+  );
+}
 
 export interface AnswerValidation {
   valid: boolean;
@@ -80,7 +123,11 @@ function conditionMatches(condition: ApplicabilityCondition, answers: QuestionAn
   const answer = answers[condition.questionId];
   if (condition.equals !== undefined) return answer === condition.equals;
   if (condition.notEquals !== undefined) return answer !== condition.notEquals;
-  if (condition.oneOf) return condition.oneOf.includes(answer as never);
+  if (condition.oneOf) {
+    return Array.isArray(answer)
+      ? answer.some((item) => condition.oneOf?.includes(item as never))
+      : condition.oneOf.includes(answer as never);
+  }
   return Boolean(answer);
 }
 
@@ -159,12 +206,32 @@ export function questionApplies(
   profile: ProjectType
 ): boolean {
   if (question.profile !== 'COMMON' && question.profile !== profile) return false;
+  const compatibilityAnswer =
+    answers['common.primary-purpose'] === undefined &&
+    answers['common.project-summary'] !== undefined &&
+    answers[question.id] !== undefined;
+  const compatibilityTechnicalQuestion =
+    question.legacy !== true &&
+    (question.id === 'website.frontend' ||
+      question.id === 'website.hosting' ||
+      question.id === 'game.engine') &&
+    answers[question.id] !== undefined &&
+    answers['common.guidance'] === undefined;
+  const guidanceAllowsTechnicalQuestion =
+    !['website.frontend', 'website.hosting', 'game.engine'].includes(question.id) ||
+    answers['common.guidance'] === 'GUIDANCE_EXPERT' ||
+    compatibilityTechnicalQuestion;
   const dependenciesSatisfied = (question.dependsOn ?? []).every((questionId) =>
     hasAnswer(answers[questionId])
   );
+  const conditionsSatisfied =
+    (question.appliesWhen ?? []).every((condition) => conditionMatches(condition, answers)) &&
+    ((question.appliesWhenAny ?? []).length === 0 ||
+      Boolean(question.appliesWhenAny?.some((condition) => conditionMatches(condition, answers))));
   return (
-    dependenciesSatisfied &&
-    (question.appliesWhen ?? []).every((condition) => conditionMatches(condition, answers))
+    guidanceAllowsTechnicalQuestion &&
+    (compatibilityAnswer || dependenciesSatisfied) &&
+    (compatibilityAnswer || conditionsSatisfied)
   );
 }
 
@@ -216,9 +283,10 @@ export function getRelevantQuestions(
   answers: QuestionAnswers,
   profile: ProjectType
 ): QuestionDefinition[] {
+  const legacy = isPreC3CAnswerSet(answers);
   return definitions.filter(
     (question) =>
-      question.required &&
+      (legacy ? LEGACY_QUESTION_IDS.has(question.id) : question.required) &&
       questionApplies(question, answers, profile) &&
       !hasAnswer(answers[question.id])
   );
@@ -231,6 +299,172 @@ export function getNextQuestion(
 ): QuestionDefinition | null {
   return getRelevantQuestions(definitions, answers, profile)[0] ?? null;
 }
+
+export type GuidanceMode = 'GUIDANCE_ASSISTED' | 'GUIDANCE_EXPLAINED' | 'GUIDANCE_EXPERT';
+
+export interface DeterministicProposal {
+  label: string;
+  reason: string;
+  sourceIds: string[];
+}
+
+function answerValues(answers: QuestionAnswers, questionId: string): string[] {
+  const value = answers[questionId];
+  return (Array.isArray(value) ? value : [value])
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.replace(/^custom:/i, '').trim())
+    .filter(Boolean);
+}
+
+function hasAnswerValue(answers: QuestionAnswers, questionId: string, value: string): boolean {
+  return answerValues(answers, questionId).includes(value);
+}
+
+function proposal(
+  label: string,
+  reason: string,
+  sourceIds: string[] = ['website.visitor-actions']
+): DeterministicProposal {
+  return { label, reason, sourceIds: [...new Set(sourceIds)].sort() };
+}
+
+/**
+ * Produce only page candidates justified by explicit Website capabilities.
+ * The candidates are not part of the canonical spec until the user confirms
+ * the proposal through the page-proposal question.
+ */
+export function deriveWebsitePageProposal(answers: QuestionAnswers): DeterministicProposal[] {
+  const actions = answerValues(answers, 'website.visitor-actions');
+  const result: DeterministicProposal[] = [
+    proposal('Home', 'Every website needs a stable starting point.', ['common.primary-purpose']),
+  ];
+  if (actions.some((action) => ['browse-content', 'search', 'filter-sort'].includes(action))) {
+    result.push(proposal('Browse', 'A browse page gives visitors a place to explore content.'));
+  }
+  if (actions.includes('search')) {
+    result.push(proposal('Search', 'Search was selected as a first-version visitor action.'));
+  }
+  if (actions.includes('upload-something')) {
+    result.push(proposal('Upload', 'Visitors need a place to add the content they selected.'));
+  }
+  if (
+    actions.some((action) => ['save-favourites', 'sign-in', 'comment-interact'].includes(action)) ||
+    ['yes', 'partial'].includes(String(answers['website.auth']))
+  ) {
+    result.push(
+      proposal(
+        'Sign in / account',
+        'An account page supports the selected account-dependent features.',
+        ['website.visitor-actions', 'website.auth']
+      )
+    );
+  }
+  if (actions.includes('contact-someone')) {
+    result.push(proposal('Contact', 'Visitors selected a way to contact someone.'));
+  }
+  if (actions.includes('watch-media')) {
+    result.push(proposal('Media', 'Visitors selected media as part of the first version.'));
+  }
+  return result.filter(
+    (item, index, items) => items.findIndex((candidate) => candidate.label === item.label) === index
+  );
+}
+
+/**
+ * Produce stored-information candidates only from capabilities that actually
+ * require persistence. No domain entities are invented from a vague idea.
+ */
+export function deriveWebsiteStoredDataProposal(answers: QuestionAnswers): DeterministicProposal[] {
+  const actions = answerValues(answers, 'website.visitor-actions');
+  const result: DeterministicProposal[] = [];
+  if (actions.includes('upload-something')) {
+    result.push(
+      proposal('Uploaded content', 'Upload requires the product to remember what was added.')
+    );
+    result.push(
+      proposal('Who uploaded it', 'The upload flow needs provenance for each contributed item.')
+    );
+  }
+  if (actions.includes('save-favourites')) {
+    result.push(
+      proposal('Saved favourites', 'Saving favourites requires a remembered shortlist.', [
+        'website.visitor-actions',
+        'website.auth',
+      ])
+    );
+  }
+  if (actions.includes('comment-interact')) {
+    result.push(
+      proposal('Visitor interactions', 'Comments or other interactions need a stored record.')
+    );
+  }
+  if (['yes', 'partial'].includes(String(answers['website.auth']))) {
+    result.push(
+      proposal(
+        'Account details',
+        'Sign-in features require the account information needed to use them.',
+        ['website.auth']
+      )
+    );
+  }
+  return result.filter(
+    (item, index, items) => items.findIndex((candidate) => candidate.label === item.label) === index
+  );
+}
+
+export function encodeProposalConfirmation(labels: string[]): string {
+  return `CONFIRM:${labels
+    .map((label) => label.replace(/[|:]/g, '').trim())
+    .filter(Boolean)
+    .join('|')}`;
+}
+
+export function decodeProposalConfirmation(value: unknown): string[] {
+  if (typeof value !== 'string' || !value.startsWith('CONFIRM:')) return [];
+  return value
+    .slice('CONFIRM:'.length)
+    .split('|')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function pagesFromProposal(
+  answers: QuestionAnswers,
+  labels: string[],
+  authority: 'DERIVED' | 'USER_CONFIRMED'
+): ProjectSpec['structure']['pages'] {
+  const proposals = deriveWebsitePageProposal(answers);
+  const sourceIds = [
+    ...new Set(proposals.flatMap((item) => item.sourceIds).concat('website.page-proposal')),
+  ].sort();
+  return labels.map((name) => ({
+    id: stableId('page', name),
+    status: authority === 'USER_CONFIRMED' ? ('CONFIRMED' as const) : ('CAPTURED' as const),
+    authority,
+    sourceIds,
+    name,
+    route: `/${name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')}`,
+    purpose: `${name} page`,
+  }));
+}
+
+function storedDataRequirementText(labels: string[]): string {
+  return labels.length === 0
+    ? 'The product does not need to store additional visitor information for the first release.'
+    : `The product remembers: ${labels.join(', ')}.`;
+}
+
+const PRIMARY_PURPOSE_LABELS: Record<string, string> = {
+  'show-content': 'Show photos, videos or other content',
+  sell: 'Sell something',
+  'tool-service': 'Let people use a tool or service',
+  community: 'Build a community',
+  'share-information': 'Share information',
+  promote: 'Promote a person, business or project',
+};
 
 export function applyQuestionAnswer(
   spec: ProjectSpec,
@@ -271,10 +505,31 @@ export function applyQuestionAnswer(
       };
     case 'common.project-summary':
       return { ...next, project: { ...next.project, summary: String(value).trim() } };
+    case 'common.primary-purpose': {
+      const selectedPurpose = String(value)
+        .replace(/^custom:/i, '')
+        .trim();
+      const purpose = PRIMARY_PURPOSE_LABELS[selectedPurpose] ?? selectedPurpose;
+      return {
+        ...next,
+        project: { ...next.project, summary: purpose },
+        goals: [createStatement(purpose, 'goal')],
+      };
+    }
     case 'common.goal':
       return { ...next, goals: [createStatement(String(value), 'goal')] };
     case 'common.audience':
-      return { ...next, audience: [createStatement(String(value), 'audience')] };
+      return {
+        ...next,
+        audience: [
+          createStatement(
+            String(value)
+              .replace(/^custom:/i, '')
+              .trim(),
+            'audience'
+          ),
+        ],
+      };
     case 'common.platforms':
       return {
         ...next,
@@ -283,6 +538,30 @@ export function applyQuestionAnswer(
           targetPlatforms: Array.isArray(value) ? value.map(String) : [String(value)],
         },
       };
+    case 'common.guidance': {
+      const selected = String(value) as GuidanceMode;
+      const labels: Record<GuidanceMode, string> = {
+        GUIDANCE_ASSISTED: 'Keep technical decisions simple and recommended.',
+        GUIDANCE_EXPLAINED: 'Explain high-level technical choices before asking for control.',
+        GUIDANCE_EXPERT: 'Let the user specify technical preferences.',
+      };
+      return {
+        ...next,
+        decisions: [
+          ...next.decisions,
+          {
+            id: stableId('decision', question.id),
+            status: 'CAPTURED',
+            authority: 'USER_STATED',
+            sourceIds: [question.id],
+            prompt: question.mainQuestion ?? question.prompt,
+            options: Object.values(labels),
+            selected,
+            resolution: labels[selected],
+          },
+        ],
+      };
+    }
     case 'common.requirements': {
       const lines = String(value)
         .split(/\r?\n|;/)
@@ -297,10 +576,13 @@ export function applyQuestionAnswer(
           sourceIds: [question.id],
         })
       );
+      const allRequirements = [...next.requirements, ...requirements];
       return {
         ...next,
-        requirements,
-        acceptanceCriteria: requirements.flatMap((requirement) => requirement.acceptanceCriteria),
+        requirements: allRequirements,
+        acceptanceCriteria: allRequirements.flatMap(
+          (requirement) => requirement.acceptanceCriteria
+        ),
       };
     }
     case 'website.pages': {
@@ -322,6 +604,16 @@ export function applyQuestionAnswer(
         }));
       return { ...next, structure: { ...next.structure, pages } };
     }
+    case 'website.page-proposal': {
+      const labels = decodeProposalConfirmation(value);
+      return {
+        ...next,
+        structure: {
+          ...next.structure,
+          pages: pagesFromProposal(answers, labels, 'USER_CONFIRMED'),
+        },
+      };
+    }
     case 'website.visitor-actions': {
       const actions = (Array.isArray(value) ? value : [value])
         .map(String)
@@ -335,6 +627,19 @@ export function applyQuestionAnswer(
           'FUNCTIONAL' as const,
           `A visitor can ${humanizeChoice(action)} in the first-release flow.`,
         ]),
+        question.id
+      );
+    }
+    case 'website.content-types': {
+      const types = (Array.isArray(value) ? value : [value])
+        .map(String)
+        .map((item) => item.replace(/^custom:/i, '').trim())
+        .filter(Boolean)
+        .filter((item) => item.toLowerCase() !== 'other');
+      return addCapturedRequirement(
+        next,
+        `The site contains: ${types.join(', ')}.`,
+        'CONTENT',
         question.id
       );
     }
@@ -379,6 +684,17 @@ export function applyQuestionAnswer(
         'TECHNICAL',
         question.id
       );
+    case 'website.stored-data-proposal': {
+      const labels = decodeProposalConfirmation(value);
+      return addCapturedRequirement(
+        next,
+        storedDataRequirementText(labels),
+        'TECHNICAL',
+        question.id,
+        undefined,
+        'DERIVED'
+      );
+    }
     case 'website.payments':
       return addCapturedRequirement(
         next,
@@ -395,6 +711,16 @@ export function applyQuestionAnswer(
         'BEHAVIOURAL',
         question.id
       );
+    case 'website.devices':
+      return {
+        ...addCapturedRequirement(
+          next,
+          `The website works on these devices: ${Array.isArray(value) ? value.map(humanizeChoice).join(', ') : humanizeChoice(String(value))}.`,
+          'BEHAVIOURAL',
+          question.id
+        ),
+        structure: { ...next.structure, targetPlatforms: ['web'] },
+      };
     case 'website.accessibility':
       return addCapturedRequirement(
         next,
@@ -405,7 +731,7 @@ export function applyQuestionAnswer(
     case 'website.seo':
       return addCapturedRequirement(
         next,
-        value === true
+        value === true || value === 'true'
           ? 'The website is discoverable through search engines.'
           : 'Search visibility is not a first-release requirement.',
         'CONTENT',
@@ -418,6 +744,28 @@ export function applyQuestionAnswer(
         'TECHNICAL',
         question.id
       );
+    case 'game.progression':
+      return addCapturedRequirement(
+        next,
+        `The game uses this progression approach: ${String(value)
+          .replace(/^custom:/i, '')
+          .trim()}.`,
+        'FUNCTIONAL',
+        question.id
+      );
+    case 'game.platforms':
+      return {
+        ...addCapturedRequirement(
+          next,
+          `The game is available on: ${Array.isArray(value) ? value.map(humanizeChoice).join(', ') : humanizeChoice(String(value))}.`,
+          'PLATFORM',
+          question.id
+        ),
+        structure: {
+          ...next.structure,
+          targetPlatforms: Array.isArray(value) ? value.map(String) : [String(value)],
+        },
+      };
     case 'game.controls':
       return addCapturedRequirement(
         next,
@@ -451,7 +799,17 @@ export function applyQuestionAnswer(
     case 'game.art-direction':
       return {
         ...next,
-        visual: { ...next.visual, direction: [createStatement(String(value), 'visual')] },
+        visual: {
+          ...next.visual,
+          direction: [
+            createStatement(
+              String(value)
+                .replace(/^custom:/i, '')
+                .trim(),
+              'visual'
+            ),
+          ],
+        },
       };
     case 'game.engine': {
       const subject = String(value);
@@ -548,13 +906,14 @@ function addCapturedRequirement(
   text: string,
   category: RequirementCategory,
   sourceId: string,
-  suggestedCriterion?: string
+  suggestedCriterion?: string,
+  authority: Authority = 'USER_STATED'
 ): ProjectSpec {
   const created = createRequirement({
     text,
     category,
     priority: 'MUST',
-    authority: 'USER_STATED',
+    authority,
     sourceIds: [sourceId],
   });
   const requirement = suggestedCriterion

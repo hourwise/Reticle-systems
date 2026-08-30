@@ -4,6 +4,89 @@ import {
   type Requirement,
 } from '../../project-spec/src/index';
 
+export interface BatchConfirmationResult<T> {
+  items: T[];
+  confirmedIds: string[];
+  skippedIds: string[];
+}
+
+function isRequirementBatchEligible(requirement: Requirement): boolean {
+  return (
+    requirement.lifecycle === 'CAPTURED' &&
+    requirement.status === 'CAPTURED' &&
+    requirement.authority !== 'UNRESOLVED' &&
+    requirement.authority !== 'REJECTED' &&
+    !requirement.conflictKey?.startsWith('UNRESOLVED')
+  );
+}
+
+/**
+ * Confirm only the visible, eligible requirement IDs supplied by the review
+ * surface. The returned IDs are an explicit audit-friendly transition for
+ * every item that was actually confirmed.
+ */
+export function confirmRequirementBatch(
+  requirements: Requirement[],
+  visibleRequirementIds: string[],
+  blockedRequirementIds: string[] = []
+): BatchConfirmationResult<Requirement> {
+  const visible = new Set(visibleRequirementIds);
+  const blocked = new Set(blockedRequirementIds);
+  const confirmedIds: string[] = [];
+  const skippedIds: string[] = [];
+  const items = requirements.map((requirement) => {
+    if (
+      !visible.has(requirement.id) ||
+      blocked.has(requirement.id) ||
+      !isRequirementBatchEligible(requirement)
+    ) {
+      if (visible.has(requirement.id)) skippedIds.push(requirement.id);
+      return requirement;
+    }
+    confirmedIds.push(requirement.id);
+    return confirmRequirementStatement(requirement);
+  });
+  return { items, confirmedIds: confirmedIds.sort(), skippedIds: skippedIds.sort() };
+}
+
+function isCriterionBatchEligible(requirement: Requirement): boolean {
+  const criterion = requirement.acceptanceCriteria.at(-1);
+  return Boolean(
+    requirement.lifecycle === 'CONFIRMED' &&
+    criterion &&
+    criterion.status === 'UNRESOLVED' &&
+    criterion.authority === 'DERIVED' &&
+    criterion.notes === 'RULE_SUGGESTED' &&
+    criterion.sourceIds.length > 0
+  );
+}
+
+/** Confirm only deterministic, provenance-linked suggested criteria. */
+export function confirmAcceptanceCriterionBatch(
+  requirements: Requirement[],
+  visibleRequirementIds: string[],
+  blockedRequirementIds: string[] = []
+): BatchConfirmationResult<Requirement> {
+  const visible = new Set(visibleRequirementIds);
+  const blocked = new Set(blockedRequirementIds);
+  const confirmedIds: string[] = [];
+  const skippedIds: string[] = [];
+  const items = requirements.map((requirement) => {
+    if (
+      !visible.has(requirement.id) ||
+      blocked.has(requirement.id) ||
+      !isCriterionBatchEligible(requirement)
+    ) {
+      if (visible.has(requirement.id)) skippedIds.push(requirement.id);
+      return requirement;
+    }
+    const criterion = requirement.acceptanceCriteria.at(-1)!;
+    confirmedIds.push(requirement.id);
+    return confirmAcceptanceCriterion(requirement, criterion.text);
+  });
+  return { items, confirmedIds: confirmedIds.sort(), skippedIds: skippedIds.sort() };
+}
+
 /** Apply a human confirmation without changing the requirement text. */
 export function confirmRequirement(requirement: Requirement, criterionText: string): Requirement {
   return confirmAcceptanceCriterion(confirmRequirementStatement(requirement), criterionText);
@@ -24,7 +107,11 @@ export function confirmAcceptanceCriterion(
   requirement: Requirement,
   criterionText: string
 ): Requirement {
-  const criterion = createAcceptanceCriterion(requirement.id, criterionText, 'CONFIRMED');
+  const criterion = {
+    ...createAcceptanceCriterion(requirement.id, criterionText, 'CONFIRMED'),
+    authority: 'USER_CONFIRMED' as const,
+    sourceIds: [requirement.id],
+  };
   return {
     ...requirement,
     status: 'CONFIRMED',

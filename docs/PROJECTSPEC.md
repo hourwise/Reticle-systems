@@ -21,6 +21,10 @@ Important invariants:
 - technology recommendations remain `RECOMMENDED_NOT_ACCEPTED` until the user accepts them;
 - technology decisions retain an explicit user decision record for accepting the
   recommendation, rejecting it, or accepting an evaluated alternative;
+- deterministic page and stored-information proposals remain derived until an explicit user
+  confirmation writes their confirmed result;
+- batch requirement and criterion confirmation operates only on a visible, eligible set and
+  returns the stable IDs confirmed or skipped by that transition;
 - timestamps and mutable storage metadata do not participate in canonical output.
 
 `canonicalDigest(spec)` hashes the normalized canonical ProjectSpec. It is a
@@ -39,3 +43,7 @@ unresolved items, and acceptance criteria.
 The machine-readable draft schema is stored at
 `packages/project-spec/schema/project-spec.schema.json` and is versioned with
 the TypeScript contract.
+
+Consumer-facing wording and grouping are presentation concerns. The canonical model continues to
+carry IDs, provenance, revision history, authority, unresolved work, and ruleset/catalogue
+metadata for audit and export; normal review surfaces disclose those details progressively.

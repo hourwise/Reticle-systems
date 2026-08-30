@@ -3,9 +3,9 @@ import type { ReadinessCheck } from '@readiness';
 const HUMAN_TITLES: Record<string, string> = {
   'project-name': 'Name the project',
   'project-summary': 'Describe the project',
+  'profile-fields': 'Finish the few remaining project choices',
   audience: 'Choose the audience',
   platforms: 'Choose where it should work',
-  'profile-fields': 'Finish the profile questions',
   'must-requirements-confirmed': 'Confirm the essential requirements',
   'must-acceptance-criteria': 'Confirm how the essential requirements will be checked',
   'technology-decisions': 'Resolve the technology recommendation',

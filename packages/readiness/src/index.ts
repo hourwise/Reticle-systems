@@ -8,32 +8,100 @@ import {
   type UnresolvedItem,
 } from '../../project-spec/src/index';
 
-const REQUIRED_PROFILE_FIELDS: Record<ProjectSpec['project']['type'], string[]> = {
-  WEBSITE: [
-    'website.pages',
+function requiredProfileFields(spec: ProjectSpec): string[] {
+  const answers = spec.profile.answers;
+  const legacy =
+    answers['common.primary-purpose'] === undefined &&
+    answers['common.guidance'] === undefined &&
+    answers['common.references'] === undefined &&
+    (answers['common.project-summary'] !== undefined ||
+      answers['website.pages'] !== undefined ||
+      (answers['game.genre'] !== undefined && answers['game.platforms'] === undefined));
+  if (legacy) {
+    return spec.project.type === 'GAME'
+      ? [
+          'game.genre',
+          'game.dimensions',
+          'game.camera',
+          'game.controls',
+          'game.player-verbs',
+          'game.multiplayer',
+          'game.progression',
+          'game.art-direction',
+          'game.engine',
+        ]
+      : [
+          'website.pages',
+          'website.visitor-actions',
+          'website.content-ownership',
+          'website.auth',
+          'website.data',
+          'website.payments',
+          'website.responsive',
+          'website.accessibility',
+          'website.seo',
+          'website.hosting',
+          'website.frontend',
+        ];
+  }
+  const common = ['common.primary-purpose', 'common.guidance', 'common.references'];
+  if (spec.project.type === 'GAME') {
+    const fields = [
+      ...common,
+      'game.genre',
+      'game.player-verbs',
+      'game.dimensions',
+      'game.camera',
+      'game.controls',
+      'game.multiplayer',
+      'game.progression',
+      'game.art-direction',
+      'game.platforms',
+    ];
+    if (spec.profile.answers['common.guidance'] === 'GUIDANCE_EXPERT') fields.push('game.engine');
+    return fields;
+  }
+
+  const actions = Array.isArray(spec.profile.answers['website.visitor-actions'])
+    ? spec.profile.answers['website.visitor-actions'].map(String)
+    : [];
+  const fields = [
+    ...common,
     'website.visitor-actions',
-    'website.content-ownership',
-    'website.auth',
-    'website.data',
-    'website.payments',
-    'website.responsive',
-    'website.accessibility',
+    'website.page-proposal',
+    'website.stored-data-proposal',
+    'website.devices',
     'website.seo',
-    'website.hosting',
-    'website.frontend',
-  ],
-  GAME: [
-    'game.genre',
-    'game.dimensions',
-    'game.camera',
-    'game.controls',
-    'game.player-verbs',
-    'game.multiplayer',
-    'game.progression',
-    'game.art-direction',
-    'game.engine',
-  ],
-};
+    'website.accessibility',
+  ];
+  if (
+    actions.some((action) =>
+      [
+        'browse-content',
+        'watch-media',
+        'search',
+        'filter-sort',
+        'upload-something',
+        'comment-interact',
+        'share',
+      ].includes(action)
+    )
+  ) {
+    fields.push('website.content-types', 'website.content-ownership');
+  }
+  if (
+    actions.some((action) =>
+      ['upload-something', 'save-favourites', 'comment-interact', 'sign-in'].includes(action)
+    )
+  ) {
+    fields.push('website.auth');
+  }
+  if (spec.profile.answers['common.primary-purpose'] === 'sell') fields.push('website.payments');
+  if (spec.profile.answers['common.guidance'] === 'GUIDANCE_EXPERT') {
+    fields.push('website.hosting', 'website.frontend');
+  }
+  return fields;
+}
 
 export type ReadinessCheckStatus = 'PASS' | 'BLOCKED' | 'WARNING';
 
@@ -247,7 +315,7 @@ export function lintProjectSpec(input: ProjectSpec): ReadinessReport {
     Array.isArray(value)
       ? value.length > 0
       : value !== undefined && value !== null && String(value).trim().length > 0;
-  const missingProfileFields = REQUIRED_PROFILE_FIELDS[spec.project.type].filter(
+  const missingProfileFields = requiredProfileFields(spec).filter(
     (field) => !hasProfileAnswer(spec.profile.answers[field])
   );
   checks.push(

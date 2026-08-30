@@ -1,6 +1,6 @@
 # Reticle Intelligent Precision UI Specification
 
-This document records the C3 presentation contract and the bounded C3B guided-intake addendum for
+This document records the C3 presentation contract and the bounded C3B/C3C guided-intake addenda for
 Reticle Phoenix. It governs implementation rules; the small optional semantic fields required by
 C3B remain part of the existing versioned ProjectSpec contract.
 
@@ -57,6 +57,37 @@ or invented authority are part of this addendum.
 The Reference Tray records pasted or uploaded files, URLs without fetching them, and explicitly
 entered colour values. Colour values normalize to canonical six-digit uppercase HEX and remain
 user-supplied evidence. Classification is explicit and uses the existing evidence vocabulary.
+
+## C3C consumer journey addendum
+
+Reticle structures first. The normal interaction hierarchy is select, multi-select, confirm,
+modify, then type or paste only when the information is genuinely descriptive. The default Website
+and Game journeys therefore use bounded consumer language and keep the question primary.
+
+The Website sequence is project name, primary purpose, audience, visitor actions, relevant content
+and ownership, account scope when capabilities make it relevant, deterministic page proposal,
+deterministic stored-information proposal, devices, search discoverability, accessibility,
+optional references, and finally technical guidance. The Game sequence uses bounded genre, player
+verbs, dimensions, camera, controls, multiplayer, progression, art direction, platforms, optional
+references, and technical guidance. `Something else` reveals a small contextual field and retains
+the structured selections.
+
+Technical guidance has three ordinary-language choices: keep it simple and receive a
+recommendation, explain the options before choosing, or specify technology oneself. Assisted mode
+does not ask framework, hosting, database, or engine questions. Expert mode exposes detailed
+preferences after project definition. Delegating to the rules engine never accepts its
+recommendation.
+
+Page and stored-information proposals are deterministic candidates derived from explicit selected
+capabilities. They must be shown and then confirmed or modified by the human before canonical
+state changes. A fresh Website journey has no more than two required free-text answers before the
+optional Reference step, and its honest bounded answer interactions target at least 70% selection.
+
+Normal review says `Here's what Reticle understood`, groups statements into human sections, and
+offers one explicit `Yes, that's right` batch confirmation. `How we'll check it works` can batch
+accept only deterministic, provenance-linked suggested criteria. Custom and ambiguous requirements
+remain individually reviewable. IDs, revisions, rulesets, catalogue values, and provenance remain
+available under `Technical details` and in the ledger/export; they do not lead the consumer path.
 
 ## Visual system
 
@@ -143,9 +174,11 @@ are `DRAFT`, `INCOMPLETE`, `NEEDS_DECISIONS`, `CONFLICTING`, and `READY_TO_BUILD
 show their stable check ID, status, label, exact message, and related stable IDs. The UI does not
 replace those reasons with a percentage or generic “almost ready” language.
 
-The report includes the requirement ledger, technology recommendation, and current compiler
-exports. `agents.md` is presented as `Implementation handoff` / `Agent Instructions` for coding
-agents; it is not an AI-generation promise.
+The normal readiness summary uses language such as `4 things still need your attention`, grouped
+human actions, and a consumer-friendly status. The report includes the requirement ledger,
+technology recommendation, and current compiler exports. `agents.md` is presented as
+`Implementation handoff` / `Agent Instructions` for coding agents; it is not an AI-generation
+promise. Stable check IDs and related IDs remain available under technical disclosure.
 
 ## Technology decisions
 
@@ -157,7 +190,8 @@ Recommendation and acceptance are separate states. The UI distinguishes:
 - `REJECTED`
 - `UNRESOLVED`
 
-Explainable reasons, ruleset version, and catalogue version remain visible. A recommendation only
+Explainable reasons remain visible. Ruleset version, catalogue version, and decision IDs are
+progressively disclosed. A recommendation only
 becomes accepted through the existing explicit user action and is labeled `Accepted by user` in
 the Inspector. Rejection clears the selected recommendation according to the existing semantic
 record; alternatives are explicit user choices.

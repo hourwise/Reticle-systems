@@ -20,3 +20,26 @@ free text where the user is expressing project-specific content. An unresolved
 choice is stored as a blocking `UnresolvedItem` and is not converted into a
 requirement sentence. `DONT_MIND` is stored as an explicit delegation decision;
 it is not treated as uncertainty and may be used by deterministic rules.
+
+## C3C consumer journey
+
+The default interaction hierarchy is: select, multi-select, confirm, modify, then type or paste
+only where the information is genuinely descriptive. Fresh Website and Game journeys use bounded
+choices for purpose, audience, capabilities, player verbs, presentation, controls, progression,
+and platforms. The old free-text summary, goal essay, and comma-separated page list are retained
+only as optional compatibility definitions for imported pre-C3C drafts.
+
+The `common.guidance` answer is one of `GUIDANCE_ASSISTED`, `GUIDANCE_EXPLAINED`, or
+`GUIDANCE_EXPERT`. Assisted is the default consumer path and gates framework, hosting, and engine
+questions. Expert makes those detailed preferences available after the product definition. The
+guidance choice permits recommendation; it never accepts a technology recommendation.
+
+`deriveWebsitePageProposal()` and `deriveWebsiteStoredDataProposal()` use explicit selected
+capabilities as their only inputs. They return candidates, not authority. The user must confirm or
+modify each proposal before it is written into the canonical ProjectSpec. Unsupported domain data
+is never inferred from a general idea.
+
+`confirmRequirementBatch()` accepts only the visible IDs supplied by the review surface and skips
+hidden, unresolved, conflicting, or ineligible records. `confirmAcceptanceCriterionBatch()` is
+narrower: it accepts only provenance-linked `DERIVED` criteria marked `RULE_SUGGESTED` for visible,
+confirmed requirements. Both return confirmed and skipped IDs so the transition is auditable.

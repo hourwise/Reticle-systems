@@ -46,17 +46,17 @@ export default function PhoenixReadiness() {
             <span className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold tracking-wide text-primary-foreground">
               {report.status.replace(/_/g, ' ')}
             </span>
-            <span className="reticle-mono text-xs text-muted-foreground">
-              {saved.spec.project.id}
-            </span>
           </div>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight text-primary">
-            Project Readiness Report
+            Project readiness
           </h1>
           <p className="mt-3 max-w-3xl text-lg leading-8 text-muted-foreground">
-            A deterministic view of the current specification, decisions, blockers, and
-            implementation handoff.
+            Here are the things that still need your attention before this becomes a build target.
           </p>
+          <details className="mt-4 text-xs text-muted-foreground">
+            <summary className="cursor-pointer">Technical details</summary>
+            <p className="mt-2">ProjectSpec ID: {saved.spec.project.id}</p>
+          </details>
         </header>
         <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <main className="min-w-0 space-y-12">
@@ -65,8 +65,8 @@ export default function PhoenixReadiness() {
                 <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-border pb-3">
                   <h2 id="readiness-blockers" className="text-2xl font-semibold text-primary">
                     {report.blockingIssues.length === 1
-                      ? 'One choice still needs your attention'
-                      : `${report.blockingIssues.length} choices still need your attention`}
+                      ? '1 thing still needs your attention'
+                      : `${report.blockingIssues.length} things still need your attention`}
                   </h2>
                   <span className="reticle-label">What to review</span>
                 </div>
@@ -80,7 +80,7 @@ export default function PhoenixReadiness() {
             <section aria-labelledby="readiness-requirements">
               <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-border pb-3">
                 <h2 id="readiness-requirements" className="text-2xl font-semibold text-primary">
-                  Requirements
+                  What Reticle understood
                 </h2>
                 <Link
                   to="/requirements"

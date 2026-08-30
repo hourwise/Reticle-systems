@@ -130,6 +130,66 @@ export const phoenixGuidedAcceptanceFixtures: PhoenixAcceptanceFixture[] = [
   },
 ];
 
+/** Consumer-first C3C journeys captured from the bounded browser checklist. */
+export const phoenixC3CAcceptanceFixtures: PhoenixAcceptanceFixture[] = [
+  {
+    id: 'website-pickles-and-gherkins',
+    type: 'WEBSITE',
+    answers: {
+      'common.project-name': 'Pickles and gherkins',
+      'common.primary-purpose': 'show-content',
+      'common.audience': 'Anyone',
+      'website.visitor-actions': [
+        'browse-content',
+        'search',
+        'filter-sort',
+        'upload-something',
+        'share',
+        'custom:compare pickle sizes',
+      ],
+      'website.content-types': ['Photos'],
+      'website.content-ownership': 'both',
+      'website.auth': 'partial',
+      'website.page-proposal': 'CONFIRM:Home|Browse|Search|Upload|Sign in / account',
+      'website.stored-data-proposal': 'CONFIRM:Uploaded content|Who uploaded it|Account details',
+      'website.devices': ['Phone', 'Tablet', 'Computer'],
+      'website.seo': 'true',
+      'website.accessibility': 'baseline',
+      'common.references': 'NOT_YET',
+      'common.guidance': 'GUIDANCE_ASSISTED',
+    },
+    acceptanceNotes: [
+      'Bounded Website actions preserve the custom comparison as an explicit requirement.',
+      'Page and stored-data proposals are confirmed as deterministic user-visible decisions.',
+      'Assisted guidance leaves frontend and hosting outside the normal journey.',
+    ],
+  },
+  {
+    id: 'game-vague-but-bounded',
+    type: 'GAME',
+    answers: {
+      'common.project-name': 'Lantern Loop',
+      'common.primary-purpose': 'custom:make a small game',
+      'common.audience': 'Anyone',
+      'game.genre': 'Puzzle',
+      'game.player-verbs': ['Explore', 'Solve puzzles'],
+      'game.dimensions': '2D',
+      'game.camera': 'I have not decided',
+      'game.controls': ['keyboard-mouse'],
+      'game.multiplayer': 'Single-player',
+      'game.progression': 'Short sessions or runs',
+      'game.art-direction': 'Illustrated',
+      'game.platforms': ['desktop', 'web'],
+      'common.references': 'NOT_YET',
+      'common.guidance': 'GUIDANCE_ASSISTED',
+    },
+    acceptanceNotes: [
+      'The vague Game concept is shaped through bounded genre, verbs, camera, controls, and progression choices.',
+      'No engine question is reachable in assisted guidance.',
+    ],
+  },
+];
+
 /** The initial regression corpus named by the Phoenix build plan. */
 export const initialCharacterisationCorpus: CharacterisationFixture[] = [
   {

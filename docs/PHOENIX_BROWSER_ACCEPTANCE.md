@@ -132,3 +132,42 @@ both Website and Game exports validate.
 Final browser status line:
 
 REAL-BROWSER ACCEPTANCE NOT AVAILABLE — MANUAL CHECKLIST PROVIDED
+
+## C3C consumer journey status
+
+### Implementation acceptance
+
+The C3C implementation checklist is represented by automated unit/component coverage and the
+validation commands in the final report. It is not a claim that a human completed the browser
+journey.
+
+### Human product acceptance — NOT YET PERFORMED
+
+Repeat these journeys in a real browser after clearing the local draft:
+
+- [ ] Website — `Pickles and gherkins`: enter the name, choose the content purpose, choose
+      `Anyone`, select browse/search/filter-or-sort/upload/share, choose the relevant content and
+      ownership options, choose partial accounts, confirm the proposed pages and stored
+      information, choose Phone/Tablet/Computer, choose search discoverability and accessibility,
+      optionally use References, and keep technical guidance on the assisted default. Verify that
+      there is no early project essay, no framework or hosting question, and that `Here's what
+    Reticle understood` requires an explicit batch confirmation.
+- [ ] Website — choose `Explain the options before I choose`; verify any technical explanation is
+      human-readable and does not expose framework/provider jargon by default.
+- [ ] Website — choose `Let me specify the technology myself`; verify detailed frontend/hosting
+      preferences appear only after that choice, and verify `Use this` is still required before a
+      recommendation becomes accepted.
+- [ ] Game — use a deliberately vague idea such as `A strange game about a quiet room`; choose
+      bounded genre/player-verb/dimension/camera/control/multiplayer/progression/art/platform
+      answers, leave camera or multiplayer unresolved once, and verify uncertainty remains a
+      visible decision rather than requirement prose.
+- [ ] Across at least 10 consecutive questions, verify the existing presentation-only typewriter
+      reveals quickly, completes on click or Enter/Space, and does not show fake thinking or
+      generation.
+- [ ] In the consumer review, verify no requirement IDs or catalogue/ruleset IDs lead the normal
+      reading path; open `Technical details` and verify the stable audit information remains.
+- [ ] Confirm the suggested checks in one explicit batch; verify custom comparison requirements
+      remain individually reviewable and are not included in the deterministic criterion batch.
+
+Record only checks actually performed. Do not mark this section complete from jsdom tests or from
+the presence of the implementation alone.

@@ -98,7 +98,8 @@ describe('Reticle presentation contract', () => {
 
     render(<ReadinessIssue issue={issue} />);
 
-    expect(screen.getByText(issue.id)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Technical details'));
+    expect(screen.getByText(new RegExp(issue.id))).toBeInTheDocument();
     expect(screen.getByText(new RegExp(issue.label))).toBeInTheDocument();
     expect(screen.getByText(new RegExp(issue.message))).toBeInTheDocument();
   });

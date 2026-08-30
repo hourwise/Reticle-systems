@@ -7,6 +7,10 @@ import {
   rebuildProjectFromAnswers,
   switchProjectProfile,
   validateAnswer,
+  decodeProposalConfirmation,
+  deriveWebsitePageProposal,
+  deriveWebsiteStoredDataProposal,
+  encodeProposalConfirmation,
 } from '@question-engine';
 import { profileQuestions } from '@profiles';
 import {
@@ -32,6 +36,8 @@ import {
 } from '@evidence';
 import {
   confirmAcceptanceCriterion as confirmAcceptanceCriterionRecord,
+  confirmAcceptanceCriterionBatch,
+  confirmRequirementBatch,
   confirmRequirementStatement as confirmRequirementStatementRecord,
   reviseRequirement as reviseRequirementRecord,
 } from '@requirements';
@@ -52,6 +58,7 @@ import ReferenceTray from '@components/reticle/ReferenceTray';
 import { downloadPhoenixFile } from '@/lib/phoenixDownload';
 import { LOCAL_SPEC_KEY, loadPhoenixSpec, type PhoenixSavedState } from '@/lib/phoenixStorage';
 import { humanReadinessMessage, humanReadinessTitle } from '@/lib/readinessPresentation';
+import { eligibleConsumerRequirements, groupConsumerRequirements } from '@/lib/consumerReview';
 const EVIDENCE_CLASSIFICATIONS: EvidenceClassification[] = [
   'LIKE',
   'DISLIKE',
@@ -117,6 +124,8 @@ export default function Define() {
   const [draft, setDraft] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
   const [customDraft, setCustomDraft] = useState('');
+  const [proposalEditing, setProposalEditing] = useState(false);
+  const [proposalCustomDraft, setProposalCustomDraft] = useState('');
   const [criterionDrafts, setCriterionDrafts] = useState<Record<string, string>>({});
   const [requirementDrafts, setRequirementDrafts] = useState<Record<string, string>>({});
   const [editingRequirementId, setEditingRequirementId] = useState<string | null>(null);
@@ -138,7 +147,10 @@ export default function Define() {
   const relevantQuestionCount = useMemo(() => {
     if (!spec) return 0;
     return profileQuestions.filter(
-      (question) => question.profile === 'COMMON' || question.profile === spec.project.type
+      (question) =>
+        question.required &&
+        (question.profile === 'COMMON' || question.profile === spec.project.type) &&
+        questionApplies(question, spec.profile.answers, spec.project.type)
     ).length;
   }, [spec]);
 
@@ -160,6 +172,20 @@ export default function Define() {
         ? (value.find((item) => item.startsWith('custom:'))?.replace(/^custom:/i, '') ?? '')
         : ''
     );
+    if (currentQuestion.proposalKind) {
+      const existing = spec.profile.answers[currentQuestion.id];
+      const proposed =
+        currentQuestion.proposalKind === 'WEBSITE_PAGES'
+          ? deriveWebsitePageProposal(spec.profile.answers).map((item) => item.label)
+          : deriveWebsiteStoredDataProposal(spec.profile.answers).map((item) => item.label);
+      setSelected(
+        decodeProposalConfirmation(existing).length > 0
+          ? decodeProposalConfirmation(existing)
+          : proposed
+      );
+      setProposalEditing(false);
+      setProposalCustomDraft('');
+    }
     setError(null);
   }, [currentQuestion, spec]);
 
@@ -199,6 +225,13 @@ export default function Define() {
         return;
       }
       answerValue = value.map((item) => (item === 'other' ? `custom:${custom}` : item));
+    }
+    if (currentQuestion.proposalKind && typeof value === 'string') {
+      answerValue = encodeProposalConfirmation(
+        [...decodeProposalConfirmation(value), proposalCustomDraft.trim()]
+          .map((item) => item.trim())
+          .filter(Boolean)
+      );
     }
     const validation = validateAnswer(currentQuestion, answerValue);
     if (!validation.valid) {
@@ -260,6 +293,15 @@ export default function Define() {
     persist(nextCompiled);
   }
 
+  function updateWorkingSpec(nextSpec: ProjectSpec): void {
+    if (compiled) {
+      updateCompiled(nextSpec);
+      return;
+    }
+    setSpec(nextSpec);
+    persistSpec(nextSpec);
+  }
+
   function updateWithTechnologyRecalculation(nextSpec: ProjectSpec): void {
     const changedSpec = { ...nextSpec, technologyDecisions: [] };
     updateCompiled({
@@ -273,6 +315,19 @@ export default function Define() {
     setCompiled(null);
     setEditingQuestionId(questionId);
     setError(null);
+  }
+
+  function editTechnicalChoice(): void {
+    if (!spec && !compiled) return;
+    const workingSpec = compiled?.spec ?? spec;
+    const guidance = workingSpec?.profile.answers['common.guidance'];
+    editQuestion(
+      guidance === 'GUIDANCE_EXPERT'
+        ? profile === 'WEBSITE'
+          ? 'website.frontend'
+          : 'game.engine'
+        : 'common.guidance'
+    );
   }
 
   function goBackToPreviousQuestion(): void {
@@ -325,6 +380,25 @@ export default function Define() {
     });
   }
 
+  function confirmVisibleRequirements(): void {
+    if (!compiled) return;
+    const visible = eligibleConsumerRequirements(
+      compiled.spec.requirements,
+      blockedConsumerRequirementIds
+    ).map((requirement) => requirement.id);
+    const result = confirmRequirementBatch(
+      compiled.spec.requirements,
+      visible,
+      blockedConsumerRequirementIds
+    );
+    if (result.confirmedIds.length === 0) return;
+    updateCompiled({
+      ...compiled.spec,
+      requirements: result.items,
+      acceptanceCriteria: result.items.flatMap((item) => item.acceptanceCriteria),
+    });
+  }
+
   function confirmAcceptanceCriterion(requirementId: string): void {
     if (!compiled) return;
     const requirement = compiled.spec.requirements.find((item) => item.id === requirementId);
@@ -339,6 +413,28 @@ export default function Define() {
       ...compiled.spec,
       requirements,
       acceptanceCriteria: requirements.flatMap((item) => item.acceptanceCriteria),
+    });
+  }
+
+  function confirmSuggestedCriteria(): void {
+    if (!compiled) return;
+    const visible = compiled.spec.requirements
+      .filter(
+        (requirement) =>
+          requirement.lifecycle !== 'REJECTED' &&
+          !blockedConsumerRequirementIds.includes(requirement.id)
+      )
+      .map((requirement) => requirement.id);
+    const result = confirmAcceptanceCriterionBatch(
+      compiled.spec.requirements,
+      visible,
+      blockedConsumerRequirementIds
+    );
+    if (result.confirmedIds.length === 0) return;
+    updateCompiled({
+      ...compiled.spec,
+      requirements: result.items,
+      acceptanceCriteria: result.items.flatMap((item) => item.acceptanceCriteria),
     });
   }
 
@@ -392,7 +488,8 @@ export default function Define() {
   }
 
   async function addEvidenceFile(file: File): Promise<void> {
-    if (!compiled) return;
+    const workingSpec = compiled?.spec ?? spec;
+    if (!workingSpec) return;
     const allowedType =
       file.type.startsWith('image/') ||
       file.type === 'application/pdf' ||
@@ -410,13 +507,13 @@ export default function Define() {
         hash: await hashBytes(await file.arrayBuffer()),
         metadata: { mimeType: file.type || 'application/octet-stream', size: file.size },
       });
-      updateCompiled({
-        ...compiled.spec,
-        evidence: upsertEvidence(compiled.spec.evidence, evidence),
+      updateWorkingSpec({
+        ...workingSpec,
+        evidence: upsertEvidence(workingSpec.evidence, evidence),
         visual: {
-          ...compiled.spec.visual,
+          ...workingSpec.visual,
           referenceEvidenceIds: [
-            ...new Set([...compiled.spec.visual.referenceEvidenceIds, evidence.id]),
+            ...new Set([...workingSpec.visual.referenceEvidenceIds, evidence.id]),
           ],
         },
       });
@@ -434,7 +531,8 @@ export default function Define() {
   }
 
   async function addReferenceUrl(url: string): Promise<void> {
-    if (!compiled) return;
+    const workingSpec = compiled?.spec ?? spec;
+    if (!workingSpec) return;
     try {
       const parsed = new URL(url);
       if (!['http:', 'https:'].includes(parsed.protocol)) {
@@ -448,13 +546,13 @@ export default function Define() {
         metadata: { format: 'URL' },
         annotation: 'URL recorded by the user; Reticle did not fetch it.',
       });
-      updateCompiled({
-        ...compiled.spec,
-        evidence: upsertEvidence(compiled.spec.evidence, evidence),
+      updateWorkingSpec({
+        ...workingSpec,
+        evidence: upsertEvidence(workingSpec.evidence, evidence),
         visual: {
-          ...compiled.spec.visual,
+          ...workingSpec.visual,
           referenceEvidenceIds: [
-            ...new Set([...compiled.spec.visual.referenceEvidenceIds, evidence.id]),
+            ...new Set([...workingSpec.visual.referenceEvidenceIds, evidence.id]),
           ],
         },
       });
@@ -465,16 +563,17 @@ export default function Define() {
   }
 
   async function addColourReference(value: string): Promise<void> {
-    if (!compiled) return;
+    const workingSpec = compiled?.spec ?? spec;
+    if (!workingSpec) return;
     try {
       const evidence = createColourEvidence(parseColourValues(value));
-      updateCompiled({
-        ...compiled.spec,
-        evidence: upsertEvidence(compiled.spec.evidence, evidence),
+      updateWorkingSpec({
+        ...workingSpec,
+        evidence: upsertEvidence(workingSpec.evidence, evidence),
         visual: {
-          ...compiled.spec.visual,
+          ...workingSpec.visual,
           referenceEvidenceIds: [
-            ...new Set([...compiled.spec.visual.referenceEvidenceIds, evidence.id]),
+            ...new Set([...workingSpec.visual.referenceEvidenceIds, evidence.id]),
           ],
         },
       });
@@ -680,7 +779,21 @@ export default function Define() {
     const isMultiple =
       currentQuestion.answerType === 'multiple' || currentQuestion.answerType === 'ordered';
     const isChoice = Boolean(currentQuestion.options);
-    const customSelected = selected.includes('other');
+    const selectedSingleOption = currentQuestion.options?.find((option) =>
+      selected.includes(option.value)
+    );
+    const customSelected =
+      selected.includes('other') || selectedSingleOption?.semanticMeaning === 'CUSTOM';
+    const isReferenceStep = currentQuestion.id === 'common.references';
+    const proposalItems = currentQuestion.proposalKind
+      ? currentQuestion.proposalKind === 'WEBSITE_PAGES'
+        ? deriveWebsitePageProposal(spec.profile.answers)
+        : deriveWebsiteStoredDataProposal(spec.profile.answers)
+      : [];
+    const questionText =
+      currentQuestion.id === 'common.primary-purpose'
+        ? `What is this ${spec.project.type === 'WEBSITE' ? 'website' : 'game'} mainly for?`
+        : (currentQuestion.mainQuestion ?? currentQuestion.prompt);
     return (
       <AppShell>
         <div className="reticle-container py-12 sm:py-16">
@@ -708,7 +821,7 @@ export default function Define() {
               <div className="space-y-3">
                 <h1>
                   <TypewriterQuestion
-                    text={currentQuestion.mainQuestion ?? currentQuestion.prompt}
+                    text={questionText}
                     questionId={currentQuestion.id}
                     className="text-3xl md:text-4xl"
                   />
@@ -776,20 +889,143 @@ export default function Define() {
                 </button>
               </div>
 
-              {isChoice && !isMultiple && (
+              {isReferenceStep && (
+                <div className="space-y-4">
+                  <ReferenceTray
+                    disabled={evidenceBusy}
+                    onFile={addEvidenceFile}
+                    onUrl={addReferenceUrl}
+                    onColours={addColourReference}
+                  />
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => commitAnswer('NOT_YET')}
+                      className="hal-button text-xs"
+                    >
+                      Not yet
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => commitAnswer('ADD_REFERENCES')}
+                      disabled={spec.evidence.length === 0}
+                      className="reticle-primary-action text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Continue with these references
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {currentQuestion.proposalKind && (
+                <div className="space-y-4">
+                  <div className="space-y-3">
+                    {proposalItems.length === 0 ? (
+                      <p className="border border-border p-4 text-sm text-muted-foreground">
+                        Nothing extra is implied by these choices yet.
+                      </p>
+                    ) : (
+                      proposalItems.map((item) => {
+                        const active = selected.includes(item.label);
+                        return (
+                          <button
+                            key={item.label}
+                            type="button"
+                            onClick={() => {
+                              if (!proposalEditing) return;
+                              setSelected((values) =>
+                                active
+                                  ? values.filter((value) => value !== item.label)
+                                  : [...values, item.label]
+                              );
+                            }}
+                            className={`reticle-card flex w-full items-start gap-3 p-4 text-left ${active ? 'border-primary bg-muted' : ''} ${proposalEditing ? 'cursor-pointer hover:border-primary' : 'cursor-default'}`}
+                          >
+                            <span className="mt-0.5 text-primary" aria-hidden="true">
+                              {active ? '✓' : '○'}
+                            </span>
+                            <span>
+                              <span className="block text-base font-semibold text-primary">
+                                {item.label}
+                              </span>
+                              <span className="mt-1 block text-sm text-muted-foreground">
+                                {item.reason}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                  {(proposalEditing || proposalCustomDraft) && (
+                    <div className="space-y-2 border-l-2 border-primary pl-4">
+                      <label htmlFor={`${currentQuestion.id}-custom`} className="reticle-label">
+                        Add another{' '}
+                        {currentQuestion.proposalKind === 'WEBSITE_PAGES'
+                          ? 'page'
+                          : 'thing to remember'}
+                      </label>
+                      <input
+                        id={`${currentQuestion.id}-custom`}
+                        value={proposalCustomDraft}
+                        onChange={(event) => setProposalCustomDraft(event.target.value)}
+                        className="w-full border border-border bg-transparent px-3 py-2 text-sm focus:outline-none focus:border-primary"
+                        placeholder={
+                          currentQuestion.proposalKind === 'WEBSITE_PAGES'
+                            ? 'For example: About'
+                            : 'For example: ratings'
+                        }
+                      />
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-3">
+                    <button
+                      type="button"
+                      onClick={() => commitAnswer(encodeProposalConfirmation(selected))}
+                      className="reticle-primary-action text-xs"
+                    >
+                      {currentQuestion.proposalKind === 'WEBSITE_PAGES'
+                        ? 'Looks right'
+                        : 'Looks right'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setProposalEditing(true)}
+                      className="hal-button text-xs"
+                    >
+                      Change this
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setProposalEditing(true)}
+                      className="hal-button text-xs"
+                    >
+                      Add another{' '}
+                      {currentQuestion.proposalKind === 'WEBSITE_PAGES' ? 'page' : 'item'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {isChoice && !isMultiple && !isReferenceStep && !currentQuestion.proposalKind && (
                 <div className="grid gap-3 md:grid-cols-2">
                   {currentQuestion.options?.map((option) => (
                     <button
                       key={option.value}
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        if (option.semanticMeaning === 'CUSTOM') {
+                          setSelected([option.value]);
+                          setCustomDraft('');
+                          return;
+                        }
                         commitAnswer(
                           currentQuestion.answerType === 'boolean'
                             ? option.value === 'true'
                             : option.value
-                        )
-                      }
-                      className="reticle-card group p-5 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                        );
+                      }}
+                      className={`reticle-card group p-5 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 ${selected.includes(option.value) ? 'border-primary bg-muted' : ''}`}
                     >
                       <span className="flex items-start justify-between gap-3">
                         <span className="text-base font-semibold text-primary">
@@ -813,6 +1049,28 @@ export default function Define() {
                       )}
                     </button>
                   ))}
+                  {customSelected && (
+                    <div className="space-y-2 border-l-2 border-primary pl-4 md:col-span-2">
+                      <label htmlFor={`${currentQuestion.id}-custom`} className="reticle-label">
+                        Add a short description
+                      </label>
+                      <input
+                        id={`${currentQuestion.id}-custom`}
+                        value={customDraft}
+                        onChange={(event) => setCustomDraft(event.target.value)}
+                        className="w-full border border-border bg-transparent px-3 py-2 text-sm focus:outline-none focus:border-primary"
+                        placeholder="Write it in your own words"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => commitAnswer(`custom:${customDraft}`)}
+                        disabled={!customDraft.trim()}
+                        className="hal-button text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Continue
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -925,6 +1183,33 @@ export default function Define() {
   if (!compiled) return null;
   const report = lintProjectSpec(compiled.spec);
   const technology = compiled.spec.technologyDecisions[0];
+  const blockedConsumerRequirementIds = [
+    ...report.conflicts.flatMap((conflict) => conflict.relatedIds),
+    ...compiled.spec.unresolved.flatMap((item) => item.relatedIds),
+  ];
+  const visibleReviewRequirements = compiled.spec.requirements.filter(
+    (requirement) =>
+      requirement.lifecycle !== 'REJECTED' &&
+      !blockedConsumerRequirementIds.includes(requirement.id)
+  );
+  const consumerSections = groupConsumerRequirements(visibleReviewRequirements);
+  const visibleConsumerRequirements = eligibleConsumerRequirements(
+    compiled.spec.requirements,
+    blockedConsumerRequirementIds
+  );
+  const suggestedConsumerCriteria = compiled.spec.requirements.filter(
+    (requirement) =>
+      visibleReviewRequirements.some((visible) => visible.id === requirement.id) &&
+      requirement.lifecycle === 'CONFIRMED' &&
+      requirement.acceptanceCriteria.at(-1)?.notes === 'RULE_SUGGESTED' &&
+      requirement.acceptanceCriteria.at(-1)?.status === 'UNRESOLVED'
+  );
+  const customCriterionRequirements = visibleReviewRequirements.filter(
+    (requirement) =>
+      requirement.lifecycle !== 'REJECTED' &&
+      requirement.acceptanceCriteria.at(-1)?.notes !== 'RULE_SUGGESTED' &&
+      requirement.acceptanceCriteria.at(-1)?.status !== 'CONFIRMED'
+  );
 
   return (
     <AppShell>
@@ -932,9 +1217,7 @@ export default function Define() {
         <div className="mx-auto max-w-6xl space-y-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
             <div>
-              <p className="text-xs text-muted-foreground tracking-widest">
-                PROJECTSPEC {compiled.spec.project.id}
-              </p>
+              <p className="text-xs text-muted-foreground tracking-widest">PROJECT DEFINITION</p>
               <h1 className="text-3xl md:text-4xl font-bold hal-text tracking-widest mt-2">
                 {compiled.spec.project.name}
               </h1>
@@ -948,12 +1231,7 @@ export default function Define() {
           </div>
 
           <div className="flex flex-wrap gap-3 border-y border-border py-3">
-            <button
-              onClick={() =>
-                editQuestion(profile === 'WEBSITE' ? 'website.frontend' : 'game.engine')
-              }
-              className="hal-button text-xs"
-            >
+            <button onClick={() => editTechnicalChoice()} className="hal-button text-xs">
               [ CHANGE TECHNOLOGY PREFERENCE ]
             </button>
             <button
@@ -995,9 +1273,9 @@ export default function Define() {
               <p className="text-3xl hal-text mt-2">{report.blockingIssues.length}</p>
             </div>
             <div className="border border-border p-5">
-              <p className="text-xs text-muted-foreground tracking-widest">PROJECT REFERENCE</p>
-              <p className="text-sm hal-text mt-3">{compiled.spec.project.id}</p>
-              <p className="text-[10px] text-muted-foreground mt-1">ProjectSpec ID</p>
+              <p className="text-xs text-muted-foreground tracking-widest">WHERE THINGS STAND</p>
+              <p className="text-sm hal-text mt-3">{report.status.replace(/_/g, ' ')}</p>
+              <p className="text-[10px] text-muted-foreground mt-1">Current readiness</p>
             </div>
           </div>
 
@@ -1013,17 +1291,30 @@ export default function Define() {
                   <li key={issue.id}>
                     <span className="font-semibold">{humanReadinessTitle(issue)}</span> —{' '}
                     {humanReadinessMessage(issue)}
-                    {issue.relatedIds.length > 0 && (
-                      <span className="text-red-300">
-                        {' '}
-                        Technical IDs: {issue.relatedIds.join(', ')}
-                      </span>
-                    )}
                   </li>
                 ))}
               </ul>
             </section>
           )}
+
+          <details className="border border-border p-4 text-sm">
+            <summary className="cursor-pointer font-semibold text-primary">
+              Technical details
+            </summary>
+            <div className="mt-4 space-y-2 text-xs text-muted-foreground">
+              <p>ProjectSpec ID: {compiled.spec.project.id}</p>
+              <p>
+                Requirement IDs:{' '}
+                {compiled.spec.requirements.map((item) => item.id).join(', ') || 'none'}
+              </p>
+              <p>
+                Open decision IDs:{' '}
+                {compiled.spec.unresolved.map((item) => item.id).join(', ') || 'none'}
+              </p>
+              <p>Ruleset: {compiled.spec.rulesetVersions.technology}</p>
+              <p>Technology catalogue: {technology?.catalogueVersion ?? 'not yet evaluated'}</p>
+            </div>
+          </details>
 
           {technology && (
             <TechnologyDecisionCard
@@ -1032,9 +1323,7 @@ export default function Define() {
               onReject={rejectTechnology}
               onAlternative={selectTechnologyAlternative}
               onRegenerate={regenerateTechnology}
-              onChangePreference={() =>
-                editQuestion(profile === 'WEBSITE' ? 'website.frontend' : 'game.engine')
-              }
+              onChangePreference={() => editTechnicalChoice()}
             />
           )}
 
@@ -1044,6 +1333,59 @@ export default function Define() {
             onUrl={addReferenceUrl}
             onColours={addColourReference}
           />
+
+          <section className="reticle-card space-y-6 p-6" aria-labelledby="consumer-review">
+            <div>
+              <p className="reticle-label">Project review</p>
+              <h2 id="consumer-review" className="mt-2 text-2xl font-semibold text-primary">
+                Here's what Reticle understood
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Check the meaning before anything becomes part of the confirmed build target.
+              </p>
+            </div>
+            <div className="space-y-6">
+              {consumerSections.map((section) => (
+                <section key={section.title} aria-labelledby={`consumer-${section.title}`}>
+                  <h3 id={`consumer-${section.title}`} className="reticle-label">
+                    {section.title}
+                  </h3>
+                  <ul className="mt-3 space-y-2">
+                    {section.requirements.map((requirement) => (
+                      <li key={requirement.id} className="flex gap-3 text-sm leading-6">
+                        <span className="text-primary" aria-hidden="true">
+                          ✓
+                        </span>
+                        <span>{requirement.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-3 border-t border-border pt-5">
+              <button
+                type="button"
+                onClick={confirmVisibleRequirements}
+                disabled={visibleConsumerRequirements.length === 0}
+                className="reticle-primary-action text-xs disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Yes, that's right
+              </button>
+              <span className="text-xs text-muted-foreground">
+                {visibleConsumerRequirements.length} item(s) ready for confirmation
+              </span>
+            </div>
+            <details className="border-t border-border pt-4">
+              <summary className="cursor-pointer text-sm font-semibold text-primary">
+                Change something · Review individually
+              </summary>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Individual wording edits and confirmations remain available below. Technical IDs are
+                kept inside this advanced review path.
+              </p>
+            </details>
+          </section>
 
           <section className="border border-border p-6 space-y-5">
             <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -1223,152 +1565,218 @@ export default function Define() {
                   <div key={conflict.id} className="text-sm text-red-200 space-y-1">
                     <p>WHAT / WHY: {conflict.message}</p>
                     <p className="text-xs text-red-300">
-                      CAUSES: {conflict.relatedIds.join(', ') || 'current project state'}
-                    </p>
-                    <p className="text-xs text-red-300">
                       NEEDED DECISION: remove or revise one of the listed causes, then recheck
                       readiness.
                     </p>
+                    <details className="text-xs text-red-300">
+                      <summary className="cursor-pointer">Technical details</summary>
+                      <p className="mt-1">
+                        Causes: {conflict.relatedIds.join(', ') || 'current project state'}
+                      </p>
+                    </details>
                   </div>
                 ))}
               </div>
             )}
           </section>
 
-          <section className="border border-border p-6 space-y-5">
-            <div>
-              <p className="text-xs text-muted-foreground tracking-widest">YOUR DECISIONS</p>
-              <h2 className="text-2xl hal-text mt-2">CONFIRM MUST REQUIREMENTS</h2>
-              <p className="text-sm text-muted-foreground mt-2">
-                Confirm the requirement statement first, then confirm its acceptance criterion as a
-                separate decision. Missing criteria remain a readiness blocker.
-              </p>
-            </div>
-            <div className="space-y-4">
-              {compiled.spec.requirements.map((requirement) => {
-                const confirmed = requirement.lifecycle === 'CONFIRMED';
-                const criterion = requirement.acceptanceCriteria.at(-1);
-                const criterionConfirmed = criterion?.status === 'CONFIRMED';
-                const editing = editingRequirementId === requirement.id;
-                return (
-                  <div key={requirement.id} className="border-t border-border pt-4 space-y-2">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="space-y-1">
-                        <p className="text-sm">
-                          <span className="text-muted-foreground">[{requirement.priority}]</span>{' '}
-                          {requirement.text}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {requirement.entityId} · REVISION {requirement.revision}
-                        </p>
+          <details className="border border-border p-6">
+            <summary className="cursor-pointer text-sm font-semibold text-primary">
+              Review individually
+            </summary>
+            <section className="mt-5 border-t border-border pt-5 space-y-5">
+              <div>
+                <p className="text-xs text-muted-foreground tracking-widest">YOUR DECISIONS</p>
+                <h2 className="text-2xl hal-text mt-2">Individual requirement review</h2>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Confirm the requirement statement first, then confirm its acceptance criterion as
+                  a separate decision. Missing criteria remain a readiness blocker.
+                </p>
+              </div>
+              <div className="space-y-4">
+                {compiled.spec.requirements.map((requirement) => {
+                  const confirmed = requirement.lifecycle === 'CONFIRMED';
+                  const criterion = requirement.acceptanceCriteria.at(-1);
+                  const criterionConfirmed = criterion?.status === 'CONFIRMED';
+                  const editing = editingRequirementId === requirement.id;
+                  return (
+                    <div key={requirement.id} className="border-t border-border pt-4 space-y-2">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="space-y-1">
+                          <p className="text-sm">
+                            <span className="text-muted-foreground">[{requirement.priority}]</span>{' '}
+                            {requirement.text}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {requirement.entityId} · REVISION {requirement.revision}
+                          </p>
+                        </div>
+                        <span
+                          className={
+                            confirmed ? 'text-xs text-green-400' : 'text-xs text-yellow-400'
+                          }
+                        >
+                          Requirement: {confirmed ? 'Confirmed' : 'Needs your confirmation'}
+                        </span>
                       </div>
-                      <span
-                        className={confirmed ? 'text-xs text-green-400' : 'text-xs text-yellow-400'}
-                      >
-                        Requirement: {confirmed ? 'Confirmed' : 'Needs your confirmation'}
-                      </span>
-                    </div>
-                    {editing ? (
-                      <div className="flex flex-col md:flex-row gap-2">
-                        <label htmlFor={`requirement-${requirement.id}`} className="sr-only">
-                          Revised requirement wording
-                        </label>
-                        <input
-                          id={`requirement-${requirement.id}`}
-                          value={requirementDrafts[requirement.id] ?? requirement.text}
-                          onChange={(event) =>
-                            setRequirementDrafts((values) => ({
-                              ...values,
-                              [requirement.id]: event.target.value,
-                            }))
-                          }
-                          className="flex-1 bg-transparent border border-border px-3 py-2 text-sm focus:outline-none focus:border-foreground"
-                        />
-                        <button
-                          onClick={() => saveRequirementRevision(requirement.id)}
-                          className="hal-button text-xs"
-                        >
-                          [ SAVE REVISION ]
-                        </button>
-                        <button
-                          onClick={() => setEditingRequirementId(null)}
-                          className="hal-button text-xs text-muted-foreground"
-                        >
-                          [ CANCEL ]
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          setRequirementDrafts((values) => ({
-                            ...values,
-                            [requirement.id]: requirement.text,
-                          }));
-                          setEditingRequirementId(requirement.id);
-                        }}
-                        className="hal-button text-xs"
-                      >
-                        [ EDIT WORDING ]
-                      </button>
-                    )}
-                    <div className="border-l border-border pl-4 space-y-2">
-                      <p
-                        className={
-                          criterionConfirmed ? 'text-xs text-green-400' : 'text-xs text-yellow-400'
-                        }
-                      >
-                        Criterion:{' '}
-                        {criterionConfirmed
-                          ? 'Confirmed'
-                          : criterion?.notes === 'RULE_SUGGESTED'
-                            ? 'Suggested · needs your confirmation'
-                            : 'Needs your confirmation'}
-                      </p>
-                      {criterion?.notes === 'RULE_SUGGESTED' && (
-                        <p className="text-xs text-muted-foreground">
-                          Suggested by deterministic rules · source {criterion.sourceIds.join(', ')}
-                        </p>
-                      )}
-                      <div className="flex flex-col md:flex-row gap-2">
-                        <label htmlFor={`criterion-${requirement.id}`} className="sr-only">
-                          Acceptance criterion for {requirement.text}
-                        </label>
-                        <input
-                          id={`criterion-${requirement.id}`}
-                          value={
-                            criterionDrafts[requirement.id] ??
-                            criterion?.text ??
-                            `The implementation demonstrates: ${requirement.text}`
-                          }
-                          onChange={(event) =>
-                            setCriterionDrafts((values) => ({
-                              ...values,
-                              [requirement.id]: event.target.value,
-                            }))
-                          }
-                          className="flex-1 bg-transparent border border-border px-3 py-2 text-sm focus:outline-none focus:border-foreground"
-                        />
-                        <button
-                          onClick={() => confirmAcceptanceCriterion(requirement.id)}
-                          disabled={!confirmed}
-                          className="hal-button text-xs disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {confirmed ? 'Accept criterion' : 'Confirm requirement first'}
-                        </button>
-                        {!confirmed && (
+                      {editing ? (
+                        <div className="flex flex-col md:flex-row gap-2">
+                          <label htmlFor={`requirement-${requirement.id}`} className="sr-only">
+                            Revised requirement wording
+                          </label>
+                          <input
+                            id={`requirement-${requirement.id}`}
+                            value={requirementDrafts[requirement.id] ?? requirement.text}
+                            onChange={(event) =>
+                              setRequirementDrafts((values) => ({
+                                ...values,
+                                [requirement.id]: event.target.value,
+                              }))
+                            }
+                            className="flex-1 bg-transparent border border-border px-3 py-2 text-sm focus:outline-none focus:border-foreground"
+                          />
                           <button
-                            onClick={() => confirmRequirementStatement(requirement.id)}
+                            onClick={() => saveRequirementRevision(requirement.id)}
                             className="hal-button text-xs"
                           >
-                            Confirm requirement
+                            [ SAVE REVISION ]
                           </button>
+                          <button
+                            onClick={() => setEditingRequirementId(null)}
+                            className="hal-button text-xs text-muted-foreground"
+                          >
+                            [ CANCEL ]
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setRequirementDrafts((values) => ({
+                              ...values,
+                              [requirement.id]: requirement.text,
+                            }));
+                            setEditingRequirementId(requirement.id);
+                          }}
+                          className="hal-button text-xs"
+                        >
+                          [ EDIT WORDING ]
+                        </button>
+                      )}
+                      <div className="border-l border-border pl-4 space-y-2">
+                        <p
+                          className={
+                            criterionConfirmed
+                              ? 'text-xs text-green-400'
+                              : 'text-xs text-yellow-400'
+                          }
+                        >
+                          Criterion:{' '}
+                          {criterionConfirmed
+                            ? 'Confirmed'
+                            : criterion?.notes === 'RULE_SUGGESTED'
+                              ? 'Suggested · needs your confirmation'
+                              : 'Needs your confirmation'}
+                        </p>
+                        {criterion?.notes === 'RULE_SUGGESTED' && (
+                          <p className="text-xs text-muted-foreground">
+                            Suggested by deterministic rules · source{' '}
+                            {criterion.sourceIds.join(', ')}
+                          </p>
                         )}
+                        <div className="flex flex-col md:flex-row gap-2">
+                          <label htmlFor={`criterion-${requirement.id}`} className="sr-only">
+                            Acceptance criterion for {requirement.text}
+                          </label>
+                          <input
+                            id={`criterion-${requirement.id}`}
+                            value={
+                              criterionDrafts[requirement.id] ??
+                              criterion?.text ??
+                              `The implementation demonstrates: ${requirement.text}`
+                            }
+                            onChange={(event) =>
+                              setCriterionDrafts((values) => ({
+                                ...values,
+                                [requirement.id]: event.target.value,
+                              }))
+                            }
+                            className="flex-1 bg-transparent border border-border px-3 py-2 text-sm focus:outline-none focus:border-foreground"
+                          />
+                          <button
+                            onClick={() => confirmAcceptanceCriterion(requirement.id)}
+                            disabled={!confirmed}
+                            className="hal-button text-xs disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {confirmed ? 'Accept criterion' : 'Confirm requirement first'}
+                          </button>
+                          {!confirmed && (
+                            <button
+                              onClick={() => confirmRequirementStatement(requirement.id)}
+                              className="hal-button text-xs"
+                            >
+                              Confirm requirement
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
+            </section>
+          </details>
+
+          <section className="reticle-card space-y-5 p-6" aria-labelledby="criterion-review">
+            <div>
+              <p className="reticle-label">Suggested checks</p>
+              <h2 id="criterion-review" className="mt-2 text-2xl font-semibold text-primary">
+                How we'll check it works
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Reticle can batch-confirm only checks it derived deterministically from a visible,
+                confirmed requirement. Custom or ambiguous checks stay individual.
+              </p>
             </div>
+            <div className="space-y-3">
+              {suggestedConsumerCriteria.length === 0 ? (
+                <p className="border border-border p-4 text-sm text-muted-foreground">
+                  No deterministic checks are ready to confirm yet.
+                </p>
+              ) : (
+                suggestedConsumerCriteria.map((requirement) => (
+                  <div key={requirement.id} className="border-t border-border pt-3">
+                    <p className="text-sm font-semibold text-primary">{requirement.text}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {requirement.acceptanceCriteria.at(-1)?.text}
+                    </p>
+                  </div>
+                ))
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={confirmSuggestedCriteria}
+              disabled={suggestedConsumerCriteria.length === 0}
+              className="reticle-primary-action text-xs disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Accept these checks
+            </button>
+            {customCriterionRequirements.length > 0 && (
+              <div className="border-t border-border pt-5">
+                <p className="text-sm font-semibold text-primary">
+                  We need your help checking these
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  What would show that each one works? Use the individual review when a generic
+                  example would be misleading.
+                </p>
+                <ul className="mt-3 space-y-2 text-sm">
+                  {customCriterionRequirements.map((requirement) => (
+                    <li key={requirement.id}>{requirement.text}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
 
           <section className="border border-border p-6 space-y-4">
@@ -1393,9 +1801,12 @@ export default function Define() {
                   <p className="text-xs text-muted-foreground mt-1">
                     {humanReadinessMessage(check)}
                   </p>
-                  <p className="text-[10px] text-muted-foreground mt-2">
-                    {check.id} · {check.label}
-                  </p>
+                  <details className="mt-2 text-[10px] text-muted-foreground">
+                    <summary className="cursor-pointer">Technical details</summary>
+                    <p className="mt-1">
+                      {check.id} · {check.label}
+                    </p>
+                  </details>
                 </div>
               ))}
             </div>

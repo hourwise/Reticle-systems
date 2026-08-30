@@ -57,25 +57,29 @@ export default function TechnologyDecisionCard({
           ))}
         </ul>
       </div>
-      <div className="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
-        <span className="reticle-mono">Ruleset {decision.rulesetVersion}</span>
-        <span className="reticle-mono">Catalogue {decision.catalogueVersion}</span>
-      </div>
+      <details className="mt-4 text-xs text-muted-foreground">
+        <summary className="cursor-pointer">Technical details</summary>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <span className="reticle-mono">Ruleset {decision.rulesetVersion}</span>
+          <span className="reticle-mono">Catalogue {decision.catalogueVersion}</span>
+          <span className="reticle-mono">Decision {decision.id}</span>
+        </div>
+      </details>
       {interactive && (
         <div className="mt-5 flex flex-wrap gap-3">
           {onAccept && decision.selected && decision.status !== 'USER_CONFIRMED' && (
             <button onClick={onAccept} className="reticle-primary-action text-xs">
-              ACCEPT RECOMMENDATION
+              Use this
             </button>
           )}
           {onReject && decision.status !== 'REJECTED' && decision.status !== 'USER_CONFIRMED' && (
             <button onClick={onReject} className="hal-button text-xs">
-              REJECT
+              Show alternatives
             </button>
           )}
           {onChangePreference && (
             <button onClick={onChangePreference} className="hal-button text-xs">
-              CHANGE PREFERENCES
+              I want to choose myself
             </button>
           )}
           {onRegenerate && (
