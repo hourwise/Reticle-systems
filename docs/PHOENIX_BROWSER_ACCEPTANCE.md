@@ -80,6 +80,43 @@ environment.
 - [ ] Verify controls are not nested interactive elements and every error leaves the draft
       recoverable.
 
+## C3 Intelligent Precision visual acceptance
+
+The C3 implementation uses the latest normative Stitch references listed in
+`docs/RETICLE_UI_SPEC.md`. Keep the existing local draft and exported JSON available while
+checking each surface.
+
+- [ ] Landing (`/`) uses the warm light Intelligent Precision shell, says `Define before you build.`,
+      shows `No model required. Same inputs, same rules, same result.`, and contains no chatbot or
+      AI-generation positioning.
+- [ ] New Project (`/define`) presents equal Website / Web application and Game cards. The visible
+      Other / Future profiles card says `Coming later`, is disabled, and cannot start a project.
+- [ ] Define starts with the question as the primary content and the Precision Inspector as
+      secondary context. The Inspector shows actual ProjectSpec/readiness counts and state, with no
+      percentage, confidence, or `Latest commit` language.
+- [ ] The active question reveals at approximately 20–30ms per character, is practically capped at
+      about 1.2 seconds, reveals fully on click or Enter/Space, and has no fake thinking/generating
+      state. With `prefers-reduced-motion: reduce`, it is full immediately.
+- [ ] Evidence (`/evidence`) shows local filename/type/hash metadata, area filters, and explicit
+      canonical classification labels. No image-analysis or automatic-understanding claim appears.
+- [ ] Requirements (`/requirements`) shows stable ID, priority, lifecycle, revision, wording,
+      source, and acceptance-criterion state. Revised wording is not presented as confirmed.
+- [ ] Readiness (`/readiness`) shows the exact linter lifecycle state and every blocking issue's
+      stable ID, status, label, message, and related IDs. Check `INCOMPLETE`, `NEEDS_DECISIONS`,
+      `CONFLICTING`, and `READY_TO_BUILD` with the existing fixtures where applicable.
+- [ ] Technology displays recommendation, accepted, rejected, alternative accepted, and unresolved
+      states distinctly. The accepted state says `Accepted by user`; no technology lead or fake
+      confidence claim is shown.
+- [ ] Exports use the existing compiler output. Verify `project-spec.json`, project documentation,
+      requirement/evidence/technology registers, and `agents.md` as an implementation handoff for
+      coding agents.
+- [ ] At 320px and desktop widths, the top navigation collapses, the question remains primary, the
+      Inspector moves below it, cards stack, and no core action requires page-level horizontal
+      scrolling.
+- [ ] Keyboard-only traversal reaches navigation, profile cards, question reveal, answer controls,
+      inspector link, filters, exports, and reset. Focus is visible, labels are perceivable, and
+      reduced motion removes reveal delay and nonessential transitions.
+
 ## Result recording
 
 Record each failed checkbox with the journey letter, visible state, exported digest (if relevant),

@@ -2,9 +2,12 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 import Define from '@pages/Define';
+import PhoenixEvidence from '@pages/PhoenixEvidence';
+import PhoenixHome from '@pages/PhoenixHome';
+import PhoenixReadiness from '@pages/PhoenixReadiness';
+import PhoenixRequirements from '@pages/PhoenixRequirements';
 
 const LegacyLayout = lazy(() => import('@components/layout/Layout'));
-const LegacyHome = lazy(() => import('@pages/Home'));
 const LegacyAuth = lazy(() => import('@pages/Auth'));
 const LegacyIntake = lazy(() => import('@pages/Intake'));
 const LegacyDashboard = lazy(() => import('@pages/Dashboard'));
@@ -18,7 +21,11 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
+          <Route path="/" element={<PhoenixHome />} />
           <Route path="/define" element={<Define />} />
+          <Route path="/evidence" element={<PhoenixEvidence />} />
+          <Route path="/requirements" element={<PhoenixRequirements />} />
+          <Route path="/readiness" element={<PhoenixReadiness />} />
           <Route
             element={
               <Suspense fallback={null}>
@@ -26,7 +33,6 @@ function App() {
               </Suspense>
             }
           >
-            <Route path="/" element={<LegacyHome />} />
             <Route path="/auth" element={<LegacyAuth />} />
             <Route
               path="/intake"

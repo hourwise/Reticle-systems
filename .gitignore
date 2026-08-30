@@ -21,6 +21,9 @@ firebase-adminsdk*.json
 dist
 build
 
+# Locally supplied Stitch reference corpus; retained outside the product commit
+/Design/
+
 # Dependencies
 node_modules
 /.pnp

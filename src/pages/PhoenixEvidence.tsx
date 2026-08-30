@@ -1,0 +1,143 @@
+import { FileImage, Plus, Tag } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { EvidenceArea, EvidenceClassification } from '@project-spec';
+import AppShell from '@components/reticle/AppShell';
+import PhoenixNoProject from './PhoenixNoProject';
+import { loadPhoenixSpec } from '@/lib/phoenixStorage';
+
+const AREAS: Array<'ALL' | EvidenceArea> = [
+  'ALL',
+  'LAYOUT',
+  'COLOUR',
+  'TYPOGRAPHY',
+  'SPACING',
+  'NAVIGATION',
+  'COMPONENT_STYLE',
+  'IMAGERY',
+  'MOTION',
+  'COMPOSITION',
+  'GAMEPLAY',
+  'CAMERA',
+  'HUD',
+  'ANIMATION',
+  'OTHER',
+];
+
+const CLASSIFICATION_LABELS: Record<EvidenceClassification, string> = {
+  LIKE: 'Strong preference',
+  DISLIKE: 'Avoid',
+  REFERENCE: 'Reference',
+  MUST_MATCH_CHARACTER: 'Must match character',
+  INSPIRATION_ONLY: 'Inspiration only',
+  DO_NOT_COPY: 'Do not copy',
+};
+
+export default function PhoenixEvidence() {
+  const saved = useMemo(() => loadPhoenixSpec(), []);
+  const [area, setArea] = useState<'ALL' | EvidenceArea>('ALL');
+  if (!saved.spec) {
+    return (
+      <PhoenixNoProject
+        title="Evidence Board"
+        description="Create or resume a local project to review its uploaded references."
+      />
+    );
+  }
+
+  const evidence = saved.spec.evidence.filter((item) =>
+    area === 'ALL'
+      ? true
+      : item.classifications.some((classification) => classification.areas.includes(area))
+  );
+  return (
+    <AppShell>
+      <div className="reticle-container py-12 sm:py-16">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
+          <aside className="w-full shrink-0 lg:w-56" aria-label="Evidence filters">
+            <p className="reticle-label mb-4">Filters</p>
+            <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
+              {AREAS.map((filter) => (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => setArea(filter)}
+                  className={`whitespace-nowrap rounded px-3 py-2 text-left text-sm transition-colors ${area === filter ? 'bg-muted font-semibold text-primary' : 'text-muted-foreground hover:text-primary'}`}
+                >
+                  {filter === 'ALL' ? 'All evidence' : filter.replace(/_/g, ' ')}
+                </button>
+              ))}
+            </div>
+          </aside>
+          <main className="min-w-0 flex-1">
+            <div className="flex flex-col justify-between gap-5 border-b border-border pb-6 sm:flex-row sm:items-end">
+              <div>
+                <p className="reticle-label">{saved.spec.project.name}</p>
+                <h1 className="mt-2 text-4xl font-semibold tracking-tight text-primary">
+                  Evidence Board
+                </h1>
+                <p className="mt-2 text-base text-muted-foreground">
+                  Uploaded references and structural precedents.
+                </p>
+              </div>
+              <Link to="/define" className="reticle-primary-action text-xs">
+                <Plus size={16} aria-hidden="true" /> Add evidence
+              </Link>
+            </div>
+            {saved.error && (
+              <p
+                role="alert"
+                className="mt-6 border border-destructive/40 p-4 text-sm text-destructive"
+              >
+                {saved.error}
+              </p>
+            )}
+            {evidence.length === 0 ? (
+              <div className="reticle-card mt-8 p-10 text-center text-muted-foreground">
+                No evidence in this category.
+              </div>
+            ) : (
+              <div className="mt-8 grid grid-cols-1 gap-5 xl:grid-cols-2">
+                {evidence.map((item) => {
+                  const classification = item.classifications.at(-1);
+                  return (
+                    <article key={item.id} className="reticle-card overflow-hidden">
+                      <div className="flex min-h-52 items-center justify-center bg-muted p-8 text-primary">
+                        <FileImage size={44} strokeWidth={1.2} aria-hidden="true" />
+                      </div>
+                      <div className="space-y-3 p-5">
+                        <div className="flex items-start justify-between gap-4">
+                          <div>
+                            <p className="text-lg font-semibold text-primary">{item.source}</p>
+                            <p className="reticle-mono mt-1 text-xs text-muted-foreground">
+                              {item.type} · {item.hash.slice(0, 16)}…
+                            </p>
+                          </div>
+                          <Tag size={18} className="shrink-0 text-primary" aria-hidden="true" />
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {classification
+                            ? CLASSIFICATION_LABELS[classification.classification]
+                            : 'Awaiting user classification'}
+                        </p>
+                        {classification && (
+                          <p className="reticle-mono text-xs text-muted-foreground">
+                            {classification.areas.join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+            <p className="mt-8 text-sm text-muted-foreground">
+              References are recorded and classified by you. Reticle does not claim to automatically
+              understand an image.
+            </p>
+          </main>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

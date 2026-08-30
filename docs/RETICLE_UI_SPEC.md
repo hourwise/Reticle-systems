@@ -1,0 +1,140 @@
+# Reticle Intelligent Precision UI Specification
+
+This document records the C3 presentation contract for Reticle Phoenix. It is a UI specification,
+not a change to the ProjectSpec schema or to any deterministic compiler package.
+
+## Authority and scope
+
+The normative local references are the version 3 / latest Stitch screens in `Design/`:
+
+- `reticle_define_before_you_build_3`
+- `start_new_project_3`
+- `project_definition_workspace`
+- `evidence_board_3`
+- `project_readiness_report_2`
+
+Earlier Stitch variants are reference material only. The implementation preserves the existing
+ProjectSpec, question-engine, requirement, evidence, technology-rule, readiness, compiler, and
+export semantics. Presentation components read those records; they do not invent readiness scores,
+confidence percentages, evidence interpretation, or technology acceptance.
+
+## Visual system
+
+Reticle uses a warm, light, paper-like canvas with white cards and restrained stone borders.
+Deep petrol is the primary action and heading colour; graphite is the body text; muted green,
+ochre, and brick are reserved for status communication. Human-facing text uses the local system
+fallback stack beginning with Hanken Grotesk; IDs and metadata use a local monospace fallback stack
+beginning with JetBrains Mono. No remote font or icon CDN is required. Icons come from the existing
+`lucide-react` dependency.
+
+The Phoenix presentation tokens live under `.reticle-app` in `src/index.css`, so legacy routes can
+retain their existing visual shell while the Phoenix routes share one light interface.
+
+## Navigation and shell
+
+The global Phoenix navigation contains the Reticle mark and these destinations:
+
+1. Define
+2. Evidence
+3. Requirements
+4. Readiness
+
+The navigation is keyboard reachable, exposes the active route, and collapses into an explicitly
+labeled mobile menu. The shell has no auth, Supabase, Stripe, ODIN, cloud, MCP, WebMCP, or AI
+provider requirement. LocalStorage is used only for the existing local ProjectSpec draft.
+
+## Landing and new project
+
+The landing page leads with `Define before you build.` and the supporting statement
+`No model required. Same inputs, same rules, same result.` The primary action is `Define a project`.
+The four principles are:
+
+- No model required
+- Traceable requirements
+- Explainable technology choices
+- Export for implementation
+
+The new-project screen presents equal Website / Web application and Game profile cards. Other /
+Future profiles is visible only as a disabled `Coming later` card and cannot start a project.
+Import and resume remain available as local workflows.
+
+## Define workspace and typewriter
+
+Define is question-first: the active deterministic question is the primary content and the
+Precision Inspector is secondary context. The Inspector derives its counts, status, conflicts,
+missing MUST criteria, and recent accepted decision from the current ProjectSpec and readiness
+report. It must not show a fake completion percentage or confidence value. The wording is `Recent
+decision`, never `Latest commit`.
+
+The question presentation is a small typewriter treatment only:
+
+- approximately 20–30ms per character;
+- no practical question waits longer than about 1.2 seconds;
+- clicking or pressing Enter/Space on the question reveals the full text immediately;
+- reduced-motion users receive the full text immediately;
+- the cursor is subtle and blinks while text is being revealed;
+- there is no fake thinking, generation, loading, or chatbot language.
+
+Answer controls remain ordinary labeled buttons, textareas, selects, and file inputs. A question
+answer does not become a chat transcript.
+
+## Requirement ledger
+
+Each requirement surface preserves the stable entity ID, priority, lifecycle, revision, wording,
+source IDs, and acceptance-criterion state. Confirming a requirement statement and confirming its
+acceptance criterion are distinct controls. A revised requirement is visibly revised/unconfirmed
+until the existing requirement semantics confirm it again.
+
+## Evidence board
+
+Evidence is displayed as a board with area filters and cards containing source filename/type,
+stable content hash metadata, and the latest explicit user classification. Friendly labels may be
+used for the canonical classifications:
+
+`LIKE`, `DISLIKE`, `REFERENCE`, `MUST_MATCH_CHARACTER`, `INSPIRATION_ONLY`, and `DO_NOT_COPY`.
+
+The UI never claims to inspect, understand, or classify an image automatically. Adding or changing
+evidence remains the existing local, explicit workflow in Define.
+
+## Readiness report
+
+Readiness displays the real linter state and exact blocking checks. The supported lifecycle states
+are `DRAFT`, `INCOMPLETE`, `NEEDS_DECISIONS`, `CONFLICTING`, and `READY_TO_BUILD`. Blocking cards
+show their stable check ID, status, label, exact message, and related stable IDs. The UI does not
+replace those reasons with a percentage or generic “almost ready” language.
+
+The report includes the requirement ledger, technology recommendation, and current compiler
+exports. `agents.md` is presented as `Implementation handoff` / `Agent Instructions` for coding
+agents; it is not an AI-generation promise.
+
+## Technology decisions
+
+Recommendation and acceptance are separate states. The UI distinguishes:
+
+- `RECOMMENDED — NOT YET ACCEPTED`
+- `ACCEPTED`
+- `ALTERNATIVE_ACCEPTED`
+- `REJECTED`
+- `UNRESOLVED`
+
+Explainable reasons, ruleset version, and catalogue version remain visible. A recommendation only
+becomes accepted through the existing explicit user action and is labeled `Accepted by user` in
+the Inspector. Rejection clears the selected recommendation according to the existing semantic
+record; alternatives are explicit user choices.
+
+## Accessibility and responsive behaviour
+
+All controls have visible text or an accessible label, focus is visible, and status/error regions
+are readable as text. Core actions stay keyboard reachable, the mobile navigation exposes its
+expanded state, and interactive elements are never nested. The question is the primary column on
+small and large screens; the Inspector moves below it on narrow layouts. Cards stack, filters can
+scroll within their own row, and core actions do not require horizontal page scrolling. Reduced
+motion removes the typewriter reveal delay and suppresses nonessential transitions.
+
+## Non-normative elements
+
+Decorative icons, small route codes, card accent bars, footer wording, and Stitch placeholder
+avatar/utility icons are non-normative. They may be omitted or replaced when they do not improve
+accessibility or deterministic comprehension. No chatbot panel, AI assistant persona, fake progress
+indicator, model confidence display, remote font, or placeholder cloud integration is part of the
+Phoenix UI contract.

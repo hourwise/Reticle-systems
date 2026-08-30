@@ -41,6 +41,176 @@ body {
   line-height: 1.5;
 }
 
+/* Phoenix Intelligent Precision presentation layer. Legacy routes keep the
+   original root variables; Phoenix owns this light, warm surface locally. */
+.reticle-app {
+  --background: 38 33% 97%;
+  --foreground: 210 18% 16%;
+  --card: 0 0% 100%;
+  --card-foreground: 210 18% 16%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 210 18% 16%;
+  --muted: 36 14% 92%;
+  --muted-foreground: 204 8% 37%;
+  --accent: 191 73% 22%;
+  --accent-foreground: 0 0% 100%;
+  --primary: 191 73% 22%;
+  --primary-foreground: 0 0% 100%;
+  --border: 36 16% 87%;
+  --input: 36 16% 87%;
+  --ring: 191 73% 22%;
+  --destructive: 9 46% 49%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 104 11% 50%;
+  --warning: 35 54% 43%;
+  min-height: 100vh;
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+  font-family: 'Hanken Grotesk', 'Avenir Next', 'Segoe UI', sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color-scheme: light;
+}
+
+.reticle-app * {
+  border-color: hsl(var(--border));
+}
+
+.reticle-app .hal-text {
+  letter-spacing: -0.015em;
+  font-weight: 600;
+}
+
+.reticle-app .hal-button {
+  border: 1px solid hsl(var(--primary));
+  border-radius: 0.25rem;
+  color: hsl(var(--primary));
+  background: transparent;
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.reticle-app .hal-button:hover {
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+}
+
+.reticle-app .reticle-primary-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px solid hsl(var(--primary));
+  border-radius: 0.25rem;
+  padding: 0.75rem 1.5rem;
+  color: hsl(var(--primary-foreground));
+  background: hsl(var(--primary));
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  transition: background-color 160ms ease;
+}
+
+.reticle-app .reticle-primary-action:hover {
+  background: hsl(191 73% 17%);
+}
+
+.reticle-container {
+  width: min(100% - 3rem, 80rem);
+  margin-inline: auto;
+}
+
+.reticle-mono {
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  letter-spacing: 0.045em;
+}
+
+.reticle-card {
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.375rem;
+  background: hsl(var(--card));
+}
+
+.reticle-label {
+  color: hsl(var(--muted-foreground));
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reticle-question-text {
+  color: hsl(var(--primary));
+  font-size: clamp(2rem, 4.1vw, 3.25rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.16;
+}
+
+.reticle-typewriter {
+  display: inline-flex;
+  align-items: baseline;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+}
+
+.reticle-typewriter-cursor {
+  display: inline-block;
+  width: 0.65rem;
+  height: 1em;
+  margin-left: 0.35rem;
+  background: hsl(var(--primary));
+  vertical-align: text-bottom;
+  animation: reticle-cursor-blink 1s step-end infinite;
+}
+
+@keyframes reticle-cursor-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.reticle-app .text-green-400 {
+  color: hsl(var(--success));
+}
+
+.reticle-app .text-yellow-400 {
+  color: hsl(var(--warning));
+}
+
+.reticle-app .text-red-400,
+.reticle-app .text-destructive {
+  color: hsl(var(--destructive));
+}
+
+@media (max-width: 640px) {
+  .reticle-container {
+    width: min(100% - 1.5rem, 80rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reticle-typewriter-cursor,
+  .reticle-app * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
 /* HAL-inspired aesthetic */
 .hal-text {
   letter-spacing: 0.1em;
