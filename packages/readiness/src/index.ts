@@ -255,6 +255,10 @@ function unresolvedForRequirement(requirement: Requirement): UnresolvedItem | nu
   };
 }
 
+function unresolvedKey(item: UnresolvedItem): string {
+  return `${item.category}|${[...item.sourceIds].sort().join('|')}|${item.prompt}`;
+}
+
 export function lintProjectSpec(input: ProjectSpec): ReadinessReport {
   const spec = { ...input, conflicts: input.conflicts ?? [], unresolved: input.unresolved ?? [] };
   const conflicts = detectConflicts(spec);
@@ -262,8 +266,10 @@ export function lintProjectSpec(input: ProjectSpec): ReadinessReport {
     .map(unresolvedForRequirement)
     .filter(Boolean) as UnresolvedItem[];
   const unresolved = [...spec.unresolved, ...generatedUnresolved]
+    .filter((item) => item.status !== 'SUPERSEDED' && item.authority !== 'SUPERSEDED')
     .filter(
-      (item, index, items) => items.findIndex((candidate) => candidate.id === item.id) === index
+      (item, index, items) =>
+        items.findIndex((candidate) => unresolvedKey(candidate) === unresolvedKey(item)) === index
     )
     .sort((left, right) => left.id.localeCompare(right.id));
   const checks: ReadinessCheck[] = [];

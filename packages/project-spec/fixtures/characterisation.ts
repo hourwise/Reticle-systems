@@ -190,6 +190,44 @@ export const phoenixC3CAcceptanceFixtures: PhoenixAcceptanceFixture[] = [
   },
 ];
 
+/** C3D progressive consumer journey fixture used for fresh characterisation. */
+export const phoenixC3DAcceptanceFixtures: PhoenixAcceptanceFixture[] = [
+  {
+    id: 'website-pickles-and-sausage',
+    type: 'WEBSITE',
+    answers: {
+      'common.project-name': 'Pickles and Sausage',
+      'common.primary-purpose': 'show-content',
+      'common.audience': 'Anyone',
+      'website.visitor-actions': [
+        'browse-content',
+        'upload-something',
+        'share',
+        'comment-interact',
+        'sign-in',
+        'search',
+        'filter-sort',
+      ],
+      'website.content-types': ['Photos', 'Video', 'Text or articles', 'Ratings'],
+      'website.content-ownership': 'both',
+      'website.auth': 'partial',
+      'website.page-proposal': 'CONFIRM:Home|Browse|Search|Upload|Sign in / account',
+      'website.stored-data-proposal':
+        'CONFIRM:Uploaded content|Who uploaded it|Visitor interactions|Account details',
+      'website.devices': ['Phone', 'Tablet', 'Computer'],
+      'website.seo': 'true',
+      'website.accessibility': 'baseline',
+      'common.references': 'NOT_YET',
+      'common.guidance': 'GUIDANCE_ASSISTED',
+    },
+    acceptanceNotes: [
+      'Consumer Website flow covers browsing, uploading, sharing, comments, accounts, search, filtering, and sorting.',
+      'Content includes photos, video, text or articles, and ratings with shared ownership.',
+      'References are added and classified after intake, before review.',
+    ],
+  },
+];
+
 /** The initial regression corpus named by the Phoenix build plan. */
 export const initialCharacterisationCorpus: CharacterisationFixture[] = [
   {

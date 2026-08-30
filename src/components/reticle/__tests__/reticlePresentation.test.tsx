@@ -113,4 +113,13 @@ describe('Reticle presentation contract', () => {
     });
     expect(onFile).toHaveBeenCalledWith(file);
   });
+
+  it('leads with friendly named colours and keeps exact entry advanced', () => {
+    render(<ReferenceTray onFile={vi.fn()} onUrl={vi.fn()} onColours={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Add colours' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Dark blue' })).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(/rgb\(/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Enter an exact colour' }));
+    expect(screen.getByPlaceholderText(/rgb\(/i)).toBeInTheDocument();
+  });
 });

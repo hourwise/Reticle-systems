@@ -151,7 +151,7 @@ Repeat these journeys in a real browser after clearing the local draft:
       information, choose Phone/Tablet/Computer, choose search discoverability and accessibility,
       optionally use References, and keep technical guidance on the assisted default. Verify that
       there is no early project essay, no framework or hosting question, and that `Here's what
-    Reticle understood` requires an explicit batch confirmation.
+      Reticle understood` requires an explicit batch confirmation.
 - [ ] Website — choose `Explain the options before I choose`; verify any technical explanation is
       human-readable and does not expose framework/provider jargon by default.
 - [ ] Website — choose `Let me specify the technology myself`; verify detailed frontend/hosting
@@ -171,3 +171,20 @@ Repeat these journeys in a real browser after clearing the local draft:
 
 Record only checks actually performed. Do not mark this section complete from jsdom tests or from
 the presence of the implementation alone.
+
+## C3D progressive consumer flow status
+
+The C3D remediation is implemented on the accepted C3C baseline. A new human browser journey has
+not yet been performed, so no C3D checklist item is marked complete and this document makes no
+automated browser-acceptance claim.
+
+The fresh journey to perform is Website — `Pickles and Sausage`: complete intake; verify the
+post-intake `Your first project definition is ready to review.` state; add a pasted screenshot,
+URL, and named colours; classify the references before review; verify no raw HEX appears until the
+exact path is opened; confirm the grouped review; verify the transition to Checks and absence of a
+premature `No deterministic checks are ready to confirm yet.` state; accept checks; accept the
+technology recommendation; inspect short Readiness and expand `See technical checks`; then export.
+Also verify the Website area list contains no Game-only areas and that normal stages contain no raw
+boundaries, IDs, rulesets, catalogues, or linter terminology.
+
+HUMAN PRODUCT ACCEPTANCE: NOT YET PERFORMED

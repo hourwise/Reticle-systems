@@ -122,3 +122,83 @@ ProjectSpec remains canonical. Human confirmation is authoritative; derived prop
 derived; uncertainty remains unresolved; delegation is explicit; stable IDs and revisions remain
 traceable; backtracking and profile switching recompute answer-derived state; evidence remains
 explicit; and exports remain deterministic.
+
+## C3D progressive consumer stages
+
+After the final intake answer, the workspace presents one current stage at a time:
+
+`DEFINE` → `REFERENCES` → `REVIEW` → `CHECKS` → `TECHNOLOGY` → `READINESS` → `EXPORT`.
+
+The References stage begins with `Your first project definition is ready to review.` and offers
+`Add references first`, `Review what Reticle understood`, and `Skip for now`. References are
+optional, but an added reference must receive a human area and significance classification before
+the Review stage can continue. Review groups plain-language statements and offers `Yes, that's
+right`, `Change something`, and `Review individually`. Confirming the visible requirement batch
+advances to Checks; confirming deterministic checks advances to Technology; explicitly accepting a
+technology recommendation advances to Readiness; and Readiness leads to Export.
+
+The reference question is deliberately plain: `Add anything that helps show what you mean`.
+Its supporting copy is `References are optional. Add screenshots, websites or colours when they
+help explain the direction.` Colour references start with `What colours do you have in mind?` and
+friendly named choices. Exact HEX/RGB/HSL input is an advanced path, not the normal first question.
+Colour significance reuses the existing evidence classification model: identity / very close,
+strong preference, inspiration only, avoid, or do not copy. There is no second colour authority
+model.
+
+Normal stages contain only the current decision and an essential project summary. ProjectSpec IDs,
+requirement IDs, rulesets, catalogues, revisions, raw enum values, and linter fields remain
+available only through Technical details or canonical exports. Optional skipped decisions do not
+become blocking readiness items. Current unresolved work is audited by source question or
+requirement, applicability, blocking status, and stable duplicate/superseded filtering.
+
+### Named colour vocabulary
+
+Reticle uses the versioned convenience vocabulary `1.0.0` in
+`DESCRIPTIVE_COLOUR_VOCABULARY` from `packages/evidence`. It includes friendly labels such as
+`Light green`, `Green`, `Dark green`, `Light blue`, `Blue`, `Dark blue`, `Light grey`, `Grey`,
+`Dark grey`, `White`, `Black`, `Cream`, `Red`, `Orange`, `Yellow`, `Purple`, `Pink`, `Brown`, and
+`Teal`. For example, `Dark blue` deterministically maps to `#17324D`.
+
+This is Reticle's stable convenience palette for reproducible project records, not universal
+truth about colour names. Evidence stores the original friendly label, canonical value, and
+vocabulary/version provenance; exact user input remains explicitly marked as exact.
+
+## C3D progressive consumer stages
+
+After the final intake answer, the workspace presents one current stage at a time:
+
+`DEFINE` → `REFERENCES` → `REVIEW` → `CHECKS` → `TECHNOLOGY` → `READINESS` → `EXPORT`.
+
+The References stage begins with `Your first project definition is ready to review.` and offers
+`Add references first`, `Review what Reticle understood`, and `Skip for now`. References are
+optional, but an added reference must receive a human area and significance classification before
+the Review stage can continue. Review groups plain-language statements and offers `Yes, that's
+right`, `Change something`, and `Review individually`. Confirming the visible requirement batch
+advances to Checks; confirming deterministic checks advances to Technology; explicitly accepting a
+technology recommendation advances to Readiness; and Readiness leads to Export.
+
+The reference question is deliberately plain: `Add anything that helps show what you mean`.
+Its supporting copy is `References are optional. Add screenshots, websites or colours when they
+help explain the direction.` Colour references start with `What colours do you have in mind?` and
+friendly named choices. Exact HEX/RGB/HSL input is an advanced path, not the normal first question.
+Colour significance reuses the existing evidence classification model: identity / very close,
+strong preference, inspiration only, avoid, or do not copy. There is no second colour authority
+model.
+
+Normal stages contain only the current decision and an essential project summary. ProjectSpec IDs,
+requirement IDs, rulesets, catalogues, revisions, raw enum values, and linter fields remain
+available only through Technical details or canonical exports. Optional skipped decisions do not
+become blocking readiness items. Current unresolved work is audited by source question or
+requirement, applicability, blocking status, and stable duplicate/superseded filtering.
+
+### Named colour vocabulary
+
+Reticle uses the versioned convenience vocabulary `1.0.0` in
+`DESCRIPTIVE_COLOUR_VOCABULARY` from `packages/evidence`. It includes friendly labels such as
+`Light green`, `Green`, `Dark green`, `Light blue`, `Blue`, `Dark blue`, `Light grey`, `Grey`,
+`Dark grey`, `White`, `Black`, `Cream`, `Red`, `Orange`, `Yellow`, `Purple`, `Pink`, `Brown`, and
+`Teal`. For example, `Dark blue` deterministically maps to `#17324D`.
+
+This is Reticle's stable convenience palette for reproducible project records, not universal
+truth about colour names. Evidence stores the original friendly label, canonical value, and
+vocabulary/version provenance; exact user input remains explicitly marked as exact.

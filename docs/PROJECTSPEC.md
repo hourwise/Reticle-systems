@@ -47,3 +47,15 @@ the TypeScript contract.
 Consumer-facing wording and grouping are presentation concerns. The canonical model continues to
 carry IDs, provenance, revision history, authority, unresolved work, and ruleset/catalogue
 metadata for audit and export; normal review surfaces disclose those details progressively.
+
+## C3D staged consumer flow
+
+The UI may stage the same canonical model as `DEFINE` → `REFERENCES` → `REVIEW` → `CHECKS` →
+`TECHNOLOGY` → `READINESS` → `EXPORT`. Staging changes presentation and explicit transition
+controls only. It does not create a second requirement, acceptance-criterion, evidence, colour, or
+technology authority model. Readiness audits current unresolved records, excludes superseded or
+duplicate entries, and counts only applicable blocking decisions.
+
+Named colour references retain the original friendly labels, canonical values, source, and
+descriptive vocabulary version. Reticle's named palette is a stable convenience vocabulary, not
+universal colour truth.

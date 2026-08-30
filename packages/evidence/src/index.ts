@@ -216,7 +216,193 @@ export function parseColourValues(input: string): string[] {
   return [...new Set(normalized as string[])];
 }
 
-export function createColourEvidence(values: string[]): EvidenceItem {
+export const DESCRIPTIVE_COLOUR_VOCABULARY_VERSION = '1.0.0';
+
+export interface DescriptiveColour {
+  label: string;
+  canonical: string;
+  vocabularyVersion: string;
+}
+
+/**
+ * Reticle's stable convenience palette. These labels are deliberately a
+ * product vocabulary, not a claim that ordinary colour descriptions have one
+ * universal objective value.
+ */
+export const DESCRIPTIVE_COLOUR_VOCABULARY: readonly DescriptiveColour[] = [
+  {
+    label: 'Light green',
+    canonical: '#A8D5BA',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Green',
+    canonical: '#5B8C5A',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Dark green',
+    canonical: '#1F4D3A',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Pale green',
+    canonical: '#CDE8D0',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Deep green',
+    canonical: '#1E5B3A',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Light blue',
+    canonical: '#B8D8F0',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  { label: 'Blue', canonical: '#4C78A8', vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION },
+  {
+    label: 'Dark blue',
+    canonical: '#17324D',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Pale blue',
+    canonical: '#D8ECF7',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Deep blue',
+    canonical: '#1D4E89',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  { label: 'Navy', canonical: '#1C2F4A', vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION },
+  {
+    label: 'Light grey',
+    canonical: '#D9DEE3',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  { label: 'Grey', canonical: '#8C959F', vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION },
+  {
+    label: 'Dark grey',
+    canonical: '#4B5563',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'White',
+    canonical: '#FFFFFF',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Black',
+    canonical: '#111111',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Cream',
+    canonical: '#F6E7C1',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Warm cream',
+    canonical: '#F1D6A8',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Off white',
+    canonical: '#FAF9F6',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  { label: 'Red', canonical: '#C94C4C', vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION },
+  {
+    label: 'Deep red',
+    canonical: '#8F2D2D',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Orange',
+    canonical: '#D9822B',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Yellow',
+    canonical: '#E7B93C',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Purple',
+    canonical: '#7C5CBF',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  { label: 'Pink', canonical: '#D66A9B', vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION },
+  {
+    label: 'Pale pink',
+    canonical: '#F3C6D8',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  {
+    label: 'Brown',
+    canonical: '#8B5E3C',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+  { label: 'Teal', canonical: '#2F8F83', vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION },
+  {
+    label: 'Dark teal',
+    canonical: '#145C5A',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  },
+];
+
+export interface ParsedColourInput {
+  labels: string[];
+  values: string[];
+  source: 'DESCRIPTIVE' | 'EXACT';
+  vocabularyVersion?: string;
+}
+
+export function lookupDescriptiveColour(label: string): DescriptiveColour | null {
+  const normalized = label.trim().toLowerCase();
+  return (
+    DESCRIPTIVE_COLOUR_VOCABULARY.find((colour) => colour.label.toLowerCase() === normalized) ??
+    null
+  );
+}
+
+/** Parse either Reticle's named palette or the explicitly advanced exact formats. */
+export function parseColourInput(input: string): ParsedColourInput {
+  const trimmed = input.trim();
+  if (!trimmed) throw new Error('Choose a colour or describe one briefly.');
+  if (/^#|^rgb\(|^hsl\(/i.test(trimmed)) {
+    const values = parseColourValues(trimmed);
+    return { labels: values, values, source: 'EXACT' };
+  }
+  const labels = trimmed
+    .split(/[,;\n]+/)
+    .map((label) => label.trim())
+    .filter(Boolean);
+  const colours = labels.map(lookupDescriptiveColour);
+  if (colours.some((colour) => colour === null)) {
+    throw new Error(
+      'That description is not in Reticle’s stable colour palette. Choose a named colour or enter an exact colour.'
+    );
+  }
+  const resolved = colours as DescriptiveColour[];
+  return {
+    labels: resolved.map((colour) => colour.label),
+    values: [...new Set(resolved.map((colour) => colour.canonical))],
+    source: 'DESCRIPTIVE',
+    vocabularyVersion: DESCRIPTIVE_COLOUR_VOCABULARY_VERSION,
+  };
+}
+
+export function createColourEvidence(
+  values: string[],
+  options: {
+    labels?: string[];
+    source?: 'DESCRIPTIVE' | 'EXACT';
+    vocabularyVersion?: string;
+  } = {}
+): EvidenceItem {
   const palette = [
     ...new Set(values.map((value) => normalizeColourValue(value)).filter(Boolean)),
   ] as string[];
@@ -226,8 +412,18 @@ export function createColourEvidence(values: string[]): EvidenceItem {
     type: 'TEXT_STATEMENT',
     source: 'User colour palette',
     hash: stableHash(`COLOUR_PALETTE|${canonical}`),
-    metadata: { format: 'HEX', count: palette.length, values: canonical },
+    metadata: {
+      format: 'HEX',
+      count: palette.length,
+      values: canonical,
+      ...(options.labels?.length ? { labels: options.labels.join('|') } : {}),
+      ...(options.source ? { source: options.source } : {}),
+      ...(options.vocabularyVersion ? { vocabularyVersion: options.vocabularyVersion } : {}),
+    },
     palette,
-    annotation: 'Explicit colour values supplied by the user.',
+    annotation:
+      options.source === 'DESCRIPTIVE'
+        ? 'Named colour selected from Reticle’s deterministic convenience palette.'
+        : 'Explicit colour values supplied by the user.',
   });
 }

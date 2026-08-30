@@ -6,7 +6,8 @@ C3B remain part of the existing versioned ProjectSpec contract.
 
 ## Authority and scope
 
-The normative local references are the version 3 / latest Stitch screens in `Design/`:
+The normative local references are the sealed version 3 / latest Stitch screenshots in
+`docs/ui-reference/`:
 
 - `reticle_define_before_you_build_3`
 - `start_new_project_3`
@@ -14,7 +15,8 @@ The normative local references are the version 3 / latest Stitch screens in `Des
 - `evidence_board_3`
 - `project_readiness_report_2`
 
-Earlier Stitch variants are reference material only. The implementation preserves the existing
+Earlier Stitch variants and the ignored full `Design/` export are reference/source material only.
+The implementation preserves the existing
 ProjectSpec, question-engine, requirement, evidence, technology-rule, readiness, compiler, and
 export semantics. Presentation components read those records; they do not invent readiness scores,
 confidence percentages, evidence interpretation, or technology acceptance.
@@ -212,3 +214,32 @@ avatar/utility icons are non-normative. They may be omitted or replaced when the
 accessibility or deterministic comprehension. No chatbot panel, AI assistant persona, fake progress
 indicator, model confidence display, remote font, or placeholder cloud integration is part of the
 Phoenix UI contract.
+
+## C3D consumer-stage implementation rules
+
+The normal definition flow is staged as `DEFINE` → `REFERENCES` → `REVIEW` → `CHECKS` →
+`TECHNOLOGY` → `READINESS` → `EXPORT`. Only the current stage and an essential project summary are
+shown. A later stage must not be rendered as a second full page below the current one.
+
+The References stage uses the exact heading `Add anything that helps show what you mean` and the
+copy `References are optional. Add screenshots, websites or colours when they help explain the
+direction.` The colour path leads with `What colours do you have in mind?`, friendly labels and
+swatches, and supports multiple selections. Native colour picking is preferred where practical;
+exact HEX/RGB/HSL entry is an advanced disclosure. Reference areas are filtered to the active
+Website or Game profile and the evidence type. Friendly significance labels map directly to the
+existing canonical evidence classifications; no parallel authority model may be introduced.
+
+Review is a grouped plain-language confirmation surface with `Yes, that's right`, `Change
+something`, and `Review individually`. Confirmation advances to Checks. Checks appear only after
+the requirement batch is confirmed and say `Reticle can already suggest how to check these.` They
+offer `Accept these checks`, `Review individually`, and a custom path headed `We need your help with
+these` / `What would prove this works?`. Technology appears only after Checks and keeps ruleset and
+catalogue values inside `Technical details`. Readiness follows Technology, leads with a short human
+attention list, and keeps the complete linter under `See technical checks`.
+
+The ignored full Stitch export remains historical/source material only. The accepted visual
+identity is not redesigned by C3D. Existing Phoenix domain semantics remain authoritative for
+behaviour, this document remains authoritative for implementation rules, the sealed PNGs remain
+normative visual references, `DESIGN.md` supplies approved design guidance, and the root
+`MANIFEST.sha256` identifies the sealed reference bytes. If screenshots and semantics disagree,
+semantic correctness wins.

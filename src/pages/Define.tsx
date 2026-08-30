@@ -30,6 +30,7 @@ import {
   createColourEvidence,
   createEvidence,
   hashBytes,
+  parseColourInput,
   parseColourValues,
   removeEvidenceFromSpec,
   upsertEvidence,
@@ -55,6 +56,9 @@ import PrecisionInspector from '@components/reticle/PrecisionInspector';
 import TechnologyDecisionCard from '@components/reticle/TechnologyDecisionCard';
 import TypewriterQuestion from '@components/reticle/TypewriterQuestion';
 import ReferenceTray from '@components/reticle/ReferenceTray';
+import ConsumerFlowWorkspace, {
+  type ConsumerStage,
+} from '@components/reticle/ConsumerFlowWorkspace';
 import { downloadPhoenixFile } from '@/lib/phoenixDownload';
 import { LOCAL_SPEC_KEY, loadPhoenixSpec, type PhoenixSavedState } from '@/lib/phoenixStorage';
 import { humanReadinessMessage, humanReadinessTitle } from '@/lib/readinessPresentation';
@@ -135,6 +139,9 @@ export default function Define() {
   const [constraintValue, setConstraintValue] = useState('');
   const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [consumerStage, setConsumerStage] = useState<ConsumerStage | null>(null);
+  const [confirmedRequirementCount, setConfirmedRequirementCount] = useState(0);
+  const [confirmedCriterionCount, setConfirmedCriterionCount] = useState(0);
 
   const currentQuestion = useMemo(() => {
     if (!spec) return null;
@@ -212,6 +219,7 @@ export default function Define() {
     const nextCompiled = compileProject(finalSpec);
     setSpec(finalSpec);
     setCompiled(nextCompiled);
+    setConsumerStage('REFERENCES');
     persist(nextCompiled);
   }
 
@@ -265,6 +273,9 @@ export default function Define() {
     setEditingQuestionId(null);
     setPendingProfile(null);
     setError(null);
+    setConsumerStage(null);
+    setConfirmedRequirementCount(0);
+    setConfirmedCriterionCount(0);
   }
 
   function resumeSavedProject(): void {
@@ -277,6 +288,11 @@ export default function Define() {
       getNextQuestion(profileQuestions, savedSpec.profile.answers, savedSpec.project.type)
         ? null
         : compileProject(savedSpec)
+    );
+    setConsumerStage(
+      getNextQuestion(profileQuestions, savedSpec.profile.answers, savedSpec.project.type)
+        ? null
+        : 'REFERENCES'
     );
     setError(null);
   }
@@ -313,6 +329,7 @@ export default function Define() {
   function editQuestion(questionId: string): void {
     if (!spec) return;
     setCompiled(null);
+    setConsumerStage(null);
     setEditingQuestionId(questionId);
     setError(null);
   }
@@ -363,6 +380,7 @@ export default function Define() {
     setCompiled(null);
     setEditingQuestionId(null);
     setPendingProfile(null);
+    setConsumerStage(null);
     persistSpec(switched);
   }
 
@@ -392,28 +410,35 @@ export default function Define() {
       blockedConsumerRequirementIds
     );
     if (result.confirmedIds.length === 0) return;
+    setConfirmedRequirementCount(result.confirmedIds.length);
     updateCompiled({
       ...compiled.spec,
       requirements: result.items,
       acceptanceCriteria: result.items.flatMap((item) => item.acceptanceCriteria),
     });
+    setConsumerStage('CHECKS');
   }
 
-  function confirmAcceptanceCriterion(requirementId: string): void {
+  function confirmAcceptanceCriterion(requirementId: string, textOverride?: string): void {
     if (!compiled) return;
     const requirement = compiled.spec.requirements.find((item) => item.id === requirementId);
     if (!requirement || requirement.lifecycle !== 'CONFIRMED') return;
     const text =
+      textOverride?.trim() ||
       criterionDrafts[requirementId]?.trim() ||
       `The implementation demonstrates: ${requirement.text}`;
     const requirements = compiled.spec.requirements.map((item) =>
       item.id === requirementId ? confirmAcceptanceCriterionRecord(item, text) : item
     );
+    const allMustCriteriaConfirmed = requirements
+      .filter((item) => item.priority === 'MUST' && item.lifecycle !== 'REJECTED')
+      .every((item) => item.acceptanceCriteria.at(-1)?.status === 'CONFIRMED');
     updateCompiled({
       ...compiled.spec,
       requirements,
       acceptanceCriteria: requirements.flatMap((item) => item.acceptanceCriteria),
     });
+    if (allMustCriteriaConfirmed) setConsumerStage('TECHNOLOGY');
   }
 
   function confirmSuggestedCriteria(): void {
@@ -431,11 +456,13 @@ export default function Define() {
       blockedConsumerRequirementIds
     );
     if (result.confirmedIds.length === 0) return;
+    setConfirmedCriterionCount(result.confirmedIds.length);
     updateCompiled({
       ...compiled.spec,
       requirements: result.items,
       acceptanceCriteria: result.items.flatMap((item) => item.acceptanceCriteria),
     });
+    setConsumerStage('TECHNOLOGY');
   }
 
   function saveRequirementRevision(requirementId: string): void {
@@ -465,6 +492,7 @@ export default function Define() {
     if (!compiled) return;
     const technologyDecisions = compiled.spec.technologyDecisions.map(acceptTechnologyDecision);
     updateCompiled({ ...compiled.spec, technologyDecisions });
+    setConsumerStage('READINESS');
   }
 
   function rejectTechnology(): void {
@@ -485,6 +513,7 @@ export default function Define() {
       decision.area === decisionArea ? acceptTechnologyAlternative(decision, name) : decision
     );
     updateCompiled({ ...compiled.spec, technologyDecisions });
+    setConsumerStage('READINESS');
   }
 
   async function addEvidenceFile(file: File): Promise<void> {
@@ -566,7 +595,12 @@ export default function Define() {
     const workingSpec = compiled?.spec ?? spec;
     if (!workingSpec) return;
     try {
-      const evidence = createColourEvidence(parseColourValues(value));
+      const parsed = parseColourInput(value);
+      const evidence = createColourEvidence(parsed.values, {
+        labels: parsed.labels,
+        source: parsed.source,
+        vocabularyVersion: parsed.vocabularyVersion,
+      });
       updateWorkingSpec({
         ...workingSpec,
         evidence: upsertEvidence(workingSpec.evidence, evidence),
@@ -606,6 +640,11 @@ export default function Define() {
         getNextQuestion(profileQuestions, parsed.spec.profile.answers, parsed.spec.project.type)
           ? null
           : compileProject(parsed.spec)
+      );
+      setConsumerStage(
+        getNextQuestion(profileQuestions, parsed.spec.profile.answers, parsed.spec.project.type)
+          ? null
+          : 'REFERENCES'
       );
       setError(null);
     } catch {
@@ -666,6 +705,9 @@ export default function Define() {
     setEvidenceAreaDrafts({});
     setConstraintValue('');
     setError(null);
+    setConsumerStage(null);
+    setConfirmedRequirementCount(0);
+    setConfirmedCriterionCount(0);
   }
 
   if (!profile || !spec) {
@@ -1182,11 +1224,54 @@ export default function Define() {
 
   if (!compiled) return null;
   const report = lintProjectSpec(compiled.spec);
-  const technology = compiled.spec.technologyDecisions[0];
   const blockedConsumerRequirementIds = [
     ...report.conflicts.flatMap((conflict) => conflict.relatedIds),
     ...compiled.spec.unresolved.flatMap((item) => item.relatedIds),
   ];
+  if (consumerStage) {
+    return (
+      <AppShell>
+        <ConsumerFlowWorkspace
+          compiled={compiled}
+          profile={profile}
+          report={report}
+          stage={consumerStage}
+          error={error}
+          evidenceBusy={evidenceBusy}
+          evidenceAreaDrafts={evidenceAreaDrafts}
+          setEvidenceAreaDrafts={setEvidenceAreaDrafts}
+          constraintKind={constraintKind}
+          constraintMode={constraintMode}
+          constraintValue={constraintValue}
+          setConstraintKind={setConstraintKind}
+          setConstraintMode={setConstraintMode}
+          setConstraintValue={setConstraintValue}
+          confirmedRequirementCount={confirmedRequirementCount}
+          confirmedCriterionCount={confirmedCriterionCount}
+          onStageChange={setConsumerStage}
+          onFile={addEvidenceFile}
+          onUrl={addReferenceUrl}
+          onColours={addColourReference}
+          onClassifyEvidence={classifyEvidenceItem}
+          onRemoveEvidence={removeEvidence}
+          onConfirmRequirements={confirmVisibleRequirements}
+          onConfirmRequirement={confirmRequirementStatement}
+          onConfirmCriteria={confirmSuggestedCriteria}
+          onConfirmCriterion={confirmAcceptanceCriterion}
+          onEditQuestion={editQuestion}
+          onAcceptTechnology={acceptTechnology}
+          onRejectTechnology={rejectTechnology}
+          onAlternative={selectTechnologyAlternative}
+          onChangeTechnologyPreference={editTechnicalChoice}
+          onAddConstraint={addConstraint}
+          onRemoveConstraint={removeConstraint}
+          onDownload={downloadPhoenixFile}
+          onReset={reset}
+        />
+      </AppShell>
+    );
+  }
+  const technology = compiled.spec.technologyDecisions[0];
   const visibleReviewRequirements = compiled.spec.requirements.filter(
     (requirement) =>
       requirement.lifecycle !== 'REJECTED' &&

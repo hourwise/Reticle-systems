@@ -1,5 +1,18 @@
 # Current Build Status
 
+## Phoenix C3D progressive consumer flow — 2026-08-30
+
+C3D is implemented as a bounded remediation on the accepted C3C baseline. The compiled definition
+workspace now presents the normal consumer journey progressively as DEFINE → REFERENCES → REVIEW →
+CHECKS → TECHNOLOGY → READINESS → EXPORT, with only the current stage visible. The reference tray
+uses friendly, multi-select named colours plus advanced exact input; descriptive values use the
+versioned Reticle convenience vocabulary `1.0.0` and preserve label/canonical/provenance metadata.
+Readiness keeps the short human action list primary and technical checks disclosed.
+
+The prior C3C browser journey was reported as failed. No new C3D human journey has been performed
+in this environment, so implementation evidence and automated tests must not be described as human
+product acceptance.
+
 ## Phoenix C3C consumer guided journey — 2026-08-30
 
 C3C is implementation-complete on the accepted C3B baseline. Fresh Website and Game journeys

@@ -1,5 +1,6 @@
 import { ClipboardPaste, Link as LinkIcon, Palette, UploadCloud } from 'lucide-react';
 import { useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent } from 'react';
+import { DESCRIPTIVE_COLOUR_VOCABULARY } from '@evidence';
 
 interface ReferenceTrayProps {
   disabled?: boolean;
@@ -15,9 +16,14 @@ export default function ReferenceTray({
   onColours,
 }: ReferenceTrayProps) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const colourPicker = useRef<HTMLInputElement>(null);
   const tray = useRef<HTMLDivElement>(null);
   const [url, setUrl] = useState('');
-  const [colours, setColours] = useState('');
+  const [selectedColours, setSelectedColours] = useState<string[]>([]);
+  const [customDescription, setCustomDescription] = useState('');
+  const [exactColours, setExactColours] = useState('');
+  const [pickedColour, setPickedColour] = useState('');
+  const [colourMode, setColourMode] = useState<'named' | 'describe' | 'exact'>('named');
   const [pasteHint, setPasteHint] = useState(false);
 
   function handleDrop(event: DragEvent<HTMLDivElement>): void {
@@ -46,11 +52,31 @@ export default function ReferenceTray({
     setUrl('');
   }
 
-  function submitColours(event: FormEvent<HTMLFormElement>): void {
+  function submitNamedColours(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    if (!colours.trim()) return;
-    void onColours(colours.trim());
-    setColours('');
+    if (selectedColours.length === 0) return;
+    void onColours(selectedColours.join(', '));
+    setSelectedColours([]);
+  }
+
+  function submitDescription(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (!customDescription.trim()) return;
+    void onColours(customDescription.trim());
+    setCustomDescription('');
+  }
+
+  function submitExactColours(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (!exactColours.trim()) return;
+    void onColours(exactColours.trim());
+    setExactColours('');
+  }
+
+  function addPickedColour(): void {
+    if (!pickedColour) return;
+    void onColours(pickedColour);
+    setPickedColour('');
   }
 
   return (
@@ -66,10 +92,12 @@ export default function ReferenceTray({
       <div className="flex items-start gap-3">
         <ClipboardPaste size={18} className="mt-0.5 text-primary" aria-hidden="true" />
         <div>
-          <h3 className="text-lg font-semibold text-primary">Reference tray</h3>
+          <h3 className="text-lg font-semibold text-primary">
+            Add anything that helps show what you mean
+          </h3>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Add references when they help explain the direction. Reticle records what you supplied;
-            it does not infer requirements from an image.
+            References are optional. Add screenshots, websites or colours when they help explain the
+            direction.
           </p>
         </div>
       </div>
@@ -84,7 +112,7 @@ export default function ReferenceTray({
           className="reticle-card flex min-h-24 flex-col items-start justify-between p-4 text-left disabled:opacity-50"
         >
           <ClipboardPaste size={18} aria-hidden="true" />
-          <span className="text-sm font-semibold">Paste screenshot</span>
+          <span className="text-sm font-semibold">Paste a screenshot</span>
           <span className="text-xs text-muted-foreground">
             {pasteHint ? 'Focus here, then press Ctrl+V.' : 'Use the clipboard in this tray.'}
           </span>
@@ -118,7 +146,7 @@ export default function ReferenceTray({
         >
           <LinkIcon size={18} aria-hidden="true" />
           <label htmlFor="reference-url" className="text-sm font-semibold">
-            Add website URL
+            Add a website
           </label>
           <div className="flex w-full gap-2">
             <input
@@ -136,28 +164,148 @@ export default function ReferenceTray({
           <span className="text-xs text-muted-foreground">Recorded as a URL; never fetched.</span>
         </form>
       </div>
-      <form onSubmit={submitColours} className="mt-4 border-t border-border pt-4">
+
+      <div className="mt-4 border-t border-border pt-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-primary">
           <Palette size={17} aria-hidden="true" />
-          <label htmlFor="reference-colours">Add colours</label>
+          <h4>What colours do you have in mind?</h4>
         </div>
-        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+        <p className="mt-1 text-xs text-muted-foreground">
+          Choose one or more named colours. Reticle keeps a small stable convenience palette so your
+          choices can be reproduced.
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
+          {DESCRIPTIVE_COLOUR_VOCABULARY.map((colour) => {
+            const selected = selectedColours.includes(colour.label);
+            return (
+              <button
+                key={colour.label}
+                type="button"
+                aria-pressed={selected}
+                disabled={disabled}
+                onClick={() =>
+                  setSelectedColours((values) =>
+                    selected
+                      ? values.filter((value) => value !== colour.label)
+                      : [...values, colour.label]
+                  )
+                }
+                className={`flex items-center gap-2 border px-2 py-2 text-left text-xs transition-colors hover:border-primary disabled:opacity-50 ${selected ? 'border-primary bg-muted' : 'border-border'}`}
+              >
+                <span
+                  className="h-4 w-4 shrink-0 rounded-full border border-border"
+                  style={{ backgroundColor: colour.canonical }}
+                  aria-hidden="true"
+                />
+                {colour.label}
+              </button>
+            );
+          })}
+        </div>
+        <form onSubmit={submitNamedColours} className="mt-3 flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            className="reticle-primary-action text-xs"
+            disabled={disabled || selectedColours.length === 0}
+          >
+            Add colours
+          </button>
+          <span className="text-xs text-muted-foreground">
+            {selectedColours.length > 0
+              ? `${selectedColours.length} selected`
+              : 'Select as many as you like'}
+          </span>
+        </form>
+
+        <div className="mt-4 flex flex-wrap gap-3">
+          <button
+            type="button"
+            className="hal-button text-xs"
+            disabled={disabled}
+            onClick={() => colourPicker.current?.click()}
+          >
+            Pick a colour
+          </button>
+          <button
+            type="button"
+            className="hal-button text-xs"
+            disabled={disabled}
+            onClick={() => setColourMode('describe')}
+          >
+            Describe another colour
+          </button>
+          <button
+            type="button"
+            className="hal-button text-xs"
+            disabled={disabled}
+            onClick={() => setColourMode('exact')}
+          >
+            Enter an exact colour
+          </button>
           <input
-            id="reference-colours"
-            value={colours}
-            onChange={(event) => setColours(event.target.value)}
-            placeholder="#1A2B3C, rgb(40, 50, 60), hsl(210, 20%, 30%)"
-            className="min-w-0 flex-1 border border-border bg-transparent px-3 py-2 text-sm focus:outline-none focus:border-primary"
+            ref={colourPicker}
+            type="color"
+            value={pickedColour || '#17324D'}
+            onChange={(event) => setPickedColour(event.target.value.toUpperCase())}
+            className="sr-only"
+            aria-label="Pick a colour"
             disabled={disabled}
           />
-          <button type="submit" className="hal-button text-xs" disabled={disabled}>
-            Add colour reference
-          </button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          Values are normalized to uppercase six-digit HEX and remain explicit user evidence.
-        </p>
-      </form>
+
+        {pickedColour && (
+          <div className="mt-3 flex flex-wrap items-center gap-3 border-l-2 border-primary pl-3">
+            <span className="text-sm">Custom colour</span>
+            <span
+              className="h-6 w-6 rounded-full border border-border"
+              style={{ backgroundColor: pickedColour }}
+              aria-label={`Selected colour ${pickedColour}`}
+            />
+            <span className="text-xs text-muted-foreground">{pickedColour}</span>
+            <button type="button" className="hal-button text-xs" onClick={addPickedColour}>
+              Add this colour
+            </button>
+          </div>
+        )}
+
+        {colourMode === 'describe' && (
+          <form onSubmit={submitDescription} className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <label htmlFor="reference-colour-description" className="sr-only">
+              Describe another colour
+            </label>
+            <input
+              id="reference-colour-description"
+              value={customDescription}
+              onChange={(event) => setCustomDescription(event.target.value)}
+              placeholder="For example: pale green"
+              className="min-w-0 flex-1 border border-border bg-transparent px-3 py-2 text-sm focus:outline-none focus:border-primary"
+              disabled={disabled}
+            />
+            <button type="submit" className="hal-button text-xs" disabled={disabled}>
+              Add description
+            </button>
+          </form>
+        )}
+
+        {colourMode === 'exact' && (
+          <form onSubmit={submitExactColours} className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <label htmlFor="reference-exact-colours" className="sr-only">
+              Enter an exact colour
+            </label>
+            <input
+              id="reference-exact-colours"
+              value={exactColours}
+              onChange={(event) => setExactColours(event.target.value)}
+              placeholder="#17324D, rgb(40, 50, 60), hsl(210, 20%, 30%)"
+              className="min-w-0 flex-1 border border-border bg-transparent px-3 py-2 text-sm focus:outline-none focus:border-primary"
+              disabled={disabled}
+            />
+            <button type="submit" className="hal-button text-xs" disabled={disabled}>
+              Add exact colour
+            </button>
+          </form>
+        )}
+      </div>
     </section>
   );
 }

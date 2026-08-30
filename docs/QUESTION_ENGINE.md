@@ -43,3 +43,19 @@ is never inferred from a general idea.
 hidden, unresolved, conflicting, or ineligible records. `confirmAcceptanceCriterionBatch()` is
 narrower: it accepts only provenance-linked `DERIVED` criteria marked `RULE_SUGGESTED` for visible,
 confirmed requirements. Both return confirmed and skipped IDs so the transition is auditable.
+
+## C3D progressive stages and colour input
+
+The post-intake consumer stages are `REFERENCES`, `REVIEW`, `CHECKS`, `TECHNOLOGY`, `READINESS`, and
+`EXPORT`, following the `DEFINE` question sequence. Stage transitions are explicit UI actions;
+rendering a compiled ProjectSpec does not implicitly confirm requirements, criteria, or technology.
+References are optional. If present, they are classified before the grouped review. Review
+confirmation advances to Checks, the deterministic criterion batch advances to Technology, and an
+explicit technology acceptance advances to Readiness.
+
+Named colours are parsed by the deterministic `DESCRIPTIVE_COLOUR_VOCABULARY` version `1.0.0`.
+The vocabulary maps friendly labels to fixed canonical values (for example, `Dark blue` to
+`#17324D`). Colour evidence retains labels, canonical palette values, source (`DESCRIPTIVE` or
+`EXACT`), and vocabulary version when applicable. The palette is Reticle's stable convenience
+vocabulary, not a universal interpretation of natural-language colour. Exact HEX/RGB/HSL parsing
+remains supported through the advanced path.
