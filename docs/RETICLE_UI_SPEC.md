@@ -18,6 +18,20 @@ ProjectSpec, question-engine, requirement, evidence, technology-rule, readiness,
 export semantics. Presentation components read those records; they do not invent readiness scores,
 confidence percentages, evidence interpretation, or technology acceptance.
 
+The authority chain for this sealed reference set is explicit:
+
+1. Existing Phoenix domain semantics are authoritative for behaviour.
+2. This document is authoritative for Reticle Intelligent Precision implementation rules.
+3. `docs/ui-reference/*.png` are the normative visual references.
+4. `docs/ui-reference/DESIGN.md` supplies the approved design-system guidance.
+5. `docs/ui-reference/MANIFEST.sha256` identifies the sealed reference set and its exact bytes.
+6. The ignored full Stitch export is historical/source material only; it is not required to
+   reproduce the approved UI direction.
+
+If a prototype screenshot conflicts with semantic behaviour, semantic correctness wins. Prototype
+mock data, auth/account imagery, notifications, old dates, and prototype-only content are not
+required product behaviour.
+
 ## Visual system
 
 Reticle uses a warm, light, paper-like canvas with white cards and restrained stone borders.
