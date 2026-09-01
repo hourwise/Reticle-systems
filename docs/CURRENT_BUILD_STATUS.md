@@ -1,5 +1,18 @@
 # Current Build Status
 
+## Phoenix C5C consumer portable-project journey — 2026-09-01
+
+C5C adds a bounded local save/open journey around the accepted C5A/C5B
+pipeline. The Export stage offers **Save portable project** with a calm
+disclosure that the file includes locally stored evidence. The home/new-project
+surface offers **Open portable project**, validates and previews a selected
+`.reticle` file before the explicit **Open this project** action, and maps
+invalid, tampered, incomplete, and collision results into consumer wording.
+The adapter does not duplicate bundle/container validation or create authority;
+import restores the canonical ProjectSpec and C4D sources locally. C5C human
+product acceptance has not been performed; C3D human product acceptance remains
+deferred.
+
 ## Phoenix C5B deterministic `.reticle` project container — 2026-09-01
 
 C5B adds a deterministic physical ZIP-compatible container around the

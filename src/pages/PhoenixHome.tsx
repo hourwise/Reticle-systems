@@ -1,6 +1,7 @@
 import { ArrowRight, FileOutput, GitBranch, ListChecks, ShieldCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import AppShell from '@components/reticle/AppShell';
+import PortableProjectControls from '@components/reticle/PortableProjectControls';
 import TypewriterQuestion from '@components/reticle/TypewriterQuestion';
 
 const FEATURES = [
@@ -38,6 +39,8 @@ const FEATURES = [
 ];
 
 export default function PhoenixHome() {
+  const navigate = useNavigate();
+
   return (
     <AppShell>
       <div className="reticle-container flex flex-col gap-16 py-16 sm:py-24">
@@ -55,6 +58,14 @@ export default function PhoenixHome() {
           <Link to="/define" className="reticle-primary-action mt-2">
             Define a project <ArrowRight size={17} aria-hidden="true" />
           </Link>
+        </section>
+
+        <section className="mx-auto w-full max-w-3xl">
+          <PortableProjectControls
+            showSave={false}
+            onImported={() => navigate('/define', { state: { portableProjectOpened: true } })}
+            onAlreadyPresent={() => navigate('/define', { state: { portableProjectOpened: true } })}
+          />
         </section>
 
         <section

@@ -14,6 +14,7 @@ import type { CompiledProject } from '@compiler';
 import type { ReadinessReport } from '@readiness';
 import ExportCard from '@components/reticle/ExportCard';
 import EvidencePromotionControls from '@components/reticle/EvidencePromotionControls';
+import PortableProjectControls from '@components/reticle/PortableProjectControls';
 import ReferenceTray from '@components/reticle/ReferenceTray';
 import TechnologyDecisionCard from '@components/reticle/TechnologyDecisionCard';
 import { eligibleConsumerRequirements, groupConsumerRequirements } from '@/lib/consumerReview';
@@ -919,6 +920,7 @@ export default function ConsumerFlowWorkspace({
             implementation.
           </p>
         </div>
+        <PortableProjectControls spec={spec} showOpen={false} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {Object.entries(compiled.files).map(([name, contents]) => (
             <ExportCard

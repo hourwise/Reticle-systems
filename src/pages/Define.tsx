@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   getNextQuestion,
   getRelevantQuestions,
@@ -71,6 +71,7 @@ import ReferenceTray from '@components/reticle/ReferenceTray';
 import ConsumerFlowWorkspace, {
   type ConsumerStage,
 } from '@components/reticle/ConsumerFlowWorkspace';
+import PortableProjectControls from '@components/reticle/PortableProjectControls';
 import { downloadPhoenixFile } from '@/lib/phoenixDownload';
 import {
   EVIDENCE_SOURCE_MAX_BYTES,
@@ -136,6 +137,8 @@ const EXPORT_DESCRIPTIONS: Record<string, string> = {
 };
 
 export default function Define() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<ProjectType | null>(null);
   const [spec, setSpec] = useState<ProjectSpec | null>(null);
   const [compiled, setCompiled] = useState<CompiledProject | null>(null);
@@ -165,6 +168,32 @@ export default function Define() {
   const [confirmedRequirementCount, setConfirmedRequirementCount] = useState(0);
   const [confirmedCriterionCount, setConfirmedCriterionCount] = useState(0);
 
+  const restoreLocalSources = useCallback(async (nextSpec: ProjectSpec): Promise<void> => {
+    const restored = await restoreLocalEvidenceSources(nextSpec);
+    setTextSources(restored.textSources);
+    setEvidenceSourceStatuses(restored.statuses);
+  }, []);
+
+  const openProjectInWorkspace = useCallback(
+    (nextSpec: ProjectSpec): void => {
+      const needsMoreDefinition = Boolean(
+        getNextQuestion(profileQuestions, nextSpec.profile.answers, nextSpec.project.type)
+      );
+      setSavedState({ spec: nextSpec, error: null });
+      setProfile(nextSpec.project.type);
+      setSpec(nextSpec);
+      setEditingQuestionId(null);
+      setPendingProfile(null);
+      setCompiled(needsMoreDefinition ? null : compileProject(nextSpec));
+      setConsumerStage(needsMoreDefinition ? null : 'REFERENCES');
+      setTextSources({});
+      setEvidenceSourceStatuses({});
+      void restoreLocalSources(nextSpec);
+      setError(null);
+    },
+    [restoreLocalSources]
+  );
+
   const currentQuestion = useMemo(() => {
     if (!spec) return null;
     if (editingQuestionId) {
@@ -172,6 +201,25 @@ export default function Define() {
     }
     return getNextQuestion(profileQuestions, spec.profile.answers, spec.project.type);
   }, [editingQuestionId, spec]);
+
+  const shouldAutoOpenPortable =
+    typeof location.state === 'object' &&
+    location.state !== null &&
+    (location.state as { portableProjectOpened?: boolean }).portableProjectOpened === true;
+
+  useEffect(() => {
+    if (!shouldAutoOpenPortable || !savedSpec || profile || spec) return;
+    openProjectInWorkspace(savedSpec);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [
+    location.pathname,
+    navigate,
+    openProjectInWorkspace,
+    profile,
+    savedSpec,
+    shouldAutoOpenPortable,
+    spec,
+  ]);
 
   const relevantQuestionCount = useMemo(() => {
     if (!spec) return 0;
@@ -226,12 +274,6 @@ export default function Define() {
   function persistSpec(nextSpec: ProjectSpec): void {
     localStorage.setItem(LOCAL_SPEC_KEY, compileProject(nextSpec).files['project-spec.json']);
     setSavedState({ spec: nextSpec, error: null });
-  }
-
-  async function restoreLocalSources(nextSpec: ProjectSpec): Promise<void> {
-    const restored = await restoreLocalEvidenceSources(nextSpec);
-    setTextSources(restored.textSources);
-    setEvidenceSourceStatuses(restored.statuses);
   }
 
   function completeProject(candidate: ProjectSpec): void {
@@ -310,24 +352,7 @@ export default function Define() {
 
   function resumeSavedProject(): void {
     if (!savedSpec) return;
-    setProfile(savedSpec.project.type);
-    setSpec(savedSpec);
-    setEditingQuestionId(null);
-    setPendingProfile(null);
-    setCompiled(
-      getNextQuestion(profileQuestions, savedSpec.profile.answers, savedSpec.project.type)
-        ? null
-        : compileProject(savedSpec)
-    );
-    setConsumerStage(
-      getNextQuestion(profileQuestions, savedSpec.profile.answers, savedSpec.project.type)
-        ? null
-        : 'REFERENCES'
-    );
-    setTextSources({});
-    setEvidenceSourceStatuses({});
-    void restoreLocalSources(savedSpec);
-    setError(null);
+    openProjectInWorkspace(savedSpec);
   }
 
   function updateCompiled(nextSpec: ProjectSpec): void {
@@ -950,6 +975,13 @@ export default function Define() {
                 aria-label="Import ProjectSpec JSON"
               />
             </label>
+            <PortableProjectControls
+              showSave={false}
+              onImported={openProjectInWorkspace}
+              onAlreadyPresent={() => {
+                if (savedSpec) openProjectInWorkspace(savedSpec);
+              }}
+            />
             {savedSpec && (
               <div className="border border-border p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
