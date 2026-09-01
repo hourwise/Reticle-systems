@@ -23,6 +23,7 @@ export default defineConfig({
       '@compiler': path.resolve(__dirname, './packages/compiler/src'),
       '@evidence': path.resolve(__dirname, './packages/evidence/src'),
       '@requirements': path.resolve(__dirname, './packages/requirements/src'),
+      '@portable-bundle': path.resolve(__dirname, './packages/portable-bundle/src'),
     },
   },
   test: {

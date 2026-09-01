@@ -31,7 +31,8 @@
       "@readiness": ["packages/readiness/src/index.ts"],
       "@compiler": ["packages/compiler/src/index.ts"],
       "@evidence": ["packages/evidence/src/index.ts"],
-      "@requirements": ["packages/requirements/src/index.ts"]
+      "@requirements": ["packages/requirements/src/index.ts"],
+      "@portable-bundle": ["packages/portable-bundle/src/index.ts"]
     }
   },
   "include": ["src", "packages/**/*.ts"],

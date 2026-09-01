@@ -113,3 +113,19 @@ not claim encryption at rest; it relies on the browser's local storage boundary
 and makes no cloud-synchronization promise. Browser storage clearing or
 private/incognito storage lifetime can remove local custody while leaving an
 exported or separately saved ProjectSpec intact.
+
+## C5A portable bundle boundary
+
+C5A adds a logical portable project bundle described in
+[PORTABLE_PROJECT_BUNDLE.md](PORTABLE_PROJECT_BUNDLE.md). It uses this same
+EvidenceSourceStore for source restoration; it does not create a second blob
+store. A bundle includes the original source bytes, while canonical
+`project-spec.json` still contains only hashes, derived facts, and provenance.
+
+Bundle export requires every evidence item with a C4A/C4B/C4E derived source
+projection to be `AVAILABLE` and hash-verified. Bundle import rehashes every
+supplied source and restores it only after the complete manifest and
+ProjectSpec validation succeeds. It deduplicates identical hashes and uses
+bounded rollback for newly installed sources if source or ProjectSpec storage
+fails. Local source availability remains non-canonical: adding, removing, or
+restoring a source does not change `canonicalDigest`.

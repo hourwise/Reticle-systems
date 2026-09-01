@@ -1,5 +1,17 @@
 # Current Build Status
 
+## Phoenix C5A deterministic portable project bundle core — 2026-09-01
+
+C5A defines a fully local logical portable bundle containing normalized
+canonical ProjectSpec state, a deterministic versioned manifest, and verified
+original source bytes outside ProjectSpec. Export requires complete C4D source
+closure and deduplicates sources by content hash. Import validates the complete
+bundle, ProjectSpec canonical digest, evidence linkage, source sizes, and every
+source hash before restoring an empty local environment; collisions and
+storage failures are explicit and bounded. The core does not add archive
+packaging, network transfer, execution, or authority transitions. C3D human
+product acceptance remains deferred.
+
 ## Phoenix C4E deterministic local HTML evidence — 2026-09-01
 
 C4E adds a separate versioned `htmlFacts` projection for bounded, local-only

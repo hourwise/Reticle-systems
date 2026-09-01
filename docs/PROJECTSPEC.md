@@ -123,3 +123,20 @@ scripts, styles, and bounded colour literals. The projection participates in
 the complete canonical ProjectSpec digest when present, but raw HTML bytes
 remain exclusively in the C4D local source store. C4C promotion remains the
 only authority bridge.
+
+## C5A logical portable project bundle
+
+The logical portable bundle is documented in
+[PORTABLE_PROJECT_BUNDLE.md](PORTABLE_PROJECT_BUNDLE.md). It contains a
+normalized complete ProjectSpec, a deterministic versioned manifest, and
+verified original source bytes. Source bytes remain outside ProjectSpec and
+the bundle representation does not participate in `canonicalDigest`.
+
+The manifest repeats the ProjectSpec schema version, project ID, and
+`canonicalDigest`, then describes the complete local-source closure by
+content-addressed hash, exact byte size, content type, and linked evidence
+IDs. Import recomputes and verifies all of these values before restoring an
+empty local environment. Identical sources are represented once while their
+evidence relationships remain distinct. Import preserves all existing
+authority, citations, promotions, lifecycles, and derived projections without
+automatic re-extraction or authority escalation.
