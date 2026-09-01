@@ -177,6 +177,7 @@ export default function EvidencePromotionControls({
   const hasTextRecords = Boolean(
     evidence.textFacts?.headings.length || evidence.textFacts?.lists.length
   );
+  const hasHtmlFacts = evidence.htmlFacts?.status === 'EXTRACTED';
 
   function resetTargetSelections(): void {
     setCategory(null);
@@ -240,6 +241,14 @@ export default function EvidencePromotionControls({
       setCitationAndReset(createWholeEvidenceCitation(evidence), 'Whole image');
     } catch {
       setCitationAndReset(null, 'The whole image is no longer available.');
+    }
+  }
+
+  function selectWholeHtml(): void {
+    try {
+      setCitationAndReset(createWholeEvidenceCitation(evidence), 'Whole HTML file');
+    } catch {
+      setCitationAndReset(null, 'The HTML evidence is no longer available.');
     }
   }
 
@@ -405,6 +414,18 @@ export default function EvidencePromotionControls({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+        {hasHtmlFacts && (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-primary">Observed HTML evidence to cite</p>
+            <button
+              type="button"
+              onClick={selectWholeHtml}
+              className="block w-full border border-border px-3 py-2 text-left text-xs"
+            >
+              Whole HTML file
+            </button>
           </div>
         )}
         <p className="text-xs text-muted-foreground">

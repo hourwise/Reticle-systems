@@ -28,14 +28,9 @@ export const EVIDENCE_PROMOTION_TARGETS = [
 ] as const;
 
 export type EvidencePromotionTarget = (typeof EVIDENCE_PROMOTION_TARGETS)[number];
-export type RequirementWordingOrigin =
-  | 'EXACT_EVIDENCE_SURFACE'
-  | 'USER_EDITED_FROM_EVIDENCE';
+export type RequirementWordingOrigin = 'EXACT_EVIDENCE_SURFACE' | 'USER_EDITED_FROM_EVIDENCE';
 export type ExtractedColourSignificance =
-  | 'PART_OF_IDENTITY'
-  | 'STRONG_PREFERENCE'
-  | 'INSPIRATION_ONLY'
-  | 'AVOID';
+  'PART_OF_IDENTITY' | 'STRONG_PREFERENCE' | 'INSPIRATION_ONLY' | 'AVOID';
 
 export interface TextEvidenceSelection {
   startOffset: number;
@@ -109,7 +104,10 @@ export interface EvidencePromotionResult {
   error: string | null;
 }
 
-type CitationEvidence = Pick<EvidenceItem, 'id' | 'hash' | 'imageFacts' | 'textFacts'>;
+type CitationEvidence = Pick<
+  EvidenceItem,
+  'id' | 'hash' | 'imageFacts' | 'textFacts' | 'htmlFacts'
+>;
 
 const REQUIREMENT_CATEGORIES: readonly RequirementCategory[] = [
   'FUNCTIONAL',
@@ -154,7 +152,7 @@ const COLOUR_SIGNIFICANCE_CLASSIFICATIONS: Record<
 };
 
 function extractionFor(evidence: CitationEvidence) {
-  return evidence.imageFacts ?? evidence.textFacts;
+  return evidence.imageFacts ?? evidence.textFacts ?? evidence.htmlFacts;
 }
 
 function validInteger(value: number): boolean {
@@ -170,7 +168,10 @@ function invalidCitation(message: string): CitationValidationResult {
   };
 }
 
-function staleCitation(message: string, extractorVersionMatches: boolean): CitationValidationResult {
+function staleCitation(
+  message: string,
+  extractorVersionMatches: boolean
+): CitationValidationResult {
   return { valid: false, status: 'STALE', message, extractorVersionMatches };
 }
 
@@ -200,9 +201,7 @@ export function validateEvidenceCitation(
   if (citation.evidenceId !== evidence.id) {
     return invalidCitation('Citation evidence ID does not match the evidence item.');
   }
-  if (
-    citation.sourceContentHash.trim().toLowerCase() !== evidence.hash.trim().toLowerCase()
-  ) {
+  if (citation.sourceContentHash.trim().toLowerCase() !== evidence.hash.trim().toLowerCase()) {
     return invalidCitation('Citation source content hash does not match the evidence bytes.');
   }
 
@@ -277,7 +276,7 @@ export function createTextEvidenceCitation(
   evidence: Pick<EvidenceItem, 'id' | 'hash' | 'textFacts'>,
   selection: TextEvidenceSelection,
   normalizedText?: string
-): Extract< EvidenceCitation, { kind: 'TEXT_RANGE' }> {
+): Extract<EvidenceCitation, { kind: 'TEXT_RANGE' }> {
   if (!evidence.textFacts) throw new Error('Text extraction facts are required for a citation.');
   const citation: Extract<EvidenceCitation, { kind: 'TEXT_RANGE' }> = {
     kind: 'TEXT_RANGE',
@@ -298,7 +297,7 @@ export function createTextEvidenceCitation(
 
 /** Create a whole-item citation for an extracted image or text projection. */
 export function createWholeEvidenceCitation(
-  evidence: Pick<EvidenceItem, 'id' | 'hash' | 'imageFacts' | 'textFacts'>
+  evidence: Pick<EvidenceItem, 'id' | 'hash' | 'imageFacts' | 'textFacts' | 'htmlFacts'>
 ): Extract<EvidenceCitation, { kind: 'WHOLE_EVIDENCE' }> {
   const facts = extractionFor(evidence);
   if (!facts || facts.status !== 'EXTRACTED') {
@@ -330,7 +329,8 @@ export function createImageColourCitation(
     value: canonical,
   };
   const validation = validateEvidenceCitation(evidence, citation);
-  if (!validation.valid) throw new Error(validation.message ?? 'Image colour citation is not valid.');
+  if (!validation.valid)
+    throw new Error(validation.message ?? 'Image colour citation is not valid.');
   return citation;
 }
 
@@ -357,7 +357,8 @@ function preparePromotion(
   citation: EvidenceCitation
 ): { evidence: EvidenceItem; error: string | null } {
   const evidence = spec.evidence.find((item) => item.id === evidenceId);
-  if (!evidence) return { evidence: {} as EvidenceItem, error: 'The source evidence no longer exists.' };
+  if (!evidence)
+    return { evidence: {} as EvidenceItem, error: 'The source evidence no longer exists.' };
   if (citation.evidenceId !== evidenceId) {
     return { evidence, error: 'The citation does not belong to the selected evidence.' };
   }
@@ -415,9 +416,7 @@ export function promoteEvidenceToRequirement(
     return failure(spec, input.target, 'Edited wording is required when edit mode is selected.');
   }
   const wordingOrigin: RequirementWordingOrigin =
-    input.wording === 'EXACT'
-      ? 'EXACT_EVIDENCE_SURFACE'
-      : 'USER_EDITED_FROM_EVIDENCE';
+    input.wording === 'EXACT' ? 'EXACT_EVIDENCE_SURFACE' : 'USER_EDITED_FROM_EVIDENCE';
   const entityId = stableId(
     'req-promotion',
     input.evidenceId,
@@ -468,8 +467,14 @@ export function promoteEvidenceToProjectNote(
   const text = normalizeText(
     input.text ?? (input.citation.kind === 'TEXT_RANGE' ? input.citation.surfaceText : '')
   );
-  if (!text) return failure(spec, input.target, 'A project note needs text from the evidence or the user.');
-  const entityId = stableId('note-promotion', input.evidenceId, evidenceCitationKey(input.citation), text);
+  if (!text)
+    return failure(spec, input.target, 'A project note needs text from the evidence or the user.');
+  const entityId = stableId(
+    'note-promotion',
+    input.evidenceId,
+    evidenceCitationKey(input.citation),
+    text
+  );
   const duplicate = spec.projectNotes?.find(
     (note) => note.id === entityId && note.text === text && hasCitation(note, input.citation)
   );
@@ -550,10 +555,15 @@ export function promoteEvidenceToConstraint(
     return failure(spec, input.target, 'Choose a valid project boundary type.');
   }
   if (input.mode !== 'MUST' && input.mode !== 'MUST_NOT') {
-    return failure(spec, input.target, 'Choose whether the boundary is required or must be avoided.');
+    return failure(
+      spec,
+      input.target,
+      'Choose whether the boundary is required or must be avoided.'
+    );
   }
   const value = normalizeText(input.value);
-  if (!value) return failure(spec, input.target, 'A project boundary needs a human-supplied detail.');
+  if (!value)
+    return failure(spec, input.target, 'A project boundary needs a human-supplied detail.');
   const entityId = stableId(
     'constraint-promotion',
     input.evidenceId,
@@ -647,7 +657,9 @@ export function promoteExtractedColour(
       evidence: [...spec.evidence, promotedColour],
       visual: {
         ...spec.visual,
-        referenceEvidenceIds: [...new Set([...spec.visual.referenceEvidenceIds, promotedColour.id])],
+        referenceEvidenceIds: [
+          ...new Set([...spec.visual.referenceEvidenceIds, promotedColour.id]),
+        ],
       },
     },
     input.evidenceId,
@@ -694,10 +706,7 @@ function rejectRequirementCandidate(requirement: Requirement): Requirement {
   };
 }
 
-export type RemovablePromotionTarget = Exclude<
-  EvidencePromotionTarget,
-  'EXTRACTED_COLOUR'
->;
+export type RemovablePromotionTarget = Exclude<EvidencePromotionTarget, 'EXTRACTED_COLOUR'>;
 
 /** Remove an unconfirmed promotion while preserving source evidence and facts. */
 export function removePromotedCandidate(

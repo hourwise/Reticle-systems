@@ -151,6 +151,7 @@
             },
             "imageFacts": { "$ref": "#/$defs/imageExtractionResult" },
             "textFacts": { "$ref": "#/$defs/textExtractionResult" },
+            "htmlFacts": { "$ref": "#/$defs/htmlExtractionResult" },
             "annotations": { "type": "array" },
             "classifications": { "type": "array" },
             "relationships": { "type": "array" }
@@ -376,6 +377,249 @@
         "line": { "type": "integer", "minimum": 1 },
         "startOffset": { "type": "integer", "minimum": 0 },
         "endOffset": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlExtractionResult": {
+      "type": "object",
+      "required": [
+        "evidenceId",
+        "authority",
+        "extractorVersion",
+        "sourceContentHash",
+        "format",
+        "byteSize",
+        "encoding",
+        "doctypePresent",
+        "counts",
+        "headings",
+        "landmarks",
+        "ariaRoles",
+        "links",
+        "media",
+        "forms",
+        "controls",
+        "buttons",
+        "scripts",
+        "stylesheets",
+        "styleBlockCount",
+        "colourLiterals",
+        "status",
+        "warnings"
+      ],
+      "properties": {
+        "evidenceId": { "type": "string", "minLength": 1 },
+        "authority": { "const": "EXTRACTED" },
+        "extractorVersion": { "type": "string", "minLength": 1 },
+        "sourceContentHash": { "type": "string", "minLength": 1 },
+        "format": { "const": "HTML" },
+        "byteSize": { "type": "integer", "minimum": 0 },
+        "encoding": { "const": "UTF-8" },
+        "doctypePresent": { "type": "boolean" },
+        "title": { "type": "string" },
+        "lang": { "type": "string" },
+        "metaCharset": { "type": "string" },
+        "metaViewport": { "type": "string" },
+        "metaDescription": { "type": "string" },
+        "canonicalLinkHref": { "type": "string" },
+        "baseHref": { "type": "string" },
+        "counts": { "$ref": "#/$defs/htmlStructuralCounts" },
+        "headings": { "type": "array", "items": { "$ref": "#/$defs/htmlHeading" } },
+        "landmarks": { "type": "array", "items": { "$ref": "#/$defs/htmlLandmark" } },
+        "ariaRoles": { "type": "array", "items": { "$ref": "#/$defs/htmlAriaRole" } },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/htmlLink" } },
+        "media": { "type": "array", "items": { "$ref": "#/$defs/htmlMedia" } },
+        "forms": { "type": "array", "items": { "$ref": "#/$defs/htmlForm" } },
+        "controls": { "type": "array", "items": { "$ref": "#/$defs/htmlControl" } },
+        "buttons": { "type": "array", "items": { "$ref": "#/$defs/htmlButton" } },
+        "scripts": { "type": "array", "items": { "$ref": "#/$defs/htmlScript" } },
+        "stylesheets": { "type": "array", "items": { "$ref": "#/$defs/htmlStylesheet" } },
+        "styleBlockCount": { "type": "integer", "minimum": 0 },
+        "colourLiterals": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/htmlColourLiteral" }
+        },
+        "status": { "enum": ["EXTRACTED", "UNSUPPORTED", "FAILED"] },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "error": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "htmlStructuralCounts": {
+      "type": "object",
+      "required": [
+        "elements",
+        "headings",
+        "links",
+        "media",
+        "forms",
+        "controls",
+        "buttons",
+        "scripts",
+        "stylesheets",
+        "styleBlocks",
+        "landmarks",
+        "classAttributes",
+        "idAttributes",
+        "eventHandlerAttributes"
+      ],
+      "properties": {
+        "elements": { "type": "integer", "minimum": 0 },
+        "headings": { "type": "integer", "minimum": 0 },
+        "links": { "type": "integer", "minimum": 0 },
+        "media": { "type": "integer", "minimum": 0 },
+        "forms": { "type": "integer", "minimum": 0 },
+        "controls": { "type": "integer", "minimum": 0 },
+        "buttons": { "type": "integer", "minimum": 0 },
+        "scripts": { "type": "integer", "minimum": 0 },
+        "stylesheets": { "type": "integer", "minimum": 0 },
+        "styleBlocks": { "type": "integer", "minimum": 0 },
+        "landmarks": { "type": "integer", "minimum": 0 },
+        "classAttributes": { "type": "integer", "minimum": 0 },
+        "idAttributes": { "type": "integer", "minimum": 0 },
+        "eventHandlerAttributes": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlHeading": {
+      "type": "object",
+      "required": ["level", "text", "order"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "text": { "type": "string" },
+        "id": { "type": "string" },
+        "order": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlLandmark": {
+      "type": "object",
+      "required": ["tag", "order"],
+      "properties": {
+        "tag": { "enum": ["HEADER", "NAV", "MAIN", "SECTION", "ARTICLE", "ASIDE", "FOOTER"] },
+        "role": { "type": "string" },
+        "order": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlAriaRole": {
+      "type": "object",
+      "required": ["tag", "role", "order"],
+      "properties": {
+        "tag": { "type": "string" },
+        "role": { "type": "string" },
+        "order": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlLink": {
+      "type": "object",
+      "required": ["text", "order"],
+      "properties": {
+        "text": { "type": "string" },
+        "href": { "type": "string" },
+        "target": { "type": "string" },
+        "rel": { "type": "string" },
+        "kind": {
+          "enum": [
+            "ABSOLUTE_HTTP",
+            "ABSOLUTE_HTTPS",
+            "RELATIVE",
+            "FRAGMENT",
+            "MAILTO",
+            "TEL",
+            "JAVASCRIPT",
+            "DATA",
+            "OTHER"
+          ]
+        },
+        "order": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlMedia": {
+      "type": "object",
+      "required": ["tag", "order"],
+      "properties": {
+        "tag": { "enum": ["IMG", "PICTURE", "SOURCE", "VIDEO", "AUDIO"] },
+        "src": { "type": "string" },
+        "srcset": { "type": "string" },
+        "alt": { "type": "string" },
+        "width": { "type": "string" },
+        "height": { "type": "string" },
+        "loading": { "type": "string" },
+        "order": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlForm": {
+      "type": "object",
+      "required": ["controlCount", "order"],
+      "properties": {
+        "method": { "type": "string" },
+        "action": { "type": "string" },
+        "controlCount": { "type": "integer", "minimum": 0 },
+        "order": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlControl": {
+      "type": "object",
+      "required": ["tag", "required", "order"],
+      "properties": {
+        "tag": { "enum": ["INPUT", "TEXTAREA", "SELECT", "BUTTON"] },
+        "type": { "type": "string" },
+        "name": { "type": "string" },
+        "required": { "type": "boolean" },
+        "autocomplete": { "type": "string" },
+        "placeholder": { "type": "string" },
+        "text": { "type": "string" },
+        "formOrder": { "type": "integer", "minimum": 0 },
+        "order": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlButton": {
+      "type": "object",
+      "required": ["text", "order"],
+      "properties": {
+        "text": { "type": "string" },
+        "type": { "type": "string" },
+        "name": { "type": "string" },
+        "formOrder": { "type": "integer", "minimum": 0 },
+        "order": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlScript": {
+      "type": "object",
+      "required": ["module", "inline", "order"],
+      "properties": {
+        "src": { "type": "string" },
+        "type": { "type": "string" },
+        "module": { "type": "boolean" },
+        "inline": { "type": "boolean" },
+        "order": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlStylesheet": {
+      "type": "object",
+      "required": ["order"],
+      "properties": {
+        "href": { "type": "string" },
+        "order": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "htmlColourLiteral": {
+      "type": "object",
+      "required": ["source", "raw", "canonical", "order"],
+      "properties": {
+        "source": { "enum": ["STYLE_ATTRIBUTE", "STYLE_BLOCK"] },
+        "raw": { "type": "string" },
+        "canonical": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+        "order": { "type": "integer", "minimum": 0 }
       },
       "additionalProperties": false
     },

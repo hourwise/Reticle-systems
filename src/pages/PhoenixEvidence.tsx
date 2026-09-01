@@ -227,6 +227,43 @@ export default function PhoenixEvidence() {
                             </p>
                           </div>
                         )}
+                        {item.htmlFacts && (
+                          <div
+                            className="space-y-3 border-t border-border pt-3"
+                            aria-label="HTML facts"
+                          >
+                            <div>
+                              <p className="reticle-label">HTML facts</p>
+                              {item.htmlFacts.status === 'EXTRACTED' ? (
+                                <div className="mt-1 space-y-1 text-sm text-foreground">
+                                  <p>
+                                    Observed in this HTML file: {item.htmlFacts.counts.elements}{' '}
+                                    elements · {item.htmlFacts.counts.headings} headings ·{' '}
+                                    {item.htmlFacts.counts.links} links ·{' '}
+                                    {item.htmlFacts.counts.media} media references ·{' '}
+                                    {item.htmlFacts.counts.forms} forms
+                                  </p>
+                                  {item.htmlFacts.title !== undefined && (
+                                    <p>Title: {item.htmlFacts.title || '(empty)'}</p>
+                                  )}
+                                </div>
+                              ) : (
+                                <p className="mt-1 text-sm text-destructive">
+                                  {item.htmlFacts.error ?? 'Observable HTML facts are unavailable.'}
+                                </p>
+                              )}
+                            </div>
+                            {item.htmlFacts.colourLiterals.length > 0 && (
+                              <p className="text-xs text-muted-foreground">
+                                Observed colour literals: {item.htmlFacts.colourLiterals.length}
+                              </p>
+                            )}
+                            <p className="reticle-mono text-xs text-muted-foreground">
+                              {item.htmlFacts.status} · HTML extractor{' '}
+                              {item.htmlFacts.extractorVersion}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </article>
                   );

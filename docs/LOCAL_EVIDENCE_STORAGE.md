@@ -8,7 +8,7 @@ inspect, re-extract, or validate provenance. This is evidence custody, not a
 new authority model.
 
 The canonical `ProjectSpec` contains the evidence ID, source content hash,
-derived C4A/C4B facts, classifications, citations, promotions, and project
+derived C4A/C4B/C4E facts, classifications, citations, promotions, and project
 relationships. It never contains raw source bytes. The local source store
 contains only original bytes and minimal content metadata. Source availability
 is not ProjectSpec state and does not affect `canonicalDigest`.
@@ -76,7 +76,7 @@ These stores are separate authorities, so there is no distributed transaction:
 ## Reload, text citations, and re-extraction
 
 Loading a saved ProjectSpec performs a best-effort lookup for evidence with
-image or text facts. Verified text bytes are decoded using the C4B UTF-8 and
+image, text, or HTML facts. Verified text bytes are decoded using the C4B UTF-8 and
 LF-normalized coordinate rules; no second normalized-text copy is stored.
 Existing text citations can therefore be validated and precise promotion can
 continue after a browser restart when the source is available.

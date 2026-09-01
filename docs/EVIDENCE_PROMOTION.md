@@ -152,3 +152,10 @@ source by its content hash so an existing citation and precise promotion can
 continue without re-import. Missing local bytes make provenance visibly
 unavailable but do not erase a promotion or its human authority. See
 [LOCAL_EVIDENCE_STORAGE.md](LOCAL_EVIDENCE_STORAGE.md).
+
+HTML evidence follows the same boundary. C4C may explicitly cite the whole
+HTML file (and later bounded HTML records) when its local source or derived
+facts are available, but headings, links, button labels, and literal HTML
+colours remain `EXTRACTED` until a human chooses a promotion target and
+supplies any required meaning. A literal HTML string such as `Must work
+offline` is never mined into a requirement or constraint.

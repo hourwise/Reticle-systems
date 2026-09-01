@@ -3,7 +3,9 @@ import {
   attachTextExtraction,
   decodeNormalizedText,
   extractImageFactsForEvidence,
+  extractHtmlFactsForEvidence,
   extractTextFactsForEvidence,
+  attachHtmlExtraction,
 } from '@evidence';
 import type { EvidenceItem, ProjectSpec } from '@project-spec';
 import {
@@ -24,7 +26,7 @@ export interface LocalEvidenceReextractionResult {
 }
 
 function requiresLocalSource(evidence: EvidenceItem): boolean {
-  return Boolean(evidence.textFacts || evidence.imageFacts);
+  return Boolean(evidence.textFacts || evidence.imageFacts || evidence.htmlFacts);
 }
 
 /** Restore only ephemeral source projections; canonical ProjectSpec is not changed. */
@@ -87,6 +89,10 @@ export async function reextractLocalEvidence(
     if (evidence.imageFacts) {
       const facts = await extractImageFactsForEvidence(evidence, result.source.bytes);
       return { evidence: attachImageExtraction(evidence, facts), status: 'AVAILABLE' };
+    }
+    if (evidence.htmlFacts) {
+      const facts = await extractHtmlFactsForEvidence(evidence, result.source.bytes);
+      return { evidence: attachHtmlExtraction(evidence, facts), status: 'AVAILABLE' };
     }
     if (evidence.textFacts) {
       const facts = await extractTextFactsForEvidence(

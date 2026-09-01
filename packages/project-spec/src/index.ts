@@ -101,10 +101,7 @@ export type ConstraintKind =
   | 'CUSTOM';
 export type ConstraintMode = 'MUST' | 'MUST_NOT';
 
-export type EvidenceCitation =
-  | TextEvidenceCitation
-  | WholeEvidenceCitation
-  | ImageFactCitation;
+export type EvidenceCitation = TextEvidenceCitation | WholeEvidenceCitation | ImageFactCitation;
 
 export interface TextEvidenceCitation {
   kind: 'TEXT_RANGE';
@@ -273,6 +270,161 @@ export interface TextExtractionResult {
   error?: string;
 }
 
+export type HtmlExtractionStatus = 'EXTRACTED' | 'UNSUPPORTED' | 'FAILED';
+export type HtmlLinkKind =
+  | 'ABSOLUTE_HTTP'
+  | 'ABSOLUTE_HTTPS'
+  | 'RELATIVE'
+  | 'FRAGMENT'
+  | 'MAILTO'
+  | 'TEL'
+  | 'JAVASCRIPT'
+  | 'DATA'
+  | 'OTHER';
+export type HtmlMediaTag = 'IMG' | 'PICTURE' | 'SOURCE' | 'VIDEO' | 'AUDIO';
+export type HtmlControlTag = 'INPUT' | 'TEXTAREA' | 'SELECT' | 'BUTTON';
+export type HtmlLandmarkTag =
+  'HEADER' | 'NAV' | 'MAIN' | 'SECTION' | 'ARTICLE' | 'ASIDE' | 'FOOTER';
+export type HtmlColourSource = 'STYLE_ATTRIBUTE' | 'STYLE_BLOCK';
+
+export interface HtmlStructuralCounts {
+  elements: number;
+  headings: number;
+  links: number;
+  media: number;
+  forms: number;
+  controls: number;
+  buttons: number;
+  scripts: number;
+  stylesheets: number;
+  styleBlocks: number;
+  landmarks: number;
+  classAttributes: number;
+  idAttributes: number;
+  eventHandlerAttributes: number;
+}
+
+export interface HtmlHeadingFact {
+  level: number;
+  text: string;
+  id?: string;
+  order: number;
+}
+
+export interface HtmlLandmarkFact {
+  tag: HtmlLandmarkTag;
+  role?: string;
+  order: number;
+}
+
+export interface HtmlAriaRoleFact {
+  tag: string;
+  role: string;
+  order: number;
+}
+
+export interface HtmlLinkFact {
+  text: string;
+  href?: string;
+  target?: string;
+  rel?: string;
+  kind?: HtmlLinkKind;
+  order: number;
+}
+
+export interface HtmlMediaFact {
+  tag: HtmlMediaTag;
+  src?: string;
+  srcset?: string;
+  alt?: string;
+  width?: string;
+  height?: string;
+  loading?: string;
+  order: number;
+}
+
+export interface HtmlFormFact {
+  method?: string;
+  action?: string;
+  controlCount: number;
+  order: number;
+}
+
+export interface HtmlControlFact {
+  tag: HtmlControlTag;
+  type?: string;
+  name?: string;
+  required: boolean;
+  autocomplete?: string;
+  placeholder?: string;
+  text?: string;
+  formOrder?: number;
+  order: number;
+}
+
+export interface HtmlButtonFact {
+  text: string;
+  type?: string;
+  name?: string;
+  formOrder?: number;
+  order: number;
+}
+
+export interface HtmlScriptFact {
+  src?: string;
+  type?: string;
+  module: boolean;
+  inline: boolean;
+  order: number;
+}
+
+export interface HtmlStylesheetFact {
+  href?: string;
+  order: number;
+}
+
+export interface HtmlColourLiteralFact {
+  source: HtmlColourSource;
+  raw: string;
+  canonical: string;
+  order: number;
+}
+
+/** Deterministic, non-executing facts derived from one local HTML byte stream. */
+export interface HtmlExtractionResult {
+  evidenceId: string;
+  authority: 'EXTRACTED';
+  extractorVersion: string;
+  sourceContentHash: string;
+  format: 'HTML';
+  byteSize: number;
+  encoding: 'UTF-8';
+  doctypePresent: boolean;
+  title?: string;
+  lang?: string;
+  metaCharset?: string;
+  metaViewport?: string;
+  metaDescription?: string;
+  canonicalLinkHref?: string;
+  baseHref?: string;
+  counts: HtmlStructuralCounts;
+  headings: HtmlHeadingFact[];
+  landmarks: HtmlLandmarkFact[];
+  ariaRoles: HtmlAriaRoleFact[];
+  links: HtmlLinkFact[];
+  media: HtmlMediaFact[];
+  forms: HtmlFormFact[];
+  controls: HtmlControlFact[];
+  buttons: HtmlButtonFact[];
+  scripts: HtmlScriptFact[];
+  stylesheets: HtmlStylesheetFact[];
+  styleBlockCount: number;
+  colourLiterals: HtmlColourLiteralFact[];
+  status: HtmlExtractionStatus;
+  warnings: string[];
+  error?: string;
+}
+
 export interface EvidenceItem extends Trace {
   type: EvidenceType;
   hash: string;
@@ -284,6 +436,8 @@ export interface EvidenceItem extends Trace {
   imageFacts?: ImageExtractionResult;
   /** Optional deterministic structure facts derived from text bytes; never a human interpretation. */
   textFacts?: TextExtractionResult;
+  /** Optional deterministic HTML structure facts; never a human interpretation. */
+  htmlFacts?: HtmlExtractionResult;
   annotations: string[];
   classifications: Array<{
     classification: EvidenceClassification;
@@ -631,6 +785,30 @@ function normalizeTextFacts(
   };
 }
 
+function normalizeHtmlFacts(
+  htmlFacts: HtmlExtractionResult | undefined
+): HtmlExtractionResult | undefined {
+  if (!htmlFacts) return undefined;
+  const byOrder = <T extends { order: number }>(items: T[]): T[] =>
+    [...items].sort((left, right) => left.order - right.order);
+  return {
+    ...htmlFacts,
+    counts: { ...htmlFacts.counts },
+    headings: byOrder(htmlFacts.headings.map((heading) => ({ ...heading }))),
+    landmarks: byOrder(htmlFacts.landmarks.map((landmark) => ({ ...landmark }))),
+    ariaRoles: byOrder(htmlFacts.ariaRoles.map((role) => ({ ...role }))),
+    links: byOrder(htmlFacts.links.map((link) => ({ ...link }))),
+    media: byOrder(htmlFacts.media.map((media) => ({ ...media }))),
+    forms: byOrder(htmlFacts.forms.map((form) => ({ ...form }))),
+    controls: byOrder(htmlFacts.controls.map((control) => ({ ...control }))),
+    buttons: byOrder(htmlFacts.buttons.map((button) => ({ ...button }))),
+    scripts: byOrder(htmlFacts.scripts.map((script) => ({ ...script }))),
+    stylesheets: byOrder(htmlFacts.stylesheets.map((stylesheet) => ({ ...stylesheet }))),
+    colourLiterals: byOrder(htmlFacts.colourLiterals.map((colour) => ({ ...colour }))),
+    warnings: [...htmlFacts.warnings],
+  };
+}
+
 function normalizeSourceCitations(
   citations: EvidenceCitation[] | undefined
 ): EvidenceCitation[] | undefined {
@@ -658,6 +836,7 @@ export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
       palette: item.palette ? [...new Set(item.palette)] : undefined,
       imageFacts: normalizeImageFacts(item.imageFacts),
       textFacts: normalizeTextFacts(item.textFacts),
+      htmlFacts: normalizeHtmlFacts(item.htmlFacts),
       annotations: [...item.annotations].sort(),
       relationships: [...item.relationships].sort(),
       classifications: [...item.classifications]
@@ -888,6 +1067,30 @@ const TEXT_EXTRACTION_STATUSES = ['EXTRACTED', 'UNSUPPORTED', 'FAILED'] as const
 const TEXT_LIST_KINDS = ['ORDERED', 'UNORDERED'] as const;
 const TEXT_URL_SOURCES = ['PLAIN', 'MARKDOWN_LINK'] as const;
 const TEXT_COLOUR_SYNTAXES = ['HEX', 'RGB', 'HSL'] as const;
+const HTML_EXTRACTION_STATUSES = ['EXTRACTED', 'UNSUPPORTED', 'FAILED'] as const;
+const HTML_LINK_KINDS = [
+  'ABSOLUTE_HTTP',
+  'ABSOLUTE_HTTPS',
+  'RELATIVE',
+  'FRAGMENT',
+  'MAILTO',
+  'TEL',
+  'JAVASCRIPT',
+  'DATA',
+  'OTHER',
+] as const;
+const HTML_MEDIA_TAGS = ['IMG', 'PICTURE', 'SOURCE', 'VIDEO', 'AUDIO'] as const;
+const HTML_CONTROL_TAGS = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'] as const;
+const HTML_LANDMARK_TAGS = [
+  'HEADER',
+  'NAV',
+  'MAIN',
+  'SECTION',
+  'ARTICLE',
+  'ASIDE',
+  'FOOTER',
+] as const;
+const HTML_COLOUR_SOURCES = ['STYLE_ATTRIBUTE', 'STYLE_BLOCK'] as const;
 const EVIDENCE_CLASSIFICATIONS = [
   'LIKE',
   'DISLIKE',
@@ -1052,7 +1255,10 @@ function isRequirement(value: unknown): value is Requirement {
     value.acceptanceCriteria.every(isAcceptanceCriterion) &&
     isStringArray(value.tags) &&
     (value.wordingOrigin === undefined ||
-      isOneOf(value.wordingOrigin, ['EXACT_EVIDENCE_SURFACE', 'USER_EDITED_FROM_EVIDENCE'] as const))
+      isOneOf(value.wordingOrigin, [
+        'EXACT_EVIDENCE_SURFACE',
+        'USER_EDITED_FROM_EVIDENCE',
+      ] as const))
   );
 }
 
@@ -1176,6 +1382,180 @@ function isTextExtractionResult(value: unknown): value is TextExtractionResult {
   );
 }
 
+function isHtmlExtractionResult(value: unknown): value is HtmlExtractionResult {
+  if (!isRecord(value)) return false;
+  const nonNegativeInteger = (candidate: unknown): candidate is number =>
+    typeof candidate === 'number' && Number.isInteger(candidate) && candidate >= 0;
+  const optionalString = (candidate: unknown): boolean =>
+    candidate === undefined || typeof candidate === 'string';
+  const ordered = (candidate: unknown): candidate is Record<string, unknown> =>
+    isRecord(candidate) && nonNegativeInteger(candidate.order);
+  const counts = value.counts;
+  const countsValid =
+    isRecord(counts) &&
+    [
+      'elements',
+      'headings',
+      'links',
+      'media',
+      'forms',
+      'controls',
+      'buttons',
+      'scripts',
+      'stylesheets',
+      'styleBlocks',
+      'landmarks',
+      'classAttributes',
+      'idAttributes',
+      'eventHandlerAttributes',
+    ].every((key) => nonNegativeInteger(counts[key]));
+  const headingsValid =
+    Array.isArray(value.headings) &&
+    value.headings.every(
+      (heading: unknown) =>
+        ordered(heading) &&
+        typeof heading.level === 'number' &&
+        Number.isInteger(heading.level) &&
+        heading.level >= 1 &&
+        heading.level <= 6 &&
+        typeof heading.text === 'string' &&
+        optionalString(heading.id)
+    );
+  const landmarksValid =
+    Array.isArray(value.landmarks) &&
+    value.landmarks.every(
+      (landmark: unknown) =>
+        ordered(landmark) &&
+        isOneOf(landmark.tag, HTML_LANDMARK_TAGS) &&
+        optionalString(landmark.role)
+    );
+  const ariaRolesValid =
+    Array.isArray(value.ariaRoles) &&
+    value.ariaRoles.every(
+      (role: unknown) =>
+        ordered(role) && typeof role.tag === 'string' && typeof role.role === 'string'
+    );
+  const linksValid =
+    Array.isArray(value.links) &&
+    value.links.every(
+      (link: unknown) =>
+        ordered(link) &&
+        typeof link.text === 'string' &&
+        optionalString(link.href) &&
+        optionalString(link.target) &&
+        optionalString(link.rel) &&
+        (link.kind === undefined || isOneOf(link.kind, HTML_LINK_KINDS))
+    );
+  const mediaValid =
+    Array.isArray(value.media) &&
+    value.media.every(
+      (media: unknown) =>
+        ordered(media) &&
+        isOneOf(media.tag, HTML_MEDIA_TAGS) &&
+        optionalString(media.src) &&
+        optionalString(media.srcset) &&
+        optionalString(media.alt) &&
+        optionalString(media.width) &&
+        optionalString(media.height) &&
+        optionalString(media.loading)
+    );
+  const formsValid =
+    Array.isArray(value.forms) &&
+    value.forms.every(
+      (form: unknown) =>
+        ordered(form) &&
+        optionalString(form.method) &&
+        optionalString(form.action) &&
+        nonNegativeInteger(form.controlCount)
+    );
+  const controlsValid =
+    Array.isArray(value.controls) &&
+    value.controls.every(
+      (control: unknown) =>
+        ordered(control) &&
+        isOneOf(control.tag, HTML_CONTROL_TAGS) &&
+        optionalString(control.type) &&
+        optionalString(control.name) &&
+        typeof control.required === 'boolean' &&
+        optionalString(control.autocomplete) &&
+        optionalString(control.placeholder) &&
+        optionalString(control.text) &&
+        (control.formOrder === undefined || nonNegativeInteger(control.formOrder))
+    );
+  const buttonsValid =
+    Array.isArray(value.buttons) &&
+    value.buttons.every(
+      (button: unknown) =>
+        ordered(button) &&
+        typeof button.text === 'string' &&
+        optionalString(button.type) &&
+        optionalString(button.name) &&
+        (button.formOrder === undefined || nonNegativeInteger(button.formOrder))
+    );
+  const scriptsValid =
+    Array.isArray(value.scripts) &&
+    value.scripts.every(
+      (script: unknown) =>
+        ordered(script) &&
+        optionalString(script.src) &&
+        optionalString(script.type) &&
+        typeof script.module === 'boolean' &&
+        typeof script.inline === 'boolean'
+    );
+  const stylesheetsValid =
+    Array.isArray(value.stylesheets) &&
+    value.stylesheets.every(
+      (stylesheet: unknown) => ordered(stylesheet) && optionalString(stylesheet.href)
+    );
+  const coloursValid =
+    Array.isArray(value.colourLiterals) &&
+    value.colourLiterals.every(
+      (colour: unknown) =>
+        ordered(colour) &&
+        isOneOf(colour.source, HTML_COLOUR_SOURCES) &&
+        typeof colour.raw === 'string' &&
+        /^#[0-9A-F]{6}$/.test(String(colour.canonical))
+    );
+  const byteSizeValid =
+    typeof value.byteSize === 'number' && Number.isInteger(value.byteSize) && value.byteSize >= 0;
+  return (
+    typeof value.evidenceId === 'string' &&
+    value.evidenceId.length > 0 &&
+    value.authority === 'EXTRACTED' &&
+    typeof value.extractorVersion === 'string' &&
+    value.extractorVersion.length > 0 &&
+    typeof value.sourceContentHash === 'string' &&
+    value.sourceContentHash.length > 0 &&
+    value.format === 'HTML' &&
+    byteSizeValid &&
+    value.encoding === 'UTF-8' &&
+    typeof value.doctypePresent === 'boolean' &&
+    optionalString(value.title) &&
+    optionalString(value.lang) &&
+    optionalString(value.metaCharset) &&
+    optionalString(value.metaViewport) &&
+    optionalString(value.metaDescription) &&
+    optionalString(value.canonicalLinkHref) &&
+    optionalString(value.baseHref) &&
+    countsValid &&
+    headingsValid &&
+    landmarksValid &&
+    ariaRolesValid &&
+    linksValid &&
+    mediaValid &&
+    formsValid &&
+    controlsValid &&
+    buttonsValid &&
+    scriptsValid &&
+    stylesheetsValid &&
+    nonNegativeInteger(value.styleBlockCount) &&
+    coloursValid &&
+    isOneOf(value.status, HTML_EXTRACTION_STATUSES) &&
+    isStringArray(value.warnings) &&
+    (value.error === undefined || typeof value.error === 'string')
+  );
+}
+
 function isEvidence(value: unknown): value is EvidenceItem {
   return (
     isRecord(value) &&
@@ -1193,6 +1573,10 @@ function isEvidence(value: unknown): value is EvidenceItem {
       (isTextExtractionResult(value.textFacts) &&
         value.textFacts.evidenceId === value.id &&
         value.textFacts.sourceContentHash === value.hash)) &&
+    (value.htmlFacts === undefined ||
+      (isHtmlExtractionResult(value.htmlFacts) &&
+        value.htmlFacts.evidenceId === value.id &&
+        value.htmlFacts.sourceContentHash === value.hash)) &&
     isStringArray(value.annotations) &&
     isStringArray(value.relationships) &&
     Array.isArray(value.classifications) &&

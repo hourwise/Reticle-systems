@@ -23,6 +23,10 @@ Important invariants:
 - supported text/document evidence may retain a versioned `textFacts` projection
   with `EXTRACTED` authority; it is linked to the evidence ID and content hash
   and records structure rather than human intent;
+- supported local HTML evidence may retain a separate versioned `htmlFacts`
+  projection with `EXTRACTED` authority; it records bounded source structure,
+  never executes or fetches resources, and does not infer framework or project
+  intent;
 - every `MUST` requirement needs human confirmation and confirmed acceptance criteria;
 - technology recommendations remain `RECOMMENDED_NOT_ACCEPTED` until the user accepts them;
 - technology decisions retain an explicit user decision record for accepting the
@@ -101,7 +105,7 @@ represent the complete canonical ProjectSpec state.
 
 ## C4D local evidence source storage
 
-Original image and text evidence bytes are stored separately from ProjectSpec
+Original image, text, and HTML evidence bytes are stored separately from ProjectSpec
 in the versioned, browser-local IndexedDB store described in
 [LOCAL_EVIDENCE_STORAGE.md](LOCAL_EVIDENCE_STORAGE.md). ProjectSpec stores the
 source hash and derived projections, never raw binary bytes. Adding, removing,
@@ -109,3 +113,13 @@ or restoring a local source does not change `canonicalDigest`; changing a
 versioned derived extraction projection may change it according to the C4A/C4B
 model. Local availability is reported separately as `AVAILABLE`, `MISSING`,
 `CORRUPT`, or `UNSUPPORTED` and cannot change evidence authority.
+
+## C4E deterministic local HTML evidence
+
+HTML structure is an optional derived projection on `EvidenceItem`, documented
+in [HTML_EVIDENCE_EXTRACTION.md](HTML_EVIDENCE_EXTRACTION.md). Its canonical
+records include literal metadata, headings, links, media references, forms,
+scripts, styles, and bounded colour literals. The projection participates in
+the complete canonical ProjectSpec digest when present, but raw HTML bytes
+remain exclusively in the C4D local source store. C4C promotion remains the
+only authority bridge.

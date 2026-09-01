@@ -30,8 +30,11 @@ import {
   createColourEvidence,
   createEvidence,
   attachImageExtraction,
+  attachHtmlExtraction,
   extractImageFactsForEvidence,
+  extractHtmlFactsForEvidence,
   hashBytes,
+  htmlExtractionFailureMessage,
   imageExtractionFailureMessage,
   parseColourInput,
   parseColourValues,
@@ -549,15 +552,24 @@ export default function Define() {
   async function addEvidenceFile(file: File): Promise<void> {
     const workingSpec = compiled?.spec ?? spec;
     if (!workingSpec) return;
-    const isMarkdownFile = file.type === 'text/markdown' || /\.(md|markdown)$/i.test(file.name);
-    const contentType = isMarkdownFile ? 'text/markdown' : file.type || 'application/octet-stream';
+    const extensionFallback = !file.type || file.type === 'application/octet-stream';
+    const isMarkdownFile =
+      file.type === 'text/markdown' || (extensionFallback && /\.(md|markdown)$/i.test(file.name));
+    const isHtmlFile =
+      file.type === 'text/html' || (extensionFallback && /\.html?$/i.test(file.name));
+    const contentType = isMarkdownFile
+      ? 'text/markdown'
+      : isHtmlFile
+        ? 'text/html'
+        : file.type || 'application/octet-stream';
     const allowedType =
       file.type.startsWith('image/') ||
       file.type === 'application/pdf' ||
       file.type === 'text/plain' ||
-      isMarkdownFile;
+      isMarkdownFile ||
+      isHtmlFile;
     if (!allowedType || file.size > EVIDENCE_SOURCE_MAX_BYTES) {
-      setError('Choose an image, PDF, Markdown, or text file no larger than 10 MB.');
+      setError('Choose an image, PDF, Markdown, HTML, or text file no larger than 10 MB.');
       return;
     }
     setError(null);
@@ -589,9 +601,11 @@ export default function Define() {
       const evidenceWithFacts =
         type === 'IMAGE'
           ? attachImageExtraction(evidence, await extractImageFactsForEvidence(evidence, bytes))
-          : type === 'DOCUMENT'
-            ? attachTextExtraction(evidence, await extractTextFactsForEvidence(evidence, bytes))
-            : evidence;
+          : isHtmlFile
+            ? attachHtmlExtraction(evidence, await extractHtmlFactsForEvidence(evidence, bytes))
+            : type === 'DOCUMENT'
+              ? attachTextExtraction(evidence, await extractTextFactsForEvidence(evidence, bytes))
+              : evidence;
       if (type === 'DOCUMENT' && evidenceWithFacts.textFacts?.status === 'EXTRACTED') {
         try {
           setTextSources((values) => ({
@@ -618,6 +632,7 @@ export default function Define() {
       });
       const extractionError =
         imageExtractionFailureMessage(evidenceWithFacts.imageFacts) ??
+        htmlExtractionFailureMessage(evidenceWithFacts.htmlFacts) ??
         textExtractionFailureMessage(evidenceWithFacts.textFacts);
       if (extractionError) {
         setError(extractionError);
@@ -643,7 +658,7 @@ export default function Define() {
   async function reimportEvidenceSource(evidenceId: string, file: File): Promise<void> {
     if (!compiled) return;
     const evidence = compiled.spec.evidence.find((item) => item.id === evidenceId);
-    if (!evidence || (!evidence.textFacts && !evidence.imageFacts)) return;
+    if (!evidence || (!evidence.textFacts && !evidence.imageFacts && !evidence.htmlFacts)) return;
     if (file.size > EVIDENCE_SOURCE_MAX_BYTES) {
       setError('Choose a source file no larger than 10 MB.');
       return;
@@ -661,6 +676,7 @@ export default function Define() {
         contentType:
           file.type ||
           (/\.(md|markdown)$/i.test(file.name) ? 'text/markdown' : undefined) ||
+          (/\.html?$/i.test(file.name) ? 'text/html' : undefined) ||
           evidence.metadata.mimeType?.toString() ||
           'application/octet-stream',
         byteSize: bytes.byteLength,

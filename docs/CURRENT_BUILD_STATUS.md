@@ -1,5 +1,16 @@
 # Current Build Status
 
+## Phoenix C4E deterministic local HTML evidence — 2026-09-01
+
+C4E adds a separate versioned `htmlFacts` projection for bounded, local-only
+HTML structure extraction. It records literal document metadata, headings,
+links, media references, forms, scripts, styles, and colour literals without
+navigation, resource loading, JavaScript execution, network access, framework
+inference, or requirement mining. HTML bytes reuse the C4D content-addressed
+local source store and can be re-extracted after reload. The C3D consumer flow
+and C4A/C4B/C4C semantics remain protected; C3D human product acceptance is
+still deferred.
+
 ## Phoenix C4D local evidence source persistence — 2026-09-01
 
 C4D is implemented on the new `codex/reticle-phoenix-c4d-evidence-persistence`

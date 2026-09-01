@@ -195,7 +195,7 @@ function FriendlyEvidenceCard({
   onReimport?: (evidenceId: string, file: File) => void | Promise<void>;
 }) {
   const selectedClassification = evidence.classifications.at(-1)?.classification ?? '';
-  const hasLocalSource = Boolean(evidence.textFacts || evidence.imageFacts);
+  const hasLocalSource = Boolean(evidence.textFacts || evidence.imageFacts || evidence.htmlFacts);
   return (
     <article className="reticle-card space-y-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -290,7 +290,13 @@ function FriendlyEvidenceCard({
               Re-import source
               <input
                 type="file"
-                accept={evidence.imageFacts ? 'image/*' : 'text/plain,.txt,.md,.markdown'}
+                accept={
+                  evidence.imageFacts
+                    ? 'image/*'
+                    : evidence.htmlFacts
+                      ? 'text/html,.html,.htm'
+                      : 'text/plain,.txt,.md,.markdown'
+                }
                 className="hidden"
                 disabled={evidenceBusy}
                 onChange={(event) => {

@@ -22,6 +22,29 @@ export {
   imageExtractionFailureMessage,
 } from './imageExtraction';
 export type { ImageExtractionContext } from './imageExtraction';
+export {
+  HTML_EXTRACTION_MAX_ARIA_ROLE_RECORDS,
+  HTML_EXTRACTION_MAX_ATTRIBUTE_LENGTH,
+  HTML_EXTRACTION_MAX_COLOUR_RECORDS,
+  HTML_EXTRACTION_MAX_CONTROL_RECORDS,
+  HTML_EXTRACTION_MAX_DECODED_CHARACTERS,
+  HTML_EXTRACTION_MAX_ELEMENTS,
+  HTML_EXTRACTION_MAX_FORM_RECORDS,
+  HTML_EXTRACTION_MAX_HEADING_RECORDS,
+  HTML_EXTRACTION_MAX_INPUT_BYTES,
+  HTML_EXTRACTION_MAX_LANDMARK_RECORDS,
+  HTML_EXTRACTION_MAX_LINK_RECORDS,
+  HTML_EXTRACTION_MAX_MEDIA_RECORDS,
+  HTML_EXTRACTION_MAX_SCRIPT_RECORDS,
+  HTML_EXTRACTION_MAX_STYLE_BLOCKS,
+  HTML_EXTRACTION_MAX_STYLESHEET_RECORDS,
+  HTML_EXTRACTION_VERSION,
+  attachHtmlExtraction,
+  extractHtmlFacts,
+  extractHtmlFactsForEvidence,
+  htmlExtractionFailureMessage,
+} from './htmlExtraction';
+export type { HtmlExtractionContext } from './htmlExtraction';
 export { normalizeColourValue } from './colourParsing';
 export {
   TEXT_EXTRACTION_MAX_CODE_BLOCK_RECORDS,
@@ -117,7 +140,7 @@ export function validateEvidenceInput(input: NewEvidenceInput): EvidenceValidati
   if (
     typeof mimeType === 'string' &&
     mimeType.trim() &&
-    !/^(image\/|application\/pdf$|text\/(plain|markdown)$)/i.test(mimeType)
+    !/^(image\/|application\/pdf$|text\/(plain|markdown|html)$)/i.test(mimeType)
   ) {
     return { valid: false, message: 'Evidence MIME type is not supported.' };
   }
