@@ -1,0 +1,454 @@
+import { useMemo, useState, type FormEvent } from 'react';
+import type {
+  ConstraintKind,
+  ConstraintMode,
+  EvidenceArea,
+  EvidenceCitation,
+  EvidenceItem,
+  ProjectType,
+  RequirementCategory,
+  RequirementPriority,
+} from '@project-spec';
+import {
+  createImageColourCitation,
+  createTextEvidenceCitation,
+  createWholeEvidenceCitation,
+  type EvidencePromotionInput,
+  type ExtractedColourSignificance,
+} from '@evidence';
+import { referenceAreaOptions } from '@/lib/referencePresentation';
+
+interface EvidencePromotionControlsProps {
+  evidence: EvidenceItem;
+  profile: ProjectType;
+  normalizedText?: string;
+  onPromote: (input: EvidencePromotionInput) => void;
+}
+
+const TARGETS = [
+  ['PROJECT_NOTE', 'Project note'],
+  ['REQUIREMENT_CANDIDATE', 'Requirement candidate'],
+  ['VISUAL_DIRECTION_CANDIDATE', 'Visual direction'],
+  ['CONSTRAINT_CANDIDATE', 'Project boundary'],
+  ['EXTRACTED_COLOUR', 'Use an observed colour'],
+] as const;
+
+const CATEGORY_OPTIONS: Array<[RequirementCategory, string]> = [
+  ['FUNCTIONAL', 'Feature / behaviour'],
+  ['CONTENT', 'Content'],
+  ['VISUAL', 'Visual direction'],
+  ['ACCESSIBILITY', 'Accessibility'],
+  ['PERFORMANCE', 'Performance'],
+  ['SECURITY', 'Security'],
+  ['PRIVACY', 'Privacy'],
+  ['PLATFORM', 'Platform'],
+  ['OPERATIONAL', 'Operations'],
+  ['BUSINESS', 'Something else'],
+];
+
+const PRIORITY_OPTIONS: Array<[RequirementPriority, string]> = [
+  ['MUST', 'Essential'],
+  ['SHOULD', 'Important'],
+  ['COULD', 'Nice to have'],
+  ['WONT', 'Out of scope'],
+];
+
+const CONSTRAINT_OPTIONS: Array<[ConstraintKind, string]> = [
+  ['OFFLINE', 'Works without an internet connection'],
+  ['REMOTE_API', 'Uses an online service'],
+  ['ACCOUNTS', 'Uses user accounts'],
+  ['PRIVATE_CLOUD_DATA', 'Keeps private data online'],
+  ['PLATFORM', 'Works on a particular platform'],
+  ['TECHNOLOGY', 'Uses a particular technology'],
+  ['CUSTOM', 'A custom boundary'],
+];
+
+const SIGNIFICANCE_OPTIONS: Array<[ExtractedColourSignificance, string]> = [
+  ['PART_OF_IDENTITY', 'Part of the identity'],
+  ['STRONG_PREFERENCE', 'Strong preference'],
+  ['INSPIRATION_ONLY', 'Inspiration only'],
+  ['AVOID', 'Avoid'],
+];
+
+type PromotionTarget = (typeof TARGETS)[number][0];
+
+function lineTextAt(normalizedText: string, line: number): { text: string; startOffset: number } {
+  const lines = normalizedText.split('\n');
+  const startOffset = lines
+    .slice(0, line - 1)
+    .reduce((total, value) => total + value.length + 1, 0);
+  return { text: lines[line - 1] ?? '', startOffset };
+}
+
+export default function EvidencePromotionControls({
+  evidence,
+  profile,
+  normalizedText,
+  onPromote,
+}: EvidencePromotionControlsProps) {
+  const [target, setTarget] = useState<PromotionTarget>('PROJECT_NOTE');
+  const [citation, setCitation] = useState<EvidenceCitation | null>(null);
+  const [selectedLabel, setSelectedLabel] = useState('');
+  const [category, setCategory] = useState<RequirementCategory>('FUNCTIONAL');
+  const [priority, setPriority] = useState<RequirementPriority>('SHOULD');
+  const [wording, setWording] = useState<'EXACT' | 'EDITED'>('EXACT');
+  const [editedText, setEditedText] = useState('');
+  const [noteText, setNoteText] = useState('');
+  const [annotation, setAnnotation] = useState('');
+  const [visualArea, setVisualArea] = useState<EvidenceArea>(
+    evidence.classifications.at(-1)?.areas[0] ?? 'OTHER'
+  );
+  const [visualText, setVisualText] = useState('');
+  const [constraintKind, setConstraintKind] = useState<ConstraintKind>('CUSTOM');
+  const [constraintMode, setConstraintMode] = useState<ConstraintMode>('MUST');
+  const [constraintValue, setConstraintValue] = useState('');
+  const [significance, setSignificance] =
+    useState<ExtractedColourSignificance>('STRONG_PREFERENCE');
+
+  const areaOptions = useMemo(
+    () => referenceAreaOptions(profile, evidence.type),
+    [evidence.type, profile]
+  );
+  const targetOptions = TARGETS.filter(
+    ([value]) =>
+      value !== 'EXTRACTED_COLOUR' ||
+      (evidence.imageFacts?.status === 'EXTRACTED' && evidence.imageFacts.palette.length > 0)
+  );
+  const hasTextRecords = Boolean(
+    evidence.textFacts?.headings.length || evidence.textFacts?.lists.length
+  );
+
+  function selectTextRecord(text: string, line: number, recordStartOffset: number): void {
+    if (!normalizedText) return;
+    const lineData = lineTextAt(normalizedText, line);
+    const localStart = lineData.text.indexOf(text);
+    if (localStart < 0) return;
+    try {
+      const nextCitation = createTextEvidenceCitation(
+        evidence,
+        {
+          startOffset: lineData.startOffset + localStart,
+          endOffset: lineData.startOffset + localStart + text.length,
+          startLine: line,
+          endLine: line,
+          surfaceText: text,
+        },
+        normalizedText
+      );
+      setCitation(nextCitation);
+      setSelectedLabel(`Line ${line}: ${text}`);
+    } catch {
+      setSelectedLabel(`The extracted line at ${recordStartOffset} is no longer available.`);
+      setCitation(null);
+    }
+  }
+
+  function selectWholeImage(): void {
+    try {
+      setCitation(createWholeEvidenceCitation(evidence));
+      setSelectedLabel('Whole image');
+    } catch {
+      setCitation(null);
+    }
+  }
+
+  function selectImageColour(value: string): void {
+    try {
+      setCitation(createImageColourCitation(evidence, value));
+      setSelectedLabel(`Observed colour ${value}`);
+    } catch {
+      setCitation(null);
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (!citation) return;
+    if (target === 'PROJECT_NOTE') {
+      onPromote({
+        target,
+        evidenceId: evidence.id,
+        citation,
+        text: noteText.trim() || undefined,
+        annotation: annotation.trim() || undefined,
+      });
+    } else if (target === 'REQUIREMENT_CANDIDATE') {
+      onPromote({
+        target,
+        evidenceId: evidence.id,
+        citation,
+        category,
+        priority,
+        wording,
+        editedText: wording === 'EDITED' ? editedText : undefined,
+      });
+    } else if (target === 'VISUAL_DIRECTION_CANDIDATE') {
+      onPromote({
+        target,
+        evidenceId: evidence.id,
+        citation,
+        area: visualArea,
+        text: visualText,
+      });
+    } else if (target === 'CONSTRAINT_CANDIDATE') {
+      onPromote({
+        target,
+        evidenceId: evidence.id,
+        citation,
+        kind: constraintKind,
+        mode: constraintMode,
+        value: constraintValue,
+      });
+    } else {
+      onPromote({ target, evidenceId: evidence.id, citation, significance });
+    }
+  }
+
+  return (
+    <details className="border-t border-border pt-4">
+      <summary className="cursor-pointer text-sm font-semibold text-primary">
+        Use this in my project
+      </summary>
+      <div className="mt-4 space-y-4">
+        <p className="text-xs leading-5 text-muted-foreground">
+          Reticle will keep this as extracted evidence until you choose what it should become.
+          Nothing here confirms a requirement automatically.
+        </p>
+        {hasTextRecords && (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-primary">Observed text to cite</p>
+            {!normalizedText && (
+              <p className="text-xs text-muted-foreground">
+                Re-import this document in the current session to select a precise text range.
+              </p>
+            )}
+            {evidence.textFacts?.headings.map((heading) => (
+              <button
+                key={`heading-${heading.startOffset}`}
+                type="button"
+                disabled={!normalizedText}
+                onClick={() => selectTextRecord(heading.text, heading.line, heading.startOffset)}
+                className="block w-full border border-border px-3 py-2 text-left text-xs disabled:opacity-50"
+              >
+                Heading · {heading.text} · line {heading.line}
+              </button>
+            ))}
+            {evidence.textFacts?.lists.map((list) => (
+              <button
+                key={`list-${list.startOffset}`}
+                type="button"
+                disabled={!normalizedText}
+                onClick={() => selectTextRecord(list.text, list.line, list.startOffset)}
+                className="block w-full border border-border px-3 py-2 text-left text-xs disabled:opacity-50"
+              >
+                List item · {list.text} · line {list.line}
+              </button>
+            ))}
+          </div>
+        )}
+        {evidence.imageFacts?.status === 'EXTRACTED' && (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-primary">Observed image evidence to cite</p>
+            <button
+              type="button"
+              onClick={selectWholeImage}
+              className="block w-full border border-border px-3 py-2 text-left text-xs"
+            >
+              Whole image
+            </button>
+            <div className="flex flex-wrap gap-2">
+              {evidence.imageFacts.palette.map((colour) => (
+                <button
+                  key={colour}
+                  type="button"
+                  onClick={() => selectImageColour(colour)}
+                  className="inline-flex items-center gap-2 border border-border px-2 py-2 text-xs"
+                >
+                  <span
+                    className="h-4 w-4 rounded-full border border-border"
+                    style={{ backgroundColor: colour }}
+                    aria-hidden="true"
+                  />
+                  {colour}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">
+          {selectedLabel || 'Choose one observed item above.'}
+        </p>
+        <form onSubmit={submit} className="space-y-3 border-t border-border pt-4">
+          <label className="block space-y-1 text-xs text-muted-foreground">
+            <span>What should this become?</span>
+            <select
+              value={target}
+              onChange={(event) => setTarget(event.target.value as PromotionTarget)}
+              className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
+            >
+              {targetOptions.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {target === 'REQUIREMENT_CANDIDATE' && (
+            <>
+              <label className="block space-y-1 text-xs text-muted-foreground">
+                <span>Category</span>
+                <select
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value as RequirementCategory)}
+                  className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  {CATEGORY_OPTIONS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1 text-xs text-muted-foreground">
+                <span>How important is it?</span>
+                <select
+                  value={priority}
+                  onChange={(event) => setPriority(event.target.value as RequirementPriority)}
+                  className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  {PRIORITY_OPTIONS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1 text-xs text-muted-foreground">
+                <span>Requirement wording</span>
+                <select
+                  value={wording}
+                  onChange={(event) => setWording(event.target.value as 'EXACT' | 'EDITED')}
+                  className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  <option value="EXACT">Use exact wording</option>
+                  <option value="EDITED">Edit before adding</option>
+                </select>
+              </label>
+              {wording === 'EDITED' && (
+                <textarea
+                  value={editedText}
+                  onChange={(event) => setEditedText(event.target.value)}
+                  placeholder="Edit the requirement wording"
+                  className="min-h-20 w-full border border-border bg-transparent px-3 py-2 text-sm"
+                />
+              )}
+            </>
+          )}
+          {target === 'PROJECT_NOTE' && (
+            <>
+              <label className="block space-y-1 text-xs text-muted-foreground">
+                <span>Note text (optional for a text selection)</span>
+                <textarea
+                  value={noteText}
+                  onChange={(event) => setNoteText(event.target.value)}
+                  placeholder="Keep the selected wording, or add a short note"
+                  className="min-h-20 w-full border border-border bg-transparent px-3 py-2 text-sm"
+                />
+              </label>
+              <input
+                value={annotation}
+                onChange={(event) => setAnnotation(event.target.value)}
+                placeholder="Optional annotation"
+                className="w-full border border-border bg-transparent px-3 py-2 text-sm"
+              />
+            </>
+          )}
+          {target === 'VISUAL_DIRECTION_CANDIDATE' && (
+            <>
+              <label className="block space-y-1 text-xs text-muted-foreground">
+                <span>Which part matters?</span>
+                <select
+                  value={visualArea}
+                  onChange={(event) => setVisualArea(event.target.value as EvidenceArea)}
+                  className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  {areaOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <textarea
+                value={visualText}
+                onChange={(event) => setVisualText(event.target.value)}
+                placeholder="What should the project carry forward?"
+                className="min-h-20 w-full border border-border bg-transparent px-3 py-2 text-sm"
+              />
+            </>
+          )}
+          {target === 'CONSTRAINT_CANDIDATE' && (
+            <>
+              <label className="block space-y-1 text-xs text-muted-foreground">
+                <span>Boundary type</span>
+                <select
+                  value={constraintKind}
+                  onChange={(event) => setConstraintKind(event.target.value as ConstraintKind)}
+                  className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  {CONSTRAINT_OPTIONS.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1 text-xs text-muted-foreground">
+                <span>Boundary mode</span>
+                <select
+                  value={constraintMode}
+                  onChange={(event) => setConstraintMode(event.target.value as ConstraintMode)}
+                  className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
+                >
+                  <option value="MUST">Must have</option>
+                  <option value="MUST_NOT">Must avoid</option>
+                </select>
+              </label>
+              <input
+                value={constraintValue}
+                onChange={(event) => setConstraintValue(event.target.value)}
+                placeholder="Describe the boundary"
+                className="w-full border border-border bg-transparent px-3 py-2 text-sm"
+              />
+            </>
+          )}
+          {target === 'EXTRACTED_COLOUR' && (
+            <label className="block space-y-1 text-xs text-muted-foreground">
+              <span>What does this observed colour mean?</span>
+              <select
+                value={significance}
+                onChange={(event) =>
+                  setSignificance(event.target.value as ExtractedColourSignificance)
+                }
+                className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
+              >
+                {SIGNIFICANCE_OPTIONS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button
+            type="submit"
+            disabled={!citation}
+            className="reticle-primary-action text-xs disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Add for review
+          </button>
+        </form>
+      </div>
+    </details>
+  );
+}

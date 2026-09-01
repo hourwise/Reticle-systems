@@ -1,5 +1,18 @@
 # Current Build Status
 
+## Phoenix C4C explicit evidence promotion — 2026-09-01
+
+C4C is implemented on the new `codex/reticle-phoenix-c4c-evidence-promotion`
+branch from the accepted C4B commit. It adds deterministic source citations
+and explicit local promotion operations for requirement candidates, project
+notes, visual direction, constraints, and observed image colours. Extracted
+facts remain `EXTRACTED`; requirement candidates begin `USER_STATED` and
+`CAPTURED`, and no priority, category, requirement, technology, or boundary
+meaning is inferred from source text. Citation hashes, normalized text ranges,
+extractor versions, stale detection, stable duplicate handling, and removal
+semantics are covered by focused regressions. C3D human product acceptance
+remains deferred.
+
 ## Phoenix C4B deterministic text evidence — 2026-09-01
 
 C4B is implemented on the new `codex/reticle-phoenix-c4b-text-evidence`
@@ -12,7 +25,7 @@ crawling, fetching, semantic mining, and AI remain out of scope.
 Text facts remain a versioned `EXTRACTED` projection on `EvidenceItem`, separate
 from user classifications and requirements. The C3D staged consumer journey
 and C4A image extraction remain protected. C3D human product acceptance is
-still deferred, and no C4C work has started.
+still deferred.
 
 ## Phoenix C4A deterministic image evidence — 2026-09-01
 

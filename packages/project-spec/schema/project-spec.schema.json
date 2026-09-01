@@ -57,6 +57,7 @@
     "audience": { "$ref": "#/$defs/traceCollection" },
     "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
     "requirements": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+    "projectNotes": { "type": "array", "items": { "$ref": "#/$defs/projectNote" } },
     "visual": { "type": "object" },
     "behaviour": { "type": "object" },
     "structure": { "type": "object" },
@@ -79,7 +80,8 @@
         "id": { "type": "string", "minLength": 1 },
         "status": { "type": "string" },
         "authority": { "type": "string" },
-        "sourceIds": { "type": "array", "items": { "type": "string" } }
+        "sourceIds": { "type": "array", "items": { "type": "string" } },
+        "sourceCitations": { "type": "array", "items": { "$ref": "#/$defs/evidenceCitation" } }
       },
       "additionalProperties": true
     },
@@ -116,7 +118,10 @@
             "conflictKey": { "type": "string" },
             "lifecycle": { "type": "string" },
             "acceptanceCriteria": { "type": "array" },
-            "tags": { "type": "array", "items": { "type": "string" } }
+            "tags": { "type": "array", "items": { "type": "string" } },
+            "wordingOrigin": {
+              "enum": ["EXACT_EVIDENCE_SURFACE", "USER_EDITED_FROM_EVIDENCE"]
+            }
           }
         }
       ]
@@ -150,6 +155,79 @@
             "classifications": { "type": "array" },
             "relationships": { "type": "array" }
           }
+        }
+      ]
+    },
+    "projectNote": {
+      "allOf": [
+        { "$ref": "#/$defs/trace" },
+        {
+          "type": "object",
+          "required": ["text"],
+          "properties": { "text": { "type": "string" } }
+        }
+      ]
+    },
+    "evidenceCitation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "evidenceId",
+            "sourceContentHash",
+            "extractorVersion",
+            "coordinateSpace",
+            "startOffset",
+            "endOffset",
+            "startLine",
+            "endLine",
+            "surfaceText"
+          ],
+          "properties": {
+            "kind": { "const": "TEXT_RANGE" },
+            "evidenceId": { "type": "string", "minLength": 1 },
+            "sourceContentHash": { "type": "string", "minLength": 1 },
+            "extractorVersion": { "type": "string", "minLength": 1 },
+            "coordinateSpace": { "const": "NORMALIZED_TEXT" },
+            "startOffset": { "type": "integer", "minimum": 0 },
+            "endOffset": { "type": "integer", "minimum": 1 },
+            "startLine": { "type": "integer", "minimum": 1 },
+            "endLine": { "type": "integer", "minimum": 1 },
+            "surfaceText": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "evidenceId", "sourceContentHash", "extractorVersion"],
+          "properties": {
+            "kind": { "const": "WHOLE_EVIDENCE" },
+            "evidenceId": { "type": "string", "minLength": 1 },
+            "sourceContentHash": { "type": "string", "minLength": 1 },
+            "extractorVersion": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "evidenceId",
+            "sourceContentHash",
+            "extractorVersion",
+            "fact",
+            "value"
+          ],
+          "properties": {
+            "kind": { "const": "IMAGE_FACT" },
+            "evidenceId": { "type": "string", "minLength": 1 },
+            "sourceContentHash": { "type": "string", "minLength": 1 },
+            "extractorVersion": { "type": "string", "minLength": 1 },
+            "fact": { "const": "OBSERVED_COLOUR" },
+            "value": { "type": "string", "pattern": "^#[0-9A-F]{6}$" }
+          },
+          "additionalProperties": false
         }
       ]
     },

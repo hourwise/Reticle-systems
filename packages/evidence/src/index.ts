@@ -39,6 +39,37 @@ export {
   textExtractionFailureMessage,
 } from './textExtraction';
 export type { TextExtractionContext } from './textExtraction';
+export {
+  EVIDENCE_PROMOTION_TARGETS,
+  createImageColourCitation,
+  createTextEvidenceCitation,
+  createWholeEvidenceCitation,
+  evidenceCitationKey,
+  promoteEvidence,
+  promoteEvidenceToConstraint,
+  promoteEvidenceToProjectNote,
+  promoteEvidenceToRequirement,
+  promoteEvidenceToVisualDirection,
+  promoteExtractedColour,
+  removePromotedCandidate,
+  removePromotedExtractedColour,
+  validateEvidenceCitation,
+} from './promotion';
+export type {
+  CitationValidationResult,
+  ConstraintPromotionInput,
+  EvidencePromotionInput,
+  EvidencePromotionResult,
+  EvidencePromotionTarget,
+  ExtractedColourPromotionInput,
+  ExtractedColourSignificance,
+  ProjectNotePromotionInput,
+  RemovablePromotionTarget,
+  RequirementPromotionInput,
+  RequirementWordingOrigin,
+  TextEvidenceSelection,
+  VisualDirectionPromotionInput,
+} from './promotion';
 
 export interface NewEvidenceInput {
   source: string;

@@ -1,11 +1,22 @@
 import {
   normalizeProjectSpec,
   stableStringify,
+  type EvidenceCitation,
   type ProjectSpec,
 } from '../../../project-spec/src/index';
 
 export interface SpecKitExport {
   files: Record<string, string>;
+}
+
+function citationLabel(citation: EvidenceCitation): string {
+  if (citation.kind === 'TEXT_RANGE') {
+    return `${citation.evidenceId} lines ${citation.startLine}-${citation.endLine} offsets ${citation.startOffset}-${citation.endOffset}`;
+  }
+  if (citation.kind === 'IMAGE_FACT') {
+    return `${citation.evidenceId} observed colour ${citation.value}`;
+  }
+  return `${citation.evidenceId} whole evidence item`;
 }
 
 /**
@@ -19,7 +30,7 @@ export function exportSpecKit(spec: ProjectSpec): SpecKitExport {
   const requirementLines = canonical.requirements
     .map(
       (requirement) =>
-        `${requirement.id}: ${requirement.text} [${requirement.priority}/${requirement.lifecycle}]`
+        `${requirement.id}: ${requirement.text} [${requirement.priority}/${requirement.lifecycle}]${requirement.sourceCitations?.length ? ` — source ${requirement.sourceCitations.map(citationLabel).join('; ')}` : ''}`
     )
     .map((line) => `- ${line}`)
     .join('\n');

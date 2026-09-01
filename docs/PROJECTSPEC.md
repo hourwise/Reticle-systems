@@ -42,9 +42,9 @@ identity/version fields are compatible. Invalid or older local JSON is ignored
 with a visible error so it cannot be treated as a valid draft.
 
 The model currently covers project/profile data, goals, audience, evidence,
-requirements, visual direction, behaviour, structure, assets, constraints,
-implementation preferences, technology decisions, decisions, conflicts,
-unresolved items, and acceptance criteria.
+requirements, project notes, visual direction, behaviour, structure, assets,
+constraints, implementation preferences, technology decisions, decisions,
+conflicts, unresolved items, and acceptance criteria.
 
 The machine-readable draft schema is stored at
 `packages/project-spec/schema/project-spec.schema.json` and is versioned with
@@ -86,3 +86,15 @@ They participate in the complete canonical ProjectSpec state and therefore in
 human-intent identity. UTF-8 counts, Markdown structure, explicit URLs, and
 literal colour codes remain `EXTRACTED`; no text is mined into a requirement,
 decision, preference, or technology acceptance.
+
+## C4C explicit evidence promotion
+
+Explicit promotion is documented in [EVIDENCE_PROMOTION.md](EVIDENCE_PROMOTION.md).
+`EvidenceCitation` preserves deterministic text ranges or whole/image-fact
+provenance. An extracted fact remains `EXTRACTED` until a human explicitly
+selects a target and supplies any required wording, category, priority,
+significance, or boundary meaning. Requirement candidates begin
+`USER_STATED`/`CAPTURED` and must use the existing confirmation flow before
+becoming `USER_CONFIRMED`; project notes remain readiness-neutral. Promotion
+does not change source evidence identity, and `canonicalDigest` continues to
+represent the complete canonical ProjectSpec state.

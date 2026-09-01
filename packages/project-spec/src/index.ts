@@ -101,11 +101,47 @@ export type ConstraintKind =
   | 'CUSTOM';
 export type ConstraintMode = 'MUST' | 'MUST_NOT';
 
+export type EvidenceCitation =
+  | TextEvidenceCitation
+  | WholeEvidenceCitation
+  | ImageFactCitation;
+
+export interface TextEvidenceCitation {
+  kind: 'TEXT_RANGE';
+  evidenceId: string;
+  sourceContentHash: string;
+  extractorVersion: string;
+  coordinateSpace: 'NORMALIZED_TEXT';
+  startOffset: number;
+  endOffset: number;
+  startLine: number;
+  endLine: number;
+  surfaceText: string;
+}
+
+export interface WholeEvidenceCitation {
+  kind: 'WHOLE_EVIDENCE';
+  evidenceId: string;
+  sourceContentHash: string;
+  extractorVersion: string;
+}
+
+export interface ImageFactCitation {
+  kind: 'IMAGE_FACT';
+  evidenceId: string;
+  sourceContentHash: string;
+  extractorVersion: string;
+  fact: 'OBSERVED_COLOUR';
+  value: string;
+}
+
 export interface Trace {
   id: string;
   status: ItemStatus;
   authority: Authority;
   sourceIds: string[];
+  /** Exact, deterministic evidence provenance for user-created project state. */
+  sourceCitations?: EvidenceCitation[];
   priority?: RequirementPriority;
   notes?: string;
 }
@@ -135,6 +171,7 @@ export interface Requirement extends Trace {
   lifecycle: RequirementLifecycle;
   acceptanceCriteria: AcceptanceCriterion[];
   tags: string[];
+  wordingOrigin?: 'EXACT_EVIDENCE_SURFACE' | 'USER_EDITED_FROM_EVIDENCE';
 }
 
 export type ImageFileFormat = 'PNG' | 'JPEG' | 'WEBP' | 'UNKNOWN';
@@ -328,6 +365,10 @@ export interface Asset extends Trace {
   required: boolean;
 }
 
+export interface ProjectNote extends Trace {
+  text: string;
+}
+
 export interface PageDefinition extends Trace {
   name: string;
   route: string;
@@ -359,6 +400,7 @@ export interface ProjectSpec {
   audience: Statement[];
   evidence: EvidenceItem[];
   requirements: Requirement[];
+  projectNotes?: ProjectNote[];
   visual: {
     direction: Statement[];
     referenceEvidenceIds: string[];
@@ -534,6 +576,7 @@ export function createEmptyProjectSpec(input: NewProjectInput): ProjectSpec {
     audience: [],
     evidence: [],
     requirements: [],
+    projectNotes: [],
     visual: { direction: [], referenceEvidenceIds: [] },
     behaviour: { flows: [], states: [] },
     structure: { pages: [], targetPlatforms: [] },
@@ -588,11 +631,21 @@ function normalizeTextFacts(
   };
 }
 
+function normalizeSourceCitations(
+  citations: EvidenceCitation[] | undefined
+): EvidenceCitation[] | undefined {
+  if (!citations) return undefined;
+  return [...citations]
+    .map((citation) => ({ ...citation }))
+    .sort((left, right) => stableStringify(left).localeCompare(stableStringify(right)));
+}
+
 export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
   const requirements = byId(
     spec.requirements.map((requirement) => ({
       ...requirement,
       sourceIds: [...requirement.sourceIds].sort(),
+      sourceCitations: normalizeSourceCitations(requirement.sourceCitations),
       tags: [...requirement.tags].sort(),
       acceptanceCriteria: byId(requirement.acceptanceCriteria),
     }))
@@ -601,6 +654,7 @@ export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
     spec.evidence.map((item) => ({
       ...item,
       sourceIds: [...item.sourceIds].sort(),
+      sourceCitations: normalizeSourceCitations(item.sourceCitations),
       palette: item.palette ? [...new Set(item.palette)] : undefined,
       imageFacts: normalizeImageFacts(item.imageFacts),
       textFacts: normalizeTextFacts(item.textFacts),
@@ -618,10 +672,18 @@ export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
         ),
     }))
   );
+  const projectNotes = byId(
+    (spec.projectNotes ?? []).map((note) => ({
+      ...note,
+      sourceIds: [...note.sourceIds].sort(),
+      sourceCitations: normalizeSourceCitations(note.sourceCitations),
+    }))
+  );
   const technologyDecisions = byId(
     spec.technologyDecisions.map((decision) => ({
       ...decision,
       sourceIds: [...decision.sourceIds].sort(),
+      sourceCitations: normalizeSourceCitations(decision.sourceCitations),
       reasons: [...decision.reasons].sort(),
       triggeredByRequirementIds: [...decision.triggeredByRequirementIds].sort(),
       excludedAlternatives: [...decision.excludedAlternatives].sort(),
@@ -648,12 +710,28 @@ export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
       name: normalizeText(spec.project.name),
       summary: normalizeText(spec.project.summary),
     },
-    goals: byId(spec.goals),
-    audience: byId(spec.audience),
+    goals: byId(
+      spec.goals.map((statement) => ({
+        ...statement,
+        sourceCitations: normalizeSourceCitations(statement.sourceCitations),
+      }))
+    ),
+    audience: byId(
+      spec.audience.map((statement) => ({
+        ...statement,
+        sourceCitations: normalizeSourceCitations(statement.sourceCitations),
+      }))
+    ),
     evidence,
     requirements,
+    projectNotes,
     visual: {
-      direction: byId(spec.visual.direction),
+      direction: byId(
+        spec.visual.direction.map((statement) => ({
+          ...statement,
+          sourceCitations: normalizeSourceCitations(statement.sourceCitations),
+        }))
+      ),
       referenceEvidenceIds: [...spec.visual.referenceEvidenceIds].sort(),
     },
     behaviour: {
@@ -664,18 +742,51 @@ export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
       pages: byId(spec.structure.pages),
       targetPlatforms: [...spec.structure.targetPlatforms].map(normalizeText).sort(),
     },
-    assets: byId(spec.assets),
-    constraints: byId(spec.constraints),
-    implementationPreferences: byId(spec.implementationPreferences),
+    assets: byId(
+      spec.assets.map((asset) => ({
+        ...asset,
+        sourceCitations: normalizeSourceCitations(asset.sourceCitations),
+      }))
+    ),
+    constraints: byId(
+      spec.constraints.map((constraint) => ({
+        ...constraint,
+        sourceCitations: normalizeSourceCitations(constraint.sourceCitations),
+      }))
+    ),
+    implementationPreferences: byId(
+      spec.implementationPreferences.map((preference) => ({
+        ...preference,
+        sourceCitations: normalizeSourceCitations(preference.sourceCitations),
+      }))
+    ),
     technologyDecisions,
-    decisions: byId(spec.decisions),
-    conflicts: byId(spec.conflicts),
-    unresolved: byId(spec.unresolved),
+    decisions: byId(
+      spec.decisions.map((decision) => ({
+        ...decision,
+        sourceCitations: normalizeSourceCitations(decision.sourceCitations),
+      }))
+    ),
+    conflicts: byId(
+      spec.conflicts.map((conflict) => ({
+        ...conflict,
+        sourceCitations: normalizeSourceCitations(conflict.sourceCitations),
+      }))
+    ),
+    unresolved: byId(
+      spec.unresolved.map((item) => ({
+        ...item,
+        sourceCitations: normalizeSourceCitations(item.sourceCitations),
+      }))
+    ),
     acceptanceCriteria: byId(
       spec.acceptanceCriteria.length > 0
         ? spec.acceptanceCriteria
         : requirements.flatMap((requirement) => requirement.acceptanceCriteria)
-    ),
+    ).map((criterion) => ({
+      ...criterion,
+      sourceCitations: normalizeSourceCitations(criterion.sourceCitations),
+    })),
     profile: {
       id: spec.profile.id,
       answers: Object.fromEntries(
@@ -843,6 +954,48 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
+function isEvidenceCitation(value: unknown): value is EvidenceCitation {
+  if (!isRecord(value)) return false;
+  const shared =
+    typeof value.evidenceId === 'string' &&
+    value.evidenceId.length > 0 &&
+    typeof value.sourceContentHash === 'string' &&
+    value.sourceContentHash.length > 0 &&
+    typeof value.extractorVersion === 'string' &&
+    value.extractorVersion.length > 0;
+  if (!shared) return false;
+  if (value.kind === 'TEXT_RANGE') {
+    const startOffset = value.startOffset;
+    const endOffset = value.endOffset;
+    const startLine = value.startLine;
+    const endLine = value.endLine;
+    return (
+      value.coordinateSpace === 'NORMALIZED_TEXT' &&
+      typeof startOffset === 'number' &&
+      Number.isInteger(startOffset) &&
+      startOffset >= 0 &&
+      typeof endOffset === 'number' &&
+      Number.isInteger(endOffset) &&
+      endOffset > startOffset &&
+      typeof startLine === 'number' &&
+      Number.isInteger(startLine) &&
+      startLine > 0 &&
+      typeof endLine === 'number' &&
+      Number.isInteger(endLine) &&
+      endLine >= startLine &&
+      typeof value.surfaceText === 'string' &&
+      value.surfaceText.length > 0
+    );
+  }
+  if (value.kind === 'WHOLE_EVIDENCE') return true;
+  return (
+    value.kind === 'IMAGE_FACT' &&
+    value.fact === 'OBSERVED_COLOUR' &&
+    typeof value.value === 'string' &&
+    /^#[0-9A-F]{6}$/.test(value.value)
+  );
+}
+
 function isPrimitiveRecord(value: unknown): boolean {
   return (
     isRecord(value) &&
@@ -859,6 +1012,8 @@ function isTrace(value: unknown): boolean {
     isOneOf(value.status, ITEM_STATUSES) &&
     isOneOf(value.authority, AUTHORITIES) &&
     isStringArray(value.sourceIds) &&
+    (value.sourceCitations === undefined ||
+      (Array.isArray(value.sourceCitations) && value.sourceCitations.every(isEvidenceCitation))) &&
     (value.priority === undefined || isOneOf(value.priority, REQUIREMENT_PRIORITIES)) &&
     (value.notes === undefined || typeof value.notes === 'string')
   );
@@ -895,8 +1050,14 @@ function isRequirement(value: unknown): value is Requirement {
     isOneOf(value.lifecycle, REQUIREMENT_LIFECYCLES) &&
     Array.isArray(value.acceptanceCriteria) &&
     value.acceptanceCriteria.every(isAcceptanceCriterion) &&
-    isStringArray(value.tags)
+    isStringArray(value.tags) &&
+    (value.wordingOrigin === undefined ||
+      isOneOf(value.wordingOrigin, ['EXACT_EVIDENCE_SURFACE', 'USER_EDITED_FROM_EVIDENCE'] as const))
   );
+}
+
+function isProjectNote(value: unknown): value is ProjectNote {
+  return isRecord(value) && isTrace(value) && typeof value.text === 'string';
 }
 
 function isImageExtractionResult(value: unknown): value is ImageExtractionResult {
@@ -1242,6 +1403,7 @@ export function isProjectSpec(value: unknown): value is ProjectSpec {
     isArrayOf(value.audience, isStatement) &&
     isArrayOf(value.evidence, isEvidence) &&
     isArrayOf(value.requirements, isRequirement) &&
+    (value.projectNotes === undefined || isArrayOf(value.projectNotes, isProjectNote)) &&
     isArrayOf(value.assets, isAsset) &&
     isArrayOf(value.constraints, isConstraint) &&
     isArrayOf(value.implementationPreferences, isImplementationPreference) &&

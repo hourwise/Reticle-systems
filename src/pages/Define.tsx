@@ -38,8 +38,10 @@ import {
   removeEvidenceFromSpec,
   attachTextExtraction,
   extractTextFactsForEvidence,
+  promoteEvidence as promoteEvidenceRecord,
   textExtractionFailureMessage,
   upsertEvidence,
+  type EvidencePromotionInput,
 } from '@evidence';
 import {
   confirmAcceptanceCriterion as confirmAcceptanceCriterionRecord,
@@ -144,6 +146,7 @@ export default function Define() {
   const [constraintMode, setConstraintMode] = useState<ConstraintMode>('MUST');
   const [constraintValue, setConstraintValue] = useState('');
   const [evidenceBusy, setEvidenceBusy] = useState(false);
+  const [textSources, setTextSources] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [consumerStage, setConsumerStage] = useState<ConsumerStage | null>(null);
   const [confirmedRequirementCount, setConfirmedRequirementCount] = useState(0);
@@ -550,6 +553,22 @@ export default function Define() {
           : type === 'DOCUMENT'
             ? attachTextExtraction(evidence, await extractTextFactsForEvidence(evidence, bytes))
             : evidence;
+      if (type === 'DOCUMENT' && evidenceWithFacts.textFacts?.status === 'EXTRACTED') {
+        try {
+          const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+          const decoded = decoder.decode(bytes).replace(/^\ufeff/, '');
+          setTextSources((values) => ({
+            ...values,
+            [evidenceWithFacts.id]: decoded.replace(/\r\n?/g, '\n'),
+          }));
+        } catch {
+          setTextSources((values) => {
+            const next = { ...values };
+            delete next[evidenceWithFacts.id];
+            return next;
+          });
+        }
+      }
       updateWorkingSpec({
         ...workingSpec,
         evidence: upsertEvidence(workingSpec.evidence, evidenceWithFacts),
@@ -637,7 +656,23 @@ export default function Define() {
 
   function removeEvidence(evidenceId: string): void {
     if (!compiled) return;
+    setTextSources((values) => {
+      const next = { ...values };
+      delete next[evidenceId];
+      return next;
+    });
     updateCompiled(removeEvidenceFromSpec(compiled.spec, evidenceId));
+  }
+
+  function promoteEvidence(input: EvidencePromotionInput): void {
+    if (!compiled) return;
+    const result = promoteEvidenceRecord(compiled.spec, input);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    updateCompiled(result.spec);
+    setError(result.created ? null : 'That evidence is already used by this project.');
   }
 
   async function importProject(event: ChangeEvent<HTMLInputElement>): Promise<void> {
@@ -659,6 +694,7 @@ export default function Define() {
           ? null
           : compileProject(parsed.spec)
       );
+      setTextSources({});
       setConsumerStage(
         getNextQuestion(profileQuestions, parsed.spec.profile.answers, parsed.spec.project.type)
           ? null
@@ -721,6 +757,7 @@ export default function Define() {
     setRequirementDrafts({});
     setEditingRequirementId(null);
     setEvidenceAreaDrafts({});
+    setTextSources({});
     setConstraintValue('');
     setError(null);
     setConsumerStage(null);
@@ -1272,6 +1309,8 @@ export default function Define() {
           onColours={addColourReference}
           onClassifyEvidence={classifyEvidenceItem}
           onRemoveEvidence={removeEvidence}
+          textSources={textSources}
+          onPromoteEvidence={promoteEvidence}
           onConfirmRequirements={confirmVisibleRequirements}
           onConfirmRequirement={confirmRequirementStatement}
           onConfirmCriteria={confirmSuggestedCriteria}

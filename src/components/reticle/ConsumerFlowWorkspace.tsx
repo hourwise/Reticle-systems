@@ -9,9 +9,11 @@ import type {
   ProjectType,
   Requirement,
 } from '@project-spec';
+import type { EvidencePromotionInput } from '@evidence';
 import type { CompiledProject } from '@compiler';
 import type { ReadinessReport } from '@readiness';
 import ExportCard from '@components/reticle/ExportCard';
+import EvidencePromotionControls from '@components/reticle/EvidencePromotionControls';
 import ReferenceTray from '@components/reticle/ReferenceTray';
 import TechnologyDecisionCard from '@components/reticle/TechnologyDecisionCard';
 import { eligibleConsumerRequirements, groupConsumerRequirements } from '@/lib/consumerReview';
@@ -59,6 +61,8 @@ export interface ConsumerFlowWorkspaceProps {
   onColours: (value: string) => void | Promise<void>;
   onClassifyEvidence: (evidenceId: string, classification: EvidenceClassification) => void;
   onRemoveEvidence: (evidenceId: string) => void;
+  textSources?: Record<string, string>;
+  onPromoteEvidence?: (input: EvidencePromotionInput) => void;
   onConfirmRequirements: () => void;
   onConfirmRequirement: (requirementId: string) => void;
   onConfirmCriteria: () => void;
@@ -156,6 +160,8 @@ function FriendlyEvidenceCard({
   onAreaChange,
   onClassify,
   onRemove,
+  normalizedText,
+  onPromote,
 }: {
   evidence: EvidenceItem;
   profile: ProjectType;
@@ -163,6 +169,8 @@ function FriendlyEvidenceCard({
   onAreaChange: (area: EvidenceArea) => void;
   onClassify: (classification: EvidenceClassification) => void;
   onRemove: () => void;
+  normalizedText?: string;
+  onPromote?: (input: EvidencePromotionInput) => void;
 }) {
   const selectedClassification = evidence.classifications.at(-1)?.classification ?? '';
   return (
@@ -245,6 +253,20 @@ function FriendlyEvidenceCard({
           Choose an area and a meaning before reviewing what Reticle understood.
         </p>
       )}
+      {evidence.relationships.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Used by: {evidence.relationships.length}{' '}
+          {evidence.relationships.length === 1 ? 'project item' : 'project items'}
+        </p>
+      )}
+      {onPromote && (
+        <EvidencePromotionControls
+          evidence={evidence}
+          profile={profile}
+          normalizedText={normalizedText}
+          onPromote={onPromote}
+        />
+      )}
     </article>
   );
 }
@@ -272,6 +294,8 @@ export default function ConsumerFlowWorkspace({
   onColours,
   onClassifyEvidence,
   onRemoveEvidence,
+  textSources,
+  onPromoteEvidence,
   onConfirmRequirements,
   onConfirmRequirement,
   onConfirmCriteria,
@@ -387,6 +411,8 @@ export default function ConsumerFlowWorkspace({
                 }
                 onClassify={(classification) => onClassifyEvidence(evidence.id, classification)}
                 onRemove={() => onRemoveEvidence(evidence.id)}
+                normalizedText={textSources?.[evidence.id]}
+                onPromote={onPromoteEvidence}
               />
             ))}
           </div>

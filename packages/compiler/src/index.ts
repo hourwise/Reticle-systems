@@ -2,6 +2,7 @@ import {
   normalizeProjectSpec,
   stableStringify,
   type Conflict,
+  type EvidenceCitation,
   type EvidenceItem,
   type ProjectSpec,
   type Requirement,
@@ -18,6 +19,22 @@ function markdownList(values: string[], empty = '_None recorded._'): string {
   return values.length > 0 ? values.map((value) => `- ${value}`).join('\n') : empty;
 }
 
+function citationLabel(citation: EvidenceCitation): string {
+  if (citation.kind === 'TEXT_RANGE') {
+    return `${citation.evidenceId} · lines ${citation.startLine}-${citation.endLine} · offsets ${citation.startOffset}-${citation.endOffset}`;
+  }
+  if (citation.kind === 'IMAGE_FACT') {
+    return `${citation.evidenceId} · observed colour ${citation.value}`;
+  }
+  return `${citation.evidenceId} · whole evidence item`;
+}
+
+function provenanceLabel(sourceCitations: EvidenceCitation[] | undefined): string {
+  return sourceCitations?.length
+    ? `\n  - Provenance: ${sourceCitations.map(citationLabel).join('; ')}`
+    : '';
+}
+
 function requirementLine(requirement: Requirement): string {
   const criteria =
     requirement.acceptanceCriteria.length > 0
@@ -25,7 +42,7 @@ function requirementLine(requirement: Requirement): string {
           .map((criterion) => `${criterion.status}: ${criterion.text}`)
           .join('; ')
       : 'No acceptance criteria recorded.';
-  return `- **${requirement.id}** — [${requirement.priority}] ${requirement.text} _(${requirement.lifecycle})_\n  - Acceptance: ${criteria}`;
+  return `- **${requirement.id}** — [${requirement.priority}] ${requirement.text} _(${requirement.lifecycle})_\n  - Acceptance: ${criteria}${provenanceLabel(requirement.sourceCitations)}`;
 }
 
 function technologyLine(decision: TechnologyDecision): string {
@@ -53,12 +70,15 @@ function evidenceLine(evidence: EvidenceItem): string {
           )
           .join('; ')
       : 'UNCLASSIFIED';
-  return `- **${evidence.id}** — ${evidence.type} — ${evidence.source} — hash \`${evidence.hash}\` — ${classifications}`;
+  const relationships = evidence.relationships.length
+    ? ` — used by ${evidence.relationships.join(', ')}`
+    : '';
+  return `- **${evidence.id}** — ${evidence.type} — ${evidence.source} — hash \`${evidence.hash}\` — ${classifications}${relationships}`;
 }
 
 function projectBible(spec: ProjectSpec): string {
   const readiness = lintProjectSpec(spec);
-  return `# ${spec.project.name}\n\n## Project Bible\n\n- ProjectSpec: \`${spec.project.id}\`\n- Schema: ${spec.schemaVersion}\n- Profile: ${spec.project.type}\n- Readiness: ${readiness.status}\n\n## Purpose\n\n${spec.project.summary || '_Not defined._'}\n\n## Goals\n\n${markdownList(spec.goals.map((goal) => goal.text))}\n\n## Audience\n\n${markdownList(spec.audience.map((item) => item.text))}\n\n## Structure\n\n${markdownList(spec.structure.pages.map((page) => `${page.name} (${page.route}) — ${page.purpose}`))}\n\n## Target platforms\n\n${markdownList(spec.structure.targetPlatforms)}\n\n## Visual direction\n\n${markdownList(spec.visual.direction.map((item) => item.text))}\n\n## Behaviour\n\n${markdownList(spec.behaviour.flows.map((flow) => `${flow.name}: ${flow.steps.join(' → ')}`))}\n\n## Authority boundary\n\nThis document is compiled from the canonical ProjectSpec. It does not add requirements. User-confirmed items are authoritative; recommendations and extracted evidence remain labelled.\n`;
+  return `# ${spec.project.name}\n\n## Project Bible\n\n- ProjectSpec: \`${spec.project.id}\`\n- Schema: ${spec.schemaVersion}\n- Profile: ${spec.project.type}\n- Readiness: ${readiness.status}\n\n## Purpose\n\n${spec.project.summary || '_Not defined._'}\n\n## Goals\n\n${markdownList(spec.goals.map((goal) => goal.text))}\n\n## Audience\n\n${markdownList(spec.audience.map((item) => item.text))}\n\n## Structure\n\n${markdownList(spec.structure.pages.map((page) => `${page.name} (${page.route}) — ${page.purpose}`))}\n\n## Target platforms\n\n${markdownList(spec.structure.targetPlatforms)}\n\n## Visual direction\n\n${markdownList(spec.visual.direction.map((item) => `${item.text}${provenanceLabel(item.sourceCitations)}`))}\n\n## Project notes\n\n${markdownList((spec.projectNotes ?? []).map((note) => `${note.text}${provenanceLabel(note.sourceCitations)}`))}\n\n## Behaviour\n\n${markdownList(spec.behaviour.flows.map((flow) => `${flow.name}: ${flow.steps.join(' → ')}`))}\n\n## Authority boundary\n\nThis document is compiled from the canonical ProjectSpec. It does not add requirements. User-confirmed items are authoritative; recommendations and extracted evidence remain labelled.\n`;
 }
 
 function buildPlan(spec: ProjectSpec): string {
