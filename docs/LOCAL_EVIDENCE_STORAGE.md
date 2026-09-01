@@ -81,8 +81,8 @@ LF-normalized coordinate rules; no second normalized-text copy is stored.
 Existing text citations can therefore be validated and precise promotion can
 continue after a browser restart when the source is available.
 
-The same verified source can be passed to the existing C4A or C4B extractor
-again through the bounded re-extraction operation. The extractor version
+The same verified source can be passed to the existing C4A, C4B, or C4E
+extractor again through the bounded re-extraction operation. The extractor version
 remains in the derived facts. Re-extraction preserves evidence ID, source
 hash, classifications, requirement identity, promotion authority, and
 citations; a changed extractor version may replace only the derived

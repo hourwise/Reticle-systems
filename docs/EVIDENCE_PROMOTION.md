@@ -28,8 +28,8 @@ three bounded forms:
 - `TEXT_RANGE` identifies one exact range in C4B's normalized UTF-8 text
   coordinate system with evidence ID, source hash, extractor version,
   start/end offsets, start/end lines, and selected surface text.
-- `WHOLE_EVIDENCE` identifies an extracted image or text evidence item as a
-  whole.
+- `WHOLE_EVIDENCE` identifies an extracted image, text, or HTML evidence item
+  as a whole.
 - `IMAGE_FACT` identifies one canonical colour in C4A's observed palette.
 
 There are no random citation IDs. `evidenceCitationKey()` derives a stable

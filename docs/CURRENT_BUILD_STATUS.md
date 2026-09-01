@@ -17,7 +17,7 @@ C4D is implemented on the new `codex/reticle-phoenix-c4d-evidence-persistence`
 branch from the accepted C4C-R1 commit. It stores original supported evidence
 bytes in a versioned browser-local IndexedDB store keyed by verified SHA-256,
 re-hashes bytes on read, restores normalized text sources after reload, and
-supports bounded C4A/C4B re-extraction without changing evidence identity or
+supports bounded C4A/C4B/C4E re-extraction without changing evidence identity or
 human authority. Missing, corrupt, unsupported, write, read, and quota states
 remain explicit; raw bytes are excluded from ProjectSpec and local source
 availability does not affect `canonicalDigest`. C3D human product acceptance
