@@ -1,5 +1,21 @@
 # Current Build Status
 
+## Phoenix C4A deterministic image evidence — 2026-09-01
+
+C4A is implemented on the new `codex/reticle-phoenix-c4a-image-evidence`
+branch from the accepted C3D candidate. It adds a local, versioned PNG image
+fact extractor with deterministic dimensions, reduced aspect ratio, exact
+input byte size, bounded representative colours, explicit transparency
+treatment, and visible safe failures for malformed or unsupported input.
+Extracted facts remain `EXTRACTED` derived state and are kept separate from
+user-supplied palettes and classifications. JPEG and WebP are recognized but
+remain unsupported because this slice does not bundle deterministic decoders
+for them. The architecture and guarantees are documented in
+`docs/EVIDENCE_EXTRACTION.md`.
+
+C4A does not alter the C3D staged consumer flow. C3D human product acceptance
+remains deferred and no C4B work has started.
+
 ## Phoenix C3D progressive consumer flow — 2026-08-30
 
 C3D is implemented as a bounded remediation on the accepted C3C baseline. The compiled definition

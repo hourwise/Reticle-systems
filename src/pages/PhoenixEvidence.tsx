@@ -142,6 +142,60 @@ export default function PhoenixEvidence() {
                             {classification.areas.join(' · ')}
                           </p>
                         )}
+                        {item.type === 'IMAGE' && item.imageFacts && (
+                          <div
+                            className="space-y-3 border-t border-border pt-3"
+                            aria-label="Image facts"
+                          >
+                            <div>
+                              <p className="reticle-label">Image facts</p>
+                              {item.imageFacts.status === 'EXTRACTED' &&
+                              item.imageFacts.width &&
+                              item.imageFacts.height &&
+                              item.imageFacts.aspectRatio ? (
+                                <p className="mt-1 text-sm text-foreground">
+                                  Observed in this image: {item.imageFacts.width} ×{' '}
+                                  {item.imageFacts.height} · {item.imageFacts.aspectRatio.numerator}
+                                  :{item.imageFacts.aspectRatio.denominator} ·{' '}
+                                  {item.imageFacts.format}
+                                </p>
+                              ) : (
+                                <p className="mt-1 text-sm text-destructive">
+                                  {item.imageFacts.error ??
+                                    'Observable image facts are unavailable.'}
+                                </p>
+                              )}
+                            </div>
+                            {item.imageFacts.palette.length > 0 && (
+                              <div>
+                                <p className="text-xs text-muted-foreground">Observed colours</p>
+                                <div
+                                  className="mt-2 flex flex-wrap gap-2"
+                                  aria-label="Observed colours"
+                                >
+                                  {item.imageFacts.palette.map((colour) => (
+                                    <span
+                                      key={colour}
+                                      className="h-7 w-7 rounded-full border border-border"
+                                      style={{ backgroundColor: colour }}
+                                      title={colour}
+                                      aria-label={colour}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                            {item.imageFacts.warnings.map((warning) => (
+                              <p key={warning} className="text-xs text-muted-foreground">
+                                {warning}
+                              </p>
+                            ))}
+                            <p className="reticle-mono text-xs text-muted-foreground">
+                              {item.imageFacts.status} · extractor{' '}
+                              {item.imageFacts.extractorVersion}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </article>
                   );

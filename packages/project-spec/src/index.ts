@@ -137,6 +137,34 @@ export interface Requirement extends Trace {
   tags: string[];
 }
 
+export type ImageFileFormat = 'PNG' | 'JPEG' | 'WEBP' | 'UNKNOWN';
+export type ImageExtractionStatus = 'EXTRACTED' | 'UNSUPPORTED' | 'FAILED';
+
+export interface ImageAspectRatio {
+  numerator: number;
+  denominator: number;
+}
+
+/**
+ * Deterministic, non-semantic facts derived from one evidence byte stream.
+ * This is a derived projection, not a human classification or requirement.
+ */
+export interface ImageExtractionResult {
+  evidenceId: string;
+  authority: 'EXTRACTED';
+  extractorVersion: string;
+  sourceContentHash: string;
+  format: ImageFileFormat;
+  byteSize: number;
+  width?: number;
+  height?: number;
+  aspectRatio?: ImageAspectRatio;
+  palette: string[];
+  status: ImageExtractionStatus;
+  warnings: string[];
+  error?: string;
+}
+
 export interface EvidenceItem extends Trace {
   type: EvidenceType;
   hash: string;
@@ -144,6 +172,8 @@ export interface EvidenceItem extends Trace {
   metadata: Record<string, string | number | boolean>;
   /** Canonical six-digit HEX values for explicitly supplied colour references. */
   palette?: string[];
+  /** Optional deterministic facts derived from image bytes; never a human interpretation. */
+  imageFacts?: ImageExtractionResult;
   annotations: string[];
   classifications: Array<{
     classification: EvidenceClassification;
@@ -454,6 +484,18 @@ function byId<T extends { id: string }>(items: T[]): T[] {
   return [...items].sort((left, right) => left.id.localeCompare(right.id));
 }
 
+function normalizeImageFacts(
+  imageFacts: ImageExtractionResult | undefined
+): ImageExtractionResult | undefined {
+  if (!imageFacts) return undefined;
+  return {
+    ...imageFacts,
+    palette: [...imageFacts.palette],
+    warnings: [...imageFacts.warnings],
+    aspectRatio: imageFacts.aspectRatio ? { ...imageFacts.aspectRatio } : undefined,
+  };
+}
+
 export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
   const requirements = byId(
     spec.requirements.map((requirement) => ({
@@ -468,6 +510,7 @@ export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
       ...item,
       sourceIds: [...item.sourceIds].sort(),
       palette: item.palette ? [...new Set(item.palette)] : undefined,
+      imageFacts: normalizeImageFacts(item.imageFacts),
       annotations: [...item.annotations].sort(),
       relationships: [...item.relationships].sort(),
       classifications: [...item.classifications]
@@ -634,6 +677,8 @@ const EVIDENCE_TYPES = [
   'TEXT_STATEMENT',
   'ASSET',
 ] as const;
+const IMAGE_FILE_FORMATS = ['PNG', 'JPEG', 'WEBP', 'UNKNOWN'] as const;
+const IMAGE_EXTRACTION_STATUSES = ['EXTRACTED', 'UNSUPPORTED', 'FAILED'] as const;
 const EVIDENCE_CLASSIFICATIONS = [
   'LIKE',
   'DISLIKE',
@@ -756,6 +801,39 @@ function isRequirement(value: unknown): value is Requirement {
   );
 }
 
+function isImageExtractionResult(value: unknown): value is ImageExtractionResult {
+  if (!isRecord(value)) return false;
+  const aspectRatio = value.aspectRatio;
+  const aspectRatioNumerator = isRecord(aspectRatio) ? aspectRatio.numerator : undefined;
+  const aspectRatioDenominator = isRecord(aspectRatio) ? aspectRatio.denominator : undefined;
+  const positiveInteger = (candidate: unknown): candidate is number =>
+    typeof candidate === 'number' && Number.isInteger(candidate) && candidate > 0;
+  const aspectRatioValid =
+    aspectRatio === undefined ||
+    (positiveInteger(aspectRatioNumerator) && positiveInteger(aspectRatioDenominator));
+  const byteSizeValid =
+    typeof value.byteSize === 'number' && Number.isInteger(value.byteSize) && value.byteSize >= 0;
+  return (
+    typeof value.evidenceId === 'string' &&
+    value.evidenceId.length > 0 &&
+    value.authority === 'EXTRACTED' &&
+    typeof value.extractorVersion === 'string' &&
+    value.extractorVersion.length > 0 &&
+    typeof value.sourceContentHash === 'string' &&
+    value.sourceContentHash.length > 0 &&
+    isOneOf(value.format, IMAGE_FILE_FORMATS) &&
+    byteSizeValid &&
+    (value.width === undefined || positiveInteger(value.width)) &&
+    (value.height === undefined || positiveInteger(value.height)) &&
+    aspectRatioValid &&
+    isStringArray(value.palette) &&
+    value.palette.every((colour) => /^#[0-9A-F]{6}$/.test(colour)) &&
+    isOneOf(value.status, IMAGE_EXTRACTION_STATUSES) &&
+    isStringArray(value.warnings) &&
+    (value.error === undefined || typeof value.error === 'string')
+  );
+}
+
 function isEvidence(value: unknown): value is EvidenceItem {
   return (
     isRecord(value) &&
@@ -765,6 +843,10 @@ function isEvidence(value: unknown): value is EvidenceItem {
     typeof value.source === 'string' &&
     isPrimitiveRecord(value.metadata) &&
     (value.palette === undefined || isStringArray(value.palette)) &&
+    (value.imageFacts === undefined ||
+      (isImageExtractionResult(value.imageFacts) &&
+        value.imageFacts.evidenceId === value.id &&
+        value.imageFacts.sourceContentHash === value.hash)) &&
     isStringArray(value.annotations) &&
     isStringArray(value.relationships) &&
     Array.isArray(value.classifications) &&

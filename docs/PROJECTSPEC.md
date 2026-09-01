@@ -17,6 +17,9 @@ Important invariants:
   `RULE_SUGGESTED` notes until a user accepts them;
 - explicitly entered colour references retain a canonical uppercase HEX palette
   on the evidence item;
+- supported image evidence may retain a versioned `imageFacts` projection with
+  `EXTRACTED` authority; it is linked to the evidence ID and content hash and
+  is not a human classification or requirement;
 - every `MUST` requirement needs human confirmation and confirmed acceptance criteria;
 - technology recommendations remain `RECOMMENDED_NOT_ACCEPTED` until the user accepts them;
 - technology decisions retain an explicit user decision record for accepting the
@@ -59,3 +62,14 @@ duplicate entries, and counts only applicable blocking decisions.
 Named colour references retain the original friendly labels, canonical values, source, and
 descriptive vocabulary version. Reticle's named palette is a stable convenience vocabulary, not
 universal colour truth.
+
+## C4A deterministic image evidence
+
+Image evidence facts are an optional derived projection on `EvidenceItem`,
+documented in [EVIDENCE_EXTRACTION.md](EVIDENCE_EXTRACTION.md). The projection
+records only local, deterministic observations such as decoded dimensions,
+reduced aspect ratio, exact byte size, supported format, and representative
+colours. It carries `authority: EXTRACTED`; it cannot confirm requirements,
+change user classifications, or accept technology recommendations. Replacing
+the projection during versioned re-extraction preserves the content-addressed
+evidence identity and the user's meaning.

@@ -29,7 +29,10 @@ import {
   classifyEvidence,
   createColourEvidence,
   createEvidence,
+  attachImageExtraction,
+  extractImageFactsForEvidence,
   hashBytes,
+  imageExtractionFailureMessage,
   parseColourInput,
   parseColourValues,
   removeEvidenceFromSpec,
@@ -530,22 +533,30 @@ export default function Define() {
     setError(null);
     setEvidenceBusy(true);
     try {
+      const bytes = await file.arrayBuffer();
+      const type = file.type.startsWith('image/') ? 'IMAGE' : 'DOCUMENT';
       const evidence = createEvidence({
         source: file.name,
-        type: file.type.startsWith('image/') ? 'IMAGE' : 'DOCUMENT',
-        hash: await hashBytes(await file.arrayBuffer()),
+        type,
+        hash: await hashBytes(bytes),
         metadata: { mimeType: file.type || 'application/octet-stream', size: file.size },
       });
+      const evidenceWithFacts =
+        type === 'IMAGE'
+          ? attachImageExtraction(evidence, await extractImageFactsForEvidence(evidence, bytes))
+          : evidence;
       updateWorkingSpec({
         ...workingSpec,
-        evidence: upsertEvidence(workingSpec.evidence, evidence),
+        evidence: upsertEvidence(workingSpec.evidence, evidenceWithFacts),
         visual: {
           ...workingSpec.visual,
           referenceEvidenceIds: [
-            ...new Set([...workingSpec.visual.referenceEvidenceIds, evidence.id]),
+            ...new Set([...workingSpec.visual.referenceEvidenceIds, evidenceWithFacts.id]),
           ],
         },
       });
+      const extractionError = imageExtractionFailureMessage(evidenceWithFacts.imageFacts);
+      if (extractionError) setError(extractionError);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Evidence could not be added.');
     } finally {

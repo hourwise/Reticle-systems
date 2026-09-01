@@ -8,6 +8,20 @@ import {
   type ProjectSpec,
 } from '../../project-spec/src/index';
 
+export {
+  IMAGE_EXTRACTION_MAX_INPUT_BYTES,
+  IMAGE_EXTRACTION_MAX_PALETTE_SIZE,
+  IMAGE_EXTRACTION_MAX_PIXELS,
+  IMAGE_EXTRACTION_MAX_SAMPLED_PIXELS,
+  IMAGE_EXTRACTION_MAX_SCANLINE_BYTES,
+  IMAGE_EXTRACTION_VERSION,
+  attachImageExtraction,
+  extractImageFacts,
+  extractImageFactsForEvidence,
+  imageExtractionFailureMessage,
+} from './imageExtraction';
+export type { ImageExtractionContext } from './imageExtraction';
+
 export interface NewEvidenceInput {
   source: string;
   type: EvidenceType;

@@ -141,12 +141,54 @@
             "source": { "type": "string", "minLength": 1 },
             "metadata": { "type": "object" },
             "palette": { "type": "array", "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" } },
+            "imageFacts": { "$ref": "#/$defs/imageExtractionResult" },
             "annotations": { "type": "array" },
             "classifications": { "type": "array" },
             "relationships": { "type": "array" }
           }
         }
       ]
+    },
+    "imageExtractionResult": {
+      "type": "object",
+      "required": [
+        "evidenceId",
+        "authority",
+        "extractorVersion",
+        "sourceContentHash",
+        "format",
+        "byteSize",
+        "palette",
+        "status",
+        "warnings"
+      ],
+      "properties": {
+        "evidenceId": { "type": "string", "minLength": 1 },
+        "authority": { "const": "EXTRACTED" },
+        "extractorVersion": { "type": "string", "minLength": 1 },
+        "sourceContentHash": { "type": "string", "minLength": 1 },
+        "format": { "enum": ["PNG", "JPEG", "WEBP", "UNKNOWN"] },
+        "byteSize": { "type": "integer", "minimum": 0 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "aspectRatio": {
+          "type": "object",
+          "required": ["numerator", "denominator"],
+          "properties": {
+            "numerator": { "type": "integer", "minimum": 1 },
+            "denominator": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
+        "palette": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" }
+        },
+        "status": { "enum": ["EXTRACTED", "UNSUPPORTED", "FAILED"] },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "error": { "type": "string" }
+      },
+      "additionalProperties": false
     },
     "technologyDecision": {
       "allOf": [
