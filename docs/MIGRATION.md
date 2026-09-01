@@ -29,6 +29,7 @@ The migration follows controlled slices rather than a blind rewrite:
 | R22 local evidence source storage     | Implemented C4D browser-local, content-addressed IndexedDB custody with hash verification, reload restoration, safe missing/corrupt states, and deterministic C4A/C4B re-extraction               |
 | R23 deterministic local HTML evidence | Implemented C4E bounded UTF-8 HTML structure facts with non-executing parsing, explicit literal metadata/records, safe failures, C4D persistence reuse, and EXTRACTED authority                   |
 | R24 portable project bundle core      | Implemented C5A logical versioned bundle export/import with complete verified source closure, hash deduplication, canonical digest validation, bounded validate-before-commit restoration, and explicit collision/failure results |
+| R25 deterministic `.reticle` container | Implemented C5B deterministic ZIP STORE packaging with fixed metadata, canonical entry order, strict in-memory parsing, path/CRC/method safety, container hashing, and delegation to C5A logical validation |
 
 The legacy audit surface remains intact until its behaviour has been classified
 and migrated. Phoenix local definition does not require authentication or a

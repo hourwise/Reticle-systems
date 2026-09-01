@@ -24,6 +24,7 @@ export default defineConfig({
       '@evidence': path.resolve(__dirname, './packages/evidence/src'),
       '@requirements': path.resolve(__dirname, './packages/requirements/src'),
       '@portable-bundle': path.resolve(__dirname, './packages/portable-bundle/src'),
+      '@reticle-container': path.resolve(__dirname, './packages/reticle-container/src'),
     },
   },
   test: {

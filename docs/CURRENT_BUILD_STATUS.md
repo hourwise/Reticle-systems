@@ -1,5 +1,17 @@
 # Current Build Status
 
+## Phoenix C5B deterministic `.reticle` project container — 2026-09-01
+
+C5B adds a deterministic physical ZIP-compatible container around the
+accepted C5A logical portable bundle. Version 1 uses STORE/no compression,
+fixed ZIP metadata, canonical entry order, strict allowlisted paths, CRC and
+local-header verification, bounded in-memory parsing, and no filesystem
+extraction. Physical export/import delegates logical digest, source closure,
+authority, collision, and restoration semantics to C5A. The container hash is
+transport integrity metadata separate from `canonicalDigest`; original
+evidence bytes remain inert and local. C3D human product acceptance remains
+deferred.
+
 ## Phoenix C5A deterministic portable project bundle core — 2026-09-01
 
 C5A defines a fully local logical portable bundle containing normalized

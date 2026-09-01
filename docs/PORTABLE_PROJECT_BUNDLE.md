@@ -1,9 +1,10 @@
 # Portable Project Bundle Core
 
 C5A defines the logical, deterministic contract for moving a complete Reticle
-project between local environments. It does not define a ZIP, TAR, download,
-file-picker, or `.reticle` container. A future C5B adapter may encode this
-logical value in one physical file without changing the rules below.
+project between local environments. C5B now provides the physical
+`.reticle` ZIP STORE adapter documented in
+[RETICLE_CONTAINER_FORMAT.md](RETICLE_CONTAINER_FORMAT.md). C5A remains the
+logical contract; the physical container does not change any rule below.
 
 ## Logical contents and authority
 
@@ -163,11 +164,21 @@ change `canonicalDigest` because canonical derived state changed, but it must
 not change project ID, evidence ID, requirement ID, citation source hash, or
 authority merely because it ran.
 
-## Future container adapter
+## Physical `.reticle` adapter
 
-The core API exchanges typed logical values containing binary entries. It does
-not know archive paths, compression, stream ordering, or browser download
-mechanics. C5B may map the manifest, canonical ProjectSpec, and
-`sources/<contentHash>` payloads into a deterministic physical container, but
-must preserve the validation, identity, closure, authority, and no-execution
-rules certified here.
+The core API exchanges typed logical values containing binary entries. C5B maps
+the manifest, canonical ProjectSpec, and `sources/<contentHash>` payloads into
+a deterministic ZIP-compatible STORE container with fixed metadata and strict
+allowlisted paths. `encodeReticleContainer` validates through C5A before
+encoding; `decodeReticleContainer` validates physical structure and then
+through C5A before returning a logical bundle. `exportReticleContainer` and
+`importReticleContainer` compose the two stages without duplicating logical
+authority or collision rules.
+
+The finished `.reticle` byte-stream SHA-256 is separate from
+`canonicalDigest`. A physical round trip canonicalizes valid logical content
+and emits byte-identical output; arbitrary incoming ZIP metadata is not
+preserved. The container includes original evidence bytes and is therefore
+more sensitive than a ProjectSpec-only export. It remains local and inert:
+there is no network transfer, execution, archive filesystem extraction, or
+cloud synchronization.
