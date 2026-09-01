@@ -140,8 +140,12 @@
             "hash": { "type": "string", "minLength": 1 },
             "source": { "type": "string", "minLength": 1 },
             "metadata": { "type": "object" },
-            "palette": { "type": "array", "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" } },
+            "palette": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^#[0-9A-F]{6}$" }
+            },
             "imageFacts": { "$ref": "#/$defs/imageExtractionResult" },
+            "textFacts": { "$ref": "#/$defs/textExtractionResult" },
             "annotations": { "type": "array" },
             "classifications": { "type": "array" },
             "relationships": { "type": "array" }
@@ -187,6 +191,113 @@
         "status": { "enum": ["EXTRACTED", "UNSUPPORTED", "FAILED"] },
         "warnings": { "type": "array", "items": { "type": "string" } },
         "error": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "textExtractionResult": {
+      "type": "object",
+      "required": [
+        "evidenceId",
+        "authority",
+        "extractorVersion",
+        "sourceContentHash",
+        "format",
+        "byteSize",
+        "encoding",
+        "lineCount",
+        "nonEmptyLineCount",
+        "characterCount",
+        "wordCount",
+        "headings",
+        "lists",
+        "urls",
+        "colourCodes",
+        "codeBlocks",
+        "status",
+        "warnings"
+      ],
+      "properties": {
+        "evidenceId": { "type": "string", "minLength": 1 },
+        "authority": { "const": "EXTRACTED" },
+        "extractorVersion": { "type": "string", "minLength": 1 },
+        "sourceContentHash": { "type": "string", "minLength": 1 },
+        "format": { "enum": ["TEXT", "MARKDOWN", "HTML", "UNKNOWN"] },
+        "byteSize": { "type": "integer", "minimum": 0 },
+        "encoding": { "const": "UTF-8" },
+        "lineCount": { "type": "integer", "minimum": 0 },
+        "nonEmptyLineCount": { "type": "integer", "minimum": 0 },
+        "characterCount": { "type": "integer", "minimum": 0 },
+        "wordCount": { "type": "integer", "minimum": 0 },
+        "headings": { "type": "array", "items": { "$ref": "#/$defs/textHeading" } },
+        "lists": { "type": "array", "items": { "$ref": "#/$defs/textList" } },
+        "urls": { "type": "array", "items": { "$ref": "#/$defs/textUrl" } },
+        "colourCodes": { "type": "array", "items": { "$ref": "#/$defs/textColourCode" } },
+        "codeBlocks": { "type": "array", "items": { "$ref": "#/$defs/textCodeBlock" } },
+        "status": { "enum": ["EXTRACTED", "UNSUPPORTED", "FAILED"] },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "error": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "textHeading": {
+      "type": "object",
+      "required": ["level", "text", "line", "startOffset", "endOffset"],
+      "properties": {
+        "level": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "text": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 },
+        "startOffset": { "type": "integer", "minimum": 0 },
+        "endOffset": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "textList": {
+      "type": "object",
+      "required": ["kind", "marker", "text", "line", "startOffset", "endOffset"],
+      "properties": {
+        "kind": { "enum": ["ORDERED", "UNORDERED"] },
+        "marker": { "type": "string" },
+        "text": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 },
+        "startOffset": { "type": "integer", "minimum": 0 },
+        "endOffset": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "textUrl": {
+      "type": "object",
+      "required": ["source", "url", "line", "startOffset", "endOffset"],
+      "properties": {
+        "source": { "enum": ["PLAIN", "MARKDOWN_LINK"] },
+        "url": { "type": "string" },
+        "surfaceText": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 },
+        "startOffset": { "type": "integer", "minimum": 0 },
+        "endOffset": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "textColourCode": {
+      "type": "object",
+      "required": ["syntax", "raw", "canonical", "line", "startOffset", "endOffset"],
+      "properties": {
+        "syntax": { "enum": ["HEX", "RGB", "HSL"] },
+        "raw": { "type": "string" },
+        "canonical": { "type": "string", "pattern": "^#[0-9A-F]{6}$" },
+        "line": { "type": "integer", "minimum": 1 },
+        "startOffset": { "type": "integer", "minimum": 0 },
+        "endOffset": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "textCodeBlock": {
+      "type": "object",
+      "required": ["language", "line", "startOffset", "endOffset"],
+      "properties": {
+        "language": { "type": ["string", "null"] },
+        "line": { "type": "integer", "minimum": 1 },
+        "startOffset": { "type": "integer", "minimum": 0 },
+        "endOffset": { "type": "integer", "minimum": 0 }
       },
       "additionalProperties": false
     },

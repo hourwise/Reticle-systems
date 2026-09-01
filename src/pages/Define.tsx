@@ -36,6 +36,9 @@ import {
   parseColourInput,
   parseColourValues,
   removeEvidenceFromSpec,
+  attachTextExtraction,
+  extractTextFactsForEvidence,
+  textExtractionFailureMessage,
   upsertEvidence,
 } from '@evidence';
 import {
@@ -544,7 +547,9 @@ export default function Define() {
       const evidenceWithFacts =
         type === 'IMAGE'
           ? attachImageExtraction(evidence, await extractImageFactsForEvidence(evidence, bytes))
-          : evidence;
+          : type === 'DOCUMENT'
+            ? attachTextExtraction(evidence, await extractTextFactsForEvidence(evidence, bytes))
+            : evidence;
       updateWorkingSpec({
         ...workingSpec,
         evidence: upsertEvidence(workingSpec.evidence, evidenceWithFacts),
@@ -555,7 +560,9 @@ export default function Define() {
           ],
         },
       });
-      const extractionError = imageExtractionFailureMessage(evidenceWithFacts.imageFacts);
+      const extractionError =
+        imageExtractionFailureMessage(evidenceWithFacts.imageFacts) ??
+        textExtractionFailureMessage(evidenceWithFacts.textFacts);
       if (extractionError) setError(extractionError);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Evidence could not be added.');

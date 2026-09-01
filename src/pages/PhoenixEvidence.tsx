@@ -196,6 +196,37 @@ export default function PhoenixEvidence() {
                             </p>
                           </div>
                         )}
+                        {item.textFacts && (
+                          <div
+                            className="space-y-3 border-t border-border pt-3"
+                            aria-label="Text facts"
+                          >
+                            <div>
+                              <p className="reticle-label">Text facts</p>
+                              {item.textFacts.status === 'EXTRACTED' ? (
+                                <p className="mt-1 text-sm text-foreground">
+                                  Observed in this document: {item.textFacts.format} ·{' '}
+                                  {item.textFacts.lineCount} lines ·{' '}
+                                  {item.textFacts.headings.length} headings ·{' '}
+                                  {item.textFacts.lists.length} lists · {item.textFacts.urls.length}{' '}
+                                  links
+                                </p>
+                              ) : (
+                                <p className="mt-1 text-sm text-destructive">
+                                  {item.textFacts.error ?? 'Observable text facts are unavailable.'}
+                                </p>
+                              )}
+                            </div>
+                            {item.textFacts.colourCodes.length > 0 && (
+                              <p className="text-xs text-muted-foreground">
+                                Observed colour codes: {item.textFacts.colourCodes.length}
+                              </p>
+                            )}
+                            <p className="reticle-mono text-xs text-muted-foreground">
+                              {item.textFacts.status} · extractor {item.textFacts.extractorVersion}
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </article>
                   );

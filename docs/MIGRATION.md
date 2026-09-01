@@ -24,6 +24,7 @@ The migration follows controlled slices rather than a blind rewrite:
 | R17 consumer guided journey      | Implemented C3C bounded Website/Game intake, guidance-mode gating, deterministic proposals, consumer review grouping, and safe batch confirmation                                                 |
 | R18 progressive consumer flow    | Implemented C3D staged post-intake flow, friendly profile-filtered reference classification, versioned named-colour vocabulary, progressive readiness disclosure, and current open-decision audit |
 | R19 deterministic image evidence | Implemented C4A local versioned PNG fact extraction with stable dimensions, aspect ratio, byte size, bounded palette facts, safe failures, and `EXTRACTED` authority                              |
+| R20 deterministic text evidence  | Implemented C4B local UTF-8 plain-text and bounded Markdown facts with stable counts, structure records, explicit literals, safe failures, and `EXTRACTED` authority                              |
 
 The legacy audit surface remains intact until its behaviour has been classified
 and migrated. Phoenix local definition does not require authentication or a

@@ -1,5 +1,19 @@
 # Current Build Status
 
+## Phoenix C4B deterministic text evidence — 2026-09-01
+
+C4B is implemented on the new `codex/reticle-phoenix-c4b-text-evidence`
+branch from the accepted C4A commit. It adds local UTF-8 plain-text and
+bounded Markdown structure facts with deterministic line normalization,
+lexical counts, headings, list records, explicit URLs, colour-code literals,
+and fenced-code records. HTML is recognized but unsupported; PDF, DOCX, OCR,
+crawling, fetching, semantic mining, and AI remain out of scope.
+
+Text facts remain a versioned `EXTRACTED` projection on `EvidenceItem`, separate
+from user classifications and requirements. The C3D staged consumer journey
+and C4A image extraction remain protected. C3D human product acceptance is
+still deferred, and no C4C work has started.
+
 ## Phoenix C4A deterministic image evidence — 2026-09-01
 
 C4A is implemented on the new `codex/reticle-phoenix-c4a-image-evidence`

@@ -128,3 +128,10 @@ warnings, palette, and canonical serialization. Renaming the file does not
 change content identity or extracted source facts. A future extractor version
 must produce a new derived result with its own version and must not rewrite
 historical human interpretation.
+
+## C4B deterministic text evidence
+
+Text and Markdown facts use the same derived-projection and authority model.
+See [TEXT_EVIDENCE_EXTRACTION.md](TEXT_EVIDENCE_EXTRACTION.md) for the UTF-8,
+line-ending, lexical, Markdown, URL, colour-literal, code-fence, bound, and
+failure rules.

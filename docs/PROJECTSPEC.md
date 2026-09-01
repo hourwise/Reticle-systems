@@ -20,6 +20,9 @@ Important invariants:
 - supported image evidence may retain a versioned `imageFacts` projection with
   `EXTRACTED` authority; it is linked to the evidence ID and content hash and
   is not a human classification or requirement;
+- supported text/document evidence may retain a versioned `textFacts` projection
+  with `EXTRACTED` authority; it is linked to the evidence ID and content hash
+  and records structure rather than human intent;
 - every `MUST` requirement needs human confirmation and confirmed acceptance criteria;
 - technology recommendations remain `RECOMMENDED_NOT_ACCEPTED` until the user accepts them;
 - technology decisions retain an explicit user decision record for accepting the
@@ -73,3 +76,13 @@ colours. It carries `authority: EXTRACTED`; it cannot confirm requirements,
 change user classifications, or accept technology recommendations. Replacing
 the projection during versioned re-extraction preserves the content-addressed
 evidence identity and the user's meaning.
+
+## C4B deterministic text evidence
+
+Text and Markdown evidence facts are an optional derived projection on
+`EvidenceItem`, documented in [TEXT_EVIDENCE_EXTRACTION.md](TEXT_EVIDENCE_EXTRACTION.md).
+They participate in the complete canonical ProjectSpec state and therefore in
+`canonicalDigest`, but they are not project, evidence, requirement, or
+human-intent identity. UTF-8 counts, Markdown structure, explicit URLs, and
+literal colour codes remain `EXTRACTED`; no text is mined into a requirement,
+decision, preference, or technology acceptance.

@@ -165,6 +165,77 @@ export interface ImageExtractionResult {
   error?: string;
 }
 
+export type TextEvidenceFormat = 'TEXT' | 'MARKDOWN' | 'HTML' | 'UNKNOWN';
+export type TextExtractionStatus = 'EXTRACTED' | 'UNSUPPORTED' | 'FAILED';
+export type TextListKind = 'ORDERED' | 'UNORDERED';
+export type TextUrlSource = 'PLAIN' | 'MARKDOWN_LINK';
+export type TextColourSyntax = 'HEX' | 'RGB' | 'HSL';
+
+export interface TextHeadingFact {
+  level: number;
+  text: string;
+  line: number;
+  startOffset: number;
+  endOffset: number;
+}
+
+export interface TextListFact {
+  kind: TextListKind;
+  marker: string;
+  text: string;
+  line: number;
+  startOffset: number;
+  endOffset: number;
+}
+
+export interface TextUrlFact {
+  source: TextUrlSource;
+  url: string;
+  surfaceText?: string;
+  line: number;
+  startOffset: number;
+  endOffset: number;
+}
+
+export interface TextColourCodeFact {
+  syntax: TextColourSyntax;
+  raw: string;
+  canonical: string;
+  line: number;
+  startOffset: number;
+  endOffset: number;
+}
+
+export interface TextCodeBlockFact {
+  language: string | null;
+  line: number;
+  startOffset: number;
+  endOffset: number;
+}
+
+/** Deterministic, non-semantic structure facts derived from textual evidence. */
+export interface TextExtractionResult {
+  evidenceId: string;
+  authority: 'EXTRACTED';
+  extractorVersion: string;
+  sourceContentHash: string;
+  format: TextEvidenceFormat;
+  byteSize: number;
+  encoding: 'UTF-8';
+  lineCount: number;
+  nonEmptyLineCount: number;
+  characterCount: number;
+  wordCount: number;
+  headings: TextHeadingFact[];
+  lists: TextListFact[];
+  urls: TextUrlFact[];
+  colourCodes: TextColourCodeFact[];
+  codeBlocks: TextCodeBlockFact[];
+  status: TextExtractionStatus;
+  warnings: string[];
+  error?: string;
+}
+
 export interface EvidenceItem extends Trace {
   type: EvidenceType;
   hash: string;
@@ -174,6 +245,8 @@ export interface EvidenceItem extends Trace {
   palette?: string[];
   /** Optional deterministic facts derived from image bytes; never a human interpretation. */
   imageFacts?: ImageExtractionResult;
+  /** Optional deterministic structure facts derived from text bytes; never a human interpretation. */
+  textFacts?: TextExtractionResult;
   annotations: string[];
   classifications: Array<{
     classification: EvidenceClassification;
@@ -496,6 +569,25 @@ function normalizeImageFacts(
   };
 }
 
+function normalizeTextFacts(
+  textFacts: TextExtractionResult | undefined
+): TextExtractionResult | undefined {
+  if (!textFacts) return undefined;
+  const byPosition = <T extends { startOffset: number; endOffset: number }>(items: T[]): T[] =>
+    [...items].sort(
+      (left, right) => left.startOffset - right.startOffset || left.endOffset - right.endOffset
+    );
+  return {
+    ...textFacts,
+    headings: byPosition(textFacts.headings.map((heading) => ({ ...heading }))),
+    lists: byPosition(textFacts.lists.map((list) => ({ ...list }))),
+    urls: byPosition(textFacts.urls.map((url) => ({ ...url }))),
+    colourCodes: byPosition(textFacts.colourCodes.map((colour) => ({ ...colour }))),
+    codeBlocks: byPosition(textFacts.codeBlocks.map((codeBlock) => ({ ...codeBlock }))),
+    warnings: [...textFacts.warnings],
+  };
+}
+
 export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
   const requirements = byId(
     spec.requirements.map((requirement) => ({
@@ -511,6 +603,7 @@ export function normalizeProjectSpec(spec: ProjectSpec): ProjectSpec {
       sourceIds: [...item.sourceIds].sort(),
       palette: item.palette ? [...new Set(item.palette)] : undefined,
       imageFacts: normalizeImageFacts(item.imageFacts),
+      textFacts: normalizeTextFacts(item.textFacts),
       annotations: [...item.annotations].sort(),
       relationships: [...item.relationships].sort(),
       classifications: [...item.classifications]
@@ -679,6 +772,11 @@ const EVIDENCE_TYPES = [
 ] as const;
 const IMAGE_FILE_FORMATS = ['PNG', 'JPEG', 'WEBP', 'UNKNOWN'] as const;
 const IMAGE_EXTRACTION_STATUSES = ['EXTRACTED', 'UNSUPPORTED', 'FAILED'] as const;
+const TEXT_EVIDENCE_FORMATS = ['TEXT', 'MARKDOWN', 'HTML', 'UNKNOWN'] as const;
+const TEXT_EXTRACTION_STATUSES = ['EXTRACTED', 'UNSUPPORTED', 'FAILED'] as const;
+const TEXT_LIST_KINDS = ['ORDERED', 'UNORDERED'] as const;
+const TEXT_URL_SOURCES = ['PLAIN', 'MARKDOWN_LINK'] as const;
+const TEXT_COLOUR_SYNTAXES = ['HEX', 'RGB', 'HSL'] as const;
 const EVIDENCE_CLASSIFICATIONS = [
   'LIKE',
   'DISLIKE',
@@ -834,6 +932,89 @@ function isImageExtractionResult(value: unknown): value is ImageExtractionResult
   );
 }
 
+function isTextExtractionResult(value: unknown): value is TextExtractionResult {
+  if (!isRecord(value)) return false;
+  const nonNegativeInteger = (candidate: unknown): candidate is number =>
+    typeof candidate === 'number' && Number.isInteger(candidate) && candidate >= 0;
+  const positiveInteger = (candidate: unknown): candidate is number =>
+    typeof candidate === 'number' && Number.isInteger(candidate) && candidate > 0;
+  const positioned = (candidate: unknown): candidate is Record<string, unknown> =>
+    isRecord(candidate) &&
+    positiveInteger(candidate.line) &&
+    nonNegativeInteger(candidate.startOffset) &&
+    nonNegativeInteger(candidate.endOffset) &&
+    candidate.endOffset >= candidate.startOffset;
+  const headingsValid =
+    Array.isArray(value.headings) &&
+    value.headings.every(
+      (heading: unknown) =>
+        positioned(heading) &&
+        typeof heading.level === 'number' &&
+        Number.isInteger(heading.level) &&
+        heading.level >= 1 &&
+        heading.level <= 6 &&
+        typeof heading.text === 'string'
+    );
+  const listsValid =
+    Array.isArray(value.lists) &&
+    value.lists.every(
+      (list: unknown) =>
+        positioned(list) &&
+        isOneOf(list.kind, TEXT_LIST_KINDS) &&
+        typeof list.marker === 'string' &&
+        typeof list.text === 'string'
+    );
+  const urlsValid =
+    Array.isArray(value.urls) &&
+    value.urls.every(
+      (url: unknown) =>
+        positioned(url) &&
+        isOneOf(url.source, TEXT_URL_SOURCES) &&
+        typeof url.url === 'string' &&
+        (url.surfaceText === undefined || typeof url.surfaceText === 'string')
+    );
+  const coloursValid =
+    Array.isArray(value.colourCodes) &&
+    value.colourCodes.every(
+      (colour: unknown) =>
+        positioned(colour) &&
+        isOneOf(colour.syntax, TEXT_COLOUR_SYNTAXES) &&
+        typeof colour.raw === 'string' &&
+        /^#[0-9A-F]{6}$/.test(String(colour.canonical))
+    );
+  const codeBlocksValid =
+    Array.isArray(value.codeBlocks) &&
+    value.codeBlocks.every(
+      (codeBlock: unknown) =>
+        positioned(codeBlock) &&
+        (codeBlock.language === null || typeof codeBlock.language === 'string')
+    );
+  return (
+    typeof value.evidenceId === 'string' &&
+    value.evidenceId.length > 0 &&
+    value.authority === 'EXTRACTED' &&
+    typeof value.extractorVersion === 'string' &&
+    value.extractorVersion.length > 0 &&
+    typeof value.sourceContentHash === 'string' &&
+    value.sourceContentHash.length > 0 &&
+    isOneOf(value.format, TEXT_EVIDENCE_FORMATS) &&
+    nonNegativeInteger(value.byteSize) &&
+    value.encoding === 'UTF-8' &&
+    nonNegativeInteger(value.lineCount) &&
+    nonNegativeInteger(value.nonEmptyLineCount) &&
+    nonNegativeInteger(value.characterCount) &&
+    nonNegativeInteger(value.wordCount) &&
+    headingsValid &&
+    listsValid &&
+    urlsValid &&
+    coloursValid &&
+    codeBlocksValid &&
+    isOneOf(value.status, TEXT_EXTRACTION_STATUSES) &&
+    isStringArray(value.warnings) &&
+    (value.error === undefined || typeof value.error === 'string')
+  );
+}
+
 function isEvidence(value: unknown): value is EvidenceItem {
   return (
     isRecord(value) &&
@@ -847,6 +1028,10 @@ function isEvidence(value: unknown): value is EvidenceItem {
       (isImageExtractionResult(value.imageFacts) &&
         value.imageFacts.evidenceId === value.id &&
         value.imageFacts.sourceContentHash === value.hash)) &&
+    (value.textFacts === undefined ||
+      (isTextExtractionResult(value.textFacts) &&
+        value.textFacts.evidenceId === value.id &&
+        value.textFacts.sourceContentHash === value.hash)) &&
     isStringArray(value.annotations) &&
     isStringArray(value.relationships) &&
     Array.isArray(value.classifications) &&
