@@ -22,7 +22,7 @@ interface EvidencePromotionControlsProps {
   evidence: EvidenceItem;
   profile: ProjectType;
   normalizedText?: string;
-  onPromote: (input: EvidencePromotionInput) => void;
+  onPromote: (input: EvidencePromotionInput) => boolean | void;
 }
 
 const TARGETS = [
@@ -71,6 +71,66 @@ const SIGNIFICANCE_OPTIONS: Array<[ExtractedColourSignificance, string]> = [
 ];
 
 type PromotionTarget = (typeof TARGETS)[number][0];
+type WordingMode = 'EXACT' | 'EDITED';
+
+export interface EvidencePromotionEligibilityInput {
+  evidence: EvidenceItem;
+  target: PromotionTarget | null;
+  citation: EvidenceCitation | null;
+  category: RequirementCategory | null;
+  priority: RequirementPriority | null;
+  wording: WordingMode | null;
+  editedText: string;
+  noteText: string;
+  visualArea: EvidenceArea | null;
+  visualText: string;
+  constraintKind: ConstraintKind | null;
+  constraintMode: ConstraintMode | null;
+  constraintValue: string;
+  significance: ExtractedColourSignificance | null;
+}
+
+/**
+ * Presentation-level gate for authority-bearing promotion choices.
+ * Core promotion functions remain responsible for validating the same values.
+ */
+export function isEvidencePromotionEligible(input: EvidencePromotionEligibilityInput): boolean {
+  const { target, citation } = input;
+  if (!target || !citation) return false;
+
+  switch (target) {
+    case 'PROJECT_NOTE':
+      return Boolean(
+        input.noteText.trim() || (citation.kind === 'TEXT_RANGE' && citation.surfaceText.trim())
+      );
+    case 'REQUIREMENT_CANDIDATE':
+      if (citation.kind !== 'TEXT_RANGE' || !input.category || !input.priority || !input.wording) {
+        return false;
+      }
+      return input.wording === 'EXACT'
+        ? Boolean(citation.surfaceText.trim())
+        : Boolean(input.editedText.trim());
+    case 'VISUAL_DIRECTION_CANDIDATE':
+      return Boolean(
+        input.visualArea &&
+        input.visualText.trim() &&
+        input.evidence.classifications.some(
+          (classification) =>
+            classification.authority === 'USER_CONFIRMED' &&
+            classification.areas.includes(input.visualArea as EvidenceArea)
+        )
+      );
+    case 'CONSTRAINT_CANDIDATE':
+      return Boolean(input.constraintKind && input.constraintMode && input.constraintValue.trim());
+    case 'EXTRACTED_COLOUR':
+      return Boolean(
+        citation.kind === 'IMAGE_FACT' &&
+        input.evidence.imageFacts?.status === 'EXTRACTED' &&
+        input.evidence.imageFacts.palette.includes(citation.value) &&
+        input.significance
+      );
+  }
+}
 
 function lineTextAt(normalizedText: string, line: number): { text: string; startOffset: number } {
   const lines = normalizedText.split('\n');
@@ -86,24 +146,21 @@ export default function EvidencePromotionControls({
   normalizedText,
   onPromote,
 }: EvidencePromotionControlsProps) {
-  const [target, setTarget] = useState<PromotionTarget>('PROJECT_NOTE');
+  const [target, setTarget] = useState<PromotionTarget | null>(null);
   const [citation, setCitation] = useState<EvidenceCitation | null>(null);
   const [selectedLabel, setSelectedLabel] = useState('');
-  const [category, setCategory] = useState<RequirementCategory>('FUNCTIONAL');
-  const [priority, setPriority] = useState<RequirementPriority>('SHOULD');
-  const [wording, setWording] = useState<'EXACT' | 'EDITED'>('EXACT');
+  const [category, setCategory] = useState<RequirementCategory | null>(null);
+  const [priority, setPriority] = useState<RequirementPriority | null>(null);
+  const [wording, setWording] = useState<WordingMode | null>(null);
   const [editedText, setEditedText] = useState('');
   const [noteText, setNoteText] = useState('');
   const [annotation, setAnnotation] = useState('');
-  const [visualArea, setVisualArea] = useState<EvidenceArea>(
-    evidence.classifications.at(-1)?.areas[0] ?? 'OTHER'
-  );
+  const [visualArea, setVisualArea] = useState<EvidenceArea | null>(null);
   const [visualText, setVisualText] = useState('');
-  const [constraintKind, setConstraintKind] = useState<ConstraintKind>('CUSTOM');
-  const [constraintMode, setConstraintMode] = useState<ConstraintMode>('MUST');
+  const [constraintKind, setConstraintKind] = useState<ConstraintKind | null>(null);
+  const [constraintMode, setConstraintMode] = useState<ConstraintMode | null>(null);
   const [constraintValue, setConstraintValue] = useState('');
-  const [significance, setSignificance] =
-    useState<ExtractedColourSignificance>('STRONG_PREFERENCE');
+  const [significance, setSignificance] = useState<ExtractedColourSignificance | null>(null);
 
   const areaOptions = useMemo(
     () => referenceAreaOptions(profile, evidence.type),
@@ -117,6 +174,37 @@ export default function EvidencePromotionControls({
   const hasTextRecords = Boolean(
     evidence.textFacts?.headings.length || evidence.textFacts?.lists.length
   );
+
+  function resetTargetSelections(): void {
+    setCategory(null);
+    setPriority(null);
+    setWording(null);
+    setEditedText('');
+    setNoteText('');
+    setAnnotation('');
+    setVisualArea(null);
+    setVisualText('');
+    setConstraintKind(null);
+    setConstraintMode(null);
+    setConstraintValue('');
+    setSignificance(null);
+  }
+
+  function resetPromotionState(): void {
+    setTarget(null);
+    resetTargetSelections();
+  }
+
+  function handleTargetChange(value: string): void {
+    setTarget(value ? (value as PromotionTarget) : null);
+    resetTargetSelections();
+  }
+
+  function setCitationAndReset(nextCitation: EvidenceCitation | null, label: string): void {
+    setCitation(nextCitation);
+    setSelectedLabel(label);
+    resetPromotionState();
+  }
 
   function selectTextRecord(text: string, line: number, recordStartOffset: number): void {
     if (!normalizedText) return;
@@ -135,37 +223,54 @@ export default function EvidencePromotionControls({
         },
         normalizedText
       );
-      setCitation(nextCitation);
-      setSelectedLabel(`Line ${line}: ${text}`);
+      setCitationAndReset(nextCitation, `Line ${line}: ${text}`);
     } catch {
-      setSelectedLabel(`The extracted line at ${recordStartOffset} is no longer available.`);
-      setCitation(null);
+      setCitationAndReset(
+        null,
+        `The extracted line at ${recordStartOffset} is no longer available.`
+      );
     }
   }
 
   function selectWholeImage(): void {
     try {
-      setCitation(createWholeEvidenceCitation(evidence));
-      setSelectedLabel('Whole image');
+      setCitationAndReset(createWholeEvidenceCitation(evidence), 'Whole image');
     } catch {
-      setCitation(null);
+      setCitationAndReset(null, 'The whole image is no longer available.');
     }
   }
 
   function selectImageColour(value: string): void {
     try {
-      setCitation(createImageColourCitation(evidence, value));
-      setSelectedLabel(`Observed colour ${value}`);
+      setCitationAndReset(createImageColourCitation(evidence, value), `Observed colour ${value}`);
     } catch {
-      setCitation(null);
+      setCitationAndReset(null, 'The observed colour is no longer available.');
     }
   }
 
   function submit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    if (!citation) return;
+    const eligible = isEvidencePromotionEligible({
+      evidence,
+      target,
+      citation,
+      category,
+      priority,
+      wording,
+      editedText,
+      noteText,
+      visualArea,
+      visualText,
+      constraintKind,
+      constraintMode,
+      constraintValue,
+      significance,
+    });
+    if (!eligible || !citation || !target) return;
+
+    let accepted: boolean | void;
     if (target === 'PROJECT_NOTE') {
-      onPromote({
+      accepted = onPromote({
         target,
         evidenceId: evidence.id,
         citation,
@@ -173,7 +278,8 @@ export default function EvidencePromotionControls({
         annotation: annotation.trim() || undefined,
       });
     } else if (target === 'REQUIREMENT_CANDIDATE') {
-      onPromote({
+      if (!category || !priority || !wording) return;
+      accepted = onPromote({
         target,
         evidenceId: evidence.id,
         citation,
@@ -183,7 +289,8 @@ export default function EvidencePromotionControls({
         editedText: wording === 'EDITED' ? editedText : undefined,
       });
     } else if (target === 'VISUAL_DIRECTION_CANDIDATE') {
-      onPromote({
+      if (!visualArea) return;
+      accepted = onPromote({
         target,
         evidenceId: evidence.id,
         citation,
@@ -191,7 +298,8 @@ export default function EvidencePromotionControls({
         text: visualText,
       });
     } else if (target === 'CONSTRAINT_CANDIDATE') {
-      onPromote({
+      if (!constraintKind || !constraintMode) return;
+      accepted = onPromote({
         target,
         evidenceId: evidence.id,
         citation,
@@ -200,9 +308,28 @@ export default function EvidencePromotionControls({
         value: constraintValue,
       });
     } else {
-      onPromote({ target, evidenceId: evidence.id, citation, significance });
+      if (!significance) return;
+      accepted = onPromote({ target, evidenceId: evidence.id, citation, significance });
     }
+    if (accepted !== false) resetPromotionState();
   }
+
+  const eligibility = isEvidencePromotionEligible({
+    evidence,
+    target,
+    citation,
+    category,
+    priority,
+    wording,
+    editedText,
+    noteText,
+    visualArea,
+    visualText,
+    constraintKind,
+    constraintMode,
+    constraintValue,
+    significance,
+  });
 
   return (
     <details className="border-t border-border pt-4">
@@ -282,10 +409,11 @@ export default function EvidencePromotionControls({
           <label className="block space-y-1 text-xs text-muted-foreground">
             <span>What should this become?</span>
             <select
-              value={target}
-              onChange={(event) => setTarget(event.target.value as PromotionTarget)}
+              value={target ?? ''}
+              onChange={(event) => handleTargetChange(event.target.value)}
               className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
             >
+              <option value="">Choose what this should become…</option>
               {targetOptions.map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -298,10 +426,15 @@ export default function EvidencePromotionControls({
               <label className="block space-y-1 text-xs text-muted-foreground">
                 <span>Category</span>
                 <select
-                  value={category}
-                  onChange={(event) => setCategory(event.target.value as RequirementCategory)}
+                  value={category ?? ''}
+                  onChange={(event) =>
+                    setCategory(
+                      event.target.value ? (event.target.value as RequirementCategory) : null
+                    )
+                  }
                   className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
                 >
+                  <option value="">Choose one…</option>
                   {CATEGORY_OPTIONS.map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
@@ -312,10 +445,15 @@ export default function EvidencePromotionControls({
               <label className="block space-y-1 text-xs text-muted-foreground">
                 <span>How important is it?</span>
                 <select
-                  value={priority}
-                  onChange={(event) => setPriority(event.target.value as RequirementPriority)}
+                  value={priority ?? ''}
+                  onChange={(event) =>
+                    setPriority(
+                      event.target.value ? (event.target.value as RequirementPriority) : null
+                    )
+                  }
                   className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
                 >
+                  <option value="">Choose one…</option>
                   {PRIORITY_OPTIONS.map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
@@ -326,10 +464,13 @@ export default function EvidencePromotionControls({
               <label className="block space-y-1 text-xs text-muted-foreground">
                 <span>Requirement wording</span>
                 <select
-                  value={wording}
-                  onChange={(event) => setWording(event.target.value as 'EXACT' | 'EDITED')}
+                  value={wording ?? ''}
+                  onChange={(event) =>
+                    setWording(event.target.value ? (event.target.value as WordingMode) : null)
+                  }
                   className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
                 >
+                  <option value="">Choose one…</option>
                   <option value="EXACT">Use exact wording</option>
                   <option value="EDITED">Edit before adding</option>
                 </select>
@@ -368,10 +509,13 @@ export default function EvidencePromotionControls({
               <label className="block space-y-1 text-xs text-muted-foreground">
                 <span>Which part matters?</span>
                 <select
-                  value={visualArea}
-                  onChange={(event) => setVisualArea(event.target.value as EvidenceArea)}
+                  value={visualArea ?? ''}
+                  onChange={(event) =>
+                    setVisualArea(event.target.value ? (event.target.value as EvidenceArea) : null)
+                  }
                   className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
                 >
+                  <option value="">Choose one…</option>
                   {areaOptions.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
@@ -392,10 +536,15 @@ export default function EvidencePromotionControls({
               <label className="block space-y-1 text-xs text-muted-foreground">
                 <span>Boundary type</span>
                 <select
-                  value={constraintKind}
-                  onChange={(event) => setConstraintKind(event.target.value as ConstraintKind)}
+                  value={constraintKind ?? ''}
+                  onChange={(event) =>
+                    setConstraintKind(
+                      event.target.value ? (event.target.value as ConstraintKind) : null
+                    )
+                  }
                   className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
                 >
+                  <option value="">Choose one…</option>
                   {CONSTRAINT_OPTIONS.map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
@@ -406,10 +555,15 @@ export default function EvidencePromotionControls({
               <label className="block space-y-1 text-xs text-muted-foreground">
                 <span>Boundary mode</span>
                 <select
-                  value={constraintMode}
-                  onChange={(event) => setConstraintMode(event.target.value as ConstraintMode)}
+                  value={constraintMode ?? ''}
+                  onChange={(event) =>
+                    setConstraintMode(
+                      event.target.value ? (event.target.value as ConstraintMode) : null
+                    )
+                  }
                   className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
                 >
+                  <option value="">Choose one…</option>
                   <option value="MUST">Must have</option>
                   <option value="MUST_NOT">Must avoid</option>
                 </select>
@@ -426,12 +580,15 @@ export default function EvidencePromotionControls({
             <label className="block space-y-1 text-xs text-muted-foreground">
               <span>What does this observed colour mean?</span>
               <select
-                value={significance}
+                value={significance ?? ''}
                 onChange={(event) =>
-                  setSignificance(event.target.value as ExtractedColourSignificance)
+                  setSignificance(
+                    event.target.value ? (event.target.value as ExtractedColourSignificance) : null
+                  )
                 }
                 className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
               >
+                <option value="">Choose one…</option>
                 {SIGNIFICANCE_OPTIONS.map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
@@ -442,7 +599,7 @@ export default function EvidencePromotionControls({
           )}
           <button
             type="submit"
-            disabled={!citation}
+            disabled={!eligibility}
             className="reticle-primary-action text-xs disabled:cursor-not-allowed disabled:opacity-50"
           >
             Add for review

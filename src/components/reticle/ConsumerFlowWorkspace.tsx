@@ -62,7 +62,7 @@ export interface ConsumerFlowWorkspaceProps {
   onClassifyEvidence: (evidenceId: string, classification: EvidenceClassification) => void;
   onRemoveEvidence: (evidenceId: string) => void;
   textSources?: Record<string, string>;
-  onPromoteEvidence?: (input: EvidencePromotionInput) => void;
+  onPromoteEvidence?: (input: EvidencePromotionInput) => boolean | void;
   onConfirmRequirements: () => void;
   onConfirmRequirement: (requirementId: string) => void;
   onConfirmCriteria: () => void;
@@ -170,7 +170,7 @@ function FriendlyEvidenceCard({
   onClassify: (classification: EvidenceClassification) => void;
   onRemove: () => void;
   normalizedText?: string;
-  onPromote?: (input: EvidencePromotionInput) => void;
+  onPromote?: (input: EvidencePromotionInput) => boolean | void;
 }) {
   const selectedClassification = evidence.classifications.at(-1)?.classification ?? '';
   return (

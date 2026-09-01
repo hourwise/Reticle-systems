@@ -664,15 +664,16 @@ export default function Define() {
     updateCompiled(removeEvidenceFromSpec(compiled.spec, evidenceId));
   }
 
-  function promoteEvidence(input: EvidencePromotionInput): void {
-    if (!compiled) return;
+  function promoteEvidence(input: EvidencePromotionInput): boolean {
+    if (!compiled) return false;
     const result = promoteEvidenceRecord(compiled.spec, input);
     if (result.error) {
       setError(result.error);
-      return;
+      return false;
     }
     updateCompiled(result.spec);
     setError(result.created ? null : 'That evidence is already used by this project.');
+    return true;
   }
 
   async function importProject(event: ChangeEvent<HTMLInputElement>): Promise<void> {
