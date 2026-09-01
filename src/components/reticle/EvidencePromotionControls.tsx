@@ -17,11 +17,13 @@ import {
   type ExtractedColourSignificance,
 } from '@evidence';
 import { referenceAreaOptions } from '@/lib/referencePresentation';
+import type { EvidenceSourceStatus } from '@/lib/evidenceSourceStore';
 
 interface EvidencePromotionControlsProps {
   evidence: EvidenceItem;
   profile: ProjectType;
   normalizedText?: string;
+  sourceStatus?: EvidenceSourceStatus;
   onPromote: (input: EvidencePromotionInput) => boolean | void;
 }
 
@@ -144,6 +146,7 @@ export default function EvidencePromotionControls({
   evidence,
   profile,
   normalizedText,
+  sourceStatus,
   onPromote,
 }: EvidencePromotionControlsProps) {
   const [target, setTarget] = useState<PromotionTarget | null>(null);
@@ -346,7 +349,9 @@ export default function EvidencePromotionControls({
             <p className="text-xs font-semibold text-primary">Observed text to cite</p>
             {!normalizedText && (
               <p className="text-xs text-muted-foreground">
-                Re-import this document in the current session to select a precise text range.
+                {sourceStatus === 'MISSING' || sourceStatus === 'CORRUPT'
+                  ? 'Original source not available on this device. Re-import it to select a precise text range.'
+                  : 'The original source is not available for precise text selection. Re-import it to continue.'}
               </p>
             )}
             {evidence.textFacts?.headings.map((heading) => (

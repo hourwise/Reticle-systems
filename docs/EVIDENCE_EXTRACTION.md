@@ -135,3 +135,8 @@ Text and Markdown facts use the same derived-projection and authority model.
 See [TEXT_EVIDENCE_EXTRACTION.md](TEXT_EVIDENCE_EXTRACTION.md) for the UTF-8,
 line-ending, lexical, Markdown, URL, colour-literal, code-fence, bound, and
 failure rules.
+
+Original source-byte custody and reload behavior are separate from extraction
+and are documented in [LOCAL_EVIDENCE_STORAGE.md](LOCAL_EVIDENCE_STORAGE.md).
+Re-extraction consumes only a hash-verified local source and preserves the
+EvidenceItem identity and human classifications.

@@ -146,3 +146,9 @@ Adding a candidate, project note, source citation, or promoted colour changes
 canonical ProjectSpec state and may therefore change `canonicalDigest`. It
 does not change the project ID, source evidence ID, or requirement entity ID
 of an unrelated record. No second authority or semantic digest is introduced.
+
+When a saved ProjectSpec is reopened, C4D may restore the original local text
+source by its content hash so an existing citation and precise promotion can
+continue without re-import. Missing local bytes make provenance visibly
+unavailable but do not erase a promotion or its human authority. See
+[LOCAL_EVIDENCE_STORAGE.md](LOCAL_EVIDENCE_STORAGE.md).

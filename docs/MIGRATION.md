@@ -26,6 +26,7 @@ The migration follows controlled slices rather than a blind rewrite:
 | R19 deterministic image evidence | Implemented C4A local versioned PNG fact extraction with stable dimensions, aspect ratio, byte size, bounded palette facts, safe failures, and `EXTRACTED` authority                              |
 | R20 deterministic text evidence  | Implemented C4B local UTF-8 plain-text and bounded Markdown facts with stable counts, structure records, explicit literals, safe failures, and `EXTRACTED` authority                              |
 | R21 explicit evidence promotion  | Implemented C4C deterministic citations and human-explicit promotion of extracted evidence to user-stated candidates, notes, visual direction, constraints, and colour evidence |
+| R22 local evidence source storage | Implemented C4D browser-local, content-addressed IndexedDB custody with hash verification, reload restoration, safe missing/corrupt states, and deterministic C4A/C4B re-extraction |
 
 The legacy audit surface remains intact until its behaviour has been classified
 and migrated. Phoenix local definition does not require authentication or a

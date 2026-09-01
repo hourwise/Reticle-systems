@@ -37,6 +37,7 @@ import {
   parseColourValues,
   removeEvidenceFromSpec,
   attachTextExtraction,
+  decodeNormalizedText,
   extractTextFactsForEvidence,
   promoteEvidence as promoteEvidenceRecord,
   textExtractionFailureMessage,
@@ -68,6 +69,12 @@ import ConsumerFlowWorkspace, {
   type ConsumerStage,
 } from '@components/reticle/ConsumerFlowWorkspace';
 import { downloadPhoenixFile } from '@/lib/phoenixDownload';
+import {
+  EVIDENCE_SOURCE_MAX_BYTES,
+  localEvidenceSourceStore,
+  type EvidenceSourceStatus,
+} from '@/lib/evidenceSourceStore';
+import { restoreLocalEvidenceSources } from '@/lib/evidenceSourcePersistence';
 import { LOCAL_SPEC_KEY, loadPhoenixSpec, type PhoenixSavedState } from '@/lib/phoenixStorage';
 import { humanReadinessMessage, humanReadinessTitle } from '@/lib/readinessPresentation';
 import { eligibleConsumerRequirements, groupConsumerRequirements } from '@/lib/consumerReview';
@@ -147,6 +154,9 @@ export default function Define() {
   const [constraintValue, setConstraintValue] = useState('');
   const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [textSources, setTextSources] = useState<Record<string, string>>({});
+  const [evidenceSourceStatuses, setEvidenceSourceStatuses] = useState<
+    Record<string, EvidenceSourceStatus>
+  >({});
   const [error, setError] = useState<string | null>(null);
   const [consumerStage, setConsumerStage] = useState<ConsumerStage | null>(null);
   const [confirmedRequirementCount, setConfirmedRequirementCount] = useState(0);
@@ -213,6 +223,12 @@ export default function Define() {
   function persistSpec(nextSpec: ProjectSpec): void {
     localStorage.setItem(LOCAL_SPEC_KEY, compileProject(nextSpec).files['project-spec.json']);
     setSavedState({ spec: nextSpec, error: null });
+  }
+
+  async function restoreLocalSources(nextSpec: ProjectSpec): Promise<void> {
+    const restored = await restoreLocalEvidenceSources(nextSpec);
+    setTextSources(restored.textSources);
+    setEvidenceSourceStatuses(restored.statuses);
   }
 
   function completeProject(candidate: ProjectSpec): void {
@@ -285,6 +301,8 @@ export default function Define() {
     setConsumerStage(null);
     setConfirmedRequirementCount(0);
     setConfirmedCriterionCount(0);
+    setTextSources({});
+    setEvidenceSourceStatuses({});
   }
 
   function resumeSavedProject(): void {
@@ -303,6 +321,9 @@ export default function Define() {
         ? null
         : 'REFERENCES'
     );
+    setTextSources({});
+    setEvidenceSourceStatuses({});
+    void restoreLocalSources(savedSpec);
     setError(null);
   }
 
@@ -528,12 +549,15 @@ export default function Define() {
   async function addEvidenceFile(file: File): Promise<void> {
     const workingSpec = compiled?.spec ?? spec;
     if (!workingSpec) return;
+    const isMarkdownFile = file.type === 'text/markdown' || /\.(md|markdown)$/i.test(file.name);
+    const contentType = isMarkdownFile ? 'text/markdown' : file.type || 'application/octet-stream';
     const allowedType =
       file.type.startsWith('image/') ||
       file.type === 'application/pdf' ||
-      file.type === 'text/plain';
-    if (!allowedType || file.size > 10 * 1024 * 1024) {
-      setError('Choose an image, PDF, or text file no larger than 10 MB.');
+      file.type === 'text/plain' ||
+      isMarkdownFile;
+    if (!allowedType || file.size > EVIDENCE_SOURCE_MAX_BYTES) {
+      setError('Choose an image, PDF, Markdown, or text file no larger than 10 MB.');
       return;
     }
     setError(null);
@@ -545,8 +569,23 @@ export default function Define() {
         source: file.name,
         type,
         hash: await hashBytes(bytes),
-        metadata: { mimeType: file.type || 'application/octet-stream', size: file.size },
+        metadata: {
+          mimeType: contentType,
+          size: bytes.byteLength,
+        },
       });
+      const sourceWrite = await localEvidenceSourceStore.putEvidenceSource(evidence.hash, bytes, {
+        contentType,
+        byteSize: bytes.byteLength,
+      });
+      const sourceResult =
+        sourceWrite.status === 'AVAILABLE'
+          ? await localEvidenceSourceStore.verifyEvidenceSource(evidence.hash)
+          : sourceWrite;
+      setEvidenceSourceStatuses((values) => ({
+        ...values,
+        [evidence.id]: sourceResult.status,
+      }));
       const evidenceWithFacts =
         type === 'IMAGE'
           ? attachImageExtraction(evidence, await extractImageFactsForEvidence(evidence, bytes))
@@ -555,11 +594,9 @@ export default function Define() {
             : evidence;
       if (type === 'DOCUMENT' && evidenceWithFacts.textFacts?.status === 'EXTRACTED') {
         try {
-          const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-          const decoded = decoder.decode(bytes).replace(/^\ufeff/, '');
           setTextSources((values) => ({
             ...values,
-            [evidenceWithFacts.id]: decoded.replace(/\r\n?/g, '\n'),
+            [evidenceWithFacts.id]: decodeNormalizedText(bytes),
           }));
         } catch {
           setTextSources((values) => {
@@ -582,7 +619,14 @@ export default function Define() {
       const extractionError =
         imageExtractionFailureMessage(evidenceWithFacts.imageFacts) ??
         textExtractionFailureMessage(evidenceWithFacts.textFacts);
-      if (extractionError) setError(extractionError);
+      if (extractionError) {
+        setError(extractionError);
+      } else if (sourceResult.status !== 'AVAILABLE') {
+        setError(
+          sourceResult.error ??
+            'Evidence was added, but the original source is not available on this device.'
+        );
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Evidence could not be added.');
     } finally {
@@ -594,6 +638,51 @@ export default function Define() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (file) await addEvidenceFile(file);
+  }
+
+  async function reimportEvidenceSource(evidenceId: string, file: File): Promise<void> {
+    if (!compiled) return;
+    const evidence = compiled.spec.evidence.find((item) => item.id === evidenceId);
+    if (!evidence || (!evidence.textFacts && !evidence.imageFacts)) return;
+    if (file.size > EVIDENCE_SOURCE_MAX_BYTES) {
+      setError('Choose a source file no larger than 10 MB.');
+      return;
+    }
+    setError(null);
+    setEvidenceBusy(true);
+    try {
+      const bytes = await file.arrayBuffer();
+      const actualHash = await hashBytes(bytes);
+      if (actualHash.toLowerCase() !== evidence.hash.toLowerCase()) {
+        setError('This file does not match the original evidence.');
+        return;
+      }
+      const stored = await localEvidenceSourceStore.putEvidenceSource(evidence.hash, bytes, {
+        contentType:
+          file.type ||
+          (/\.(md|markdown)$/i.test(file.name) ? 'text/markdown' : undefined) ||
+          evidence.metadata.mimeType?.toString() ||
+          'application/octet-stream',
+        byteSize: bytes.byteLength,
+      });
+      const verified =
+        stored.status === 'AVAILABLE'
+          ? await localEvidenceSourceStore.verifyEvidenceSource(evidence.hash)
+          : stored;
+      setEvidenceSourceStatuses((values) => ({ ...values, [evidence.id]: verified.status }));
+      if (verified.status !== 'AVAILABLE') {
+        setError(verified.error ?? 'The original source could not be restored on this device.');
+        return;
+      }
+      await restoreLocalSources(compiled.spec);
+      setError(null);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'The original source could not be restored.'
+      );
+    } finally {
+      setEvidenceBusy(false);
+    }
   }
 
   async function addReferenceUrl(url: string): Promise<void> {
@@ -661,6 +750,11 @@ export default function Define() {
       delete next[evidenceId];
       return next;
     });
+    setEvidenceSourceStatuses((values) => {
+      const next = { ...values };
+      delete next[evidenceId];
+      return next;
+    });
     updateCompiled(removeEvidenceFromSpec(compiled.spec, evidenceId));
   }
 
@@ -696,11 +790,13 @@ export default function Define() {
           : compileProject(parsed.spec)
       );
       setTextSources({});
+      setEvidenceSourceStatuses({});
       setConsumerStage(
         getNextQuestion(profileQuestions, parsed.spec.profile.answers, parsed.spec.project.type)
           ? null
           : 'REFERENCES'
       );
+      void restoreLocalSources(parsed.spec);
       setError(null);
     } catch {
       setError('ProjectSpec import failed while reading the file.');
@@ -759,6 +855,7 @@ export default function Define() {
     setEditingRequirementId(null);
     setEvidenceAreaDrafts({});
     setTextSources({});
+    setEvidenceSourceStatuses({});
     setConstraintValue('');
     setError(null);
     setConsumerStage(null);
@@ -1311,6 +1408,8 @@ export default function Define() {
           onClassifyEvidence={classifyEvidenceItem}
           onRemoveEvidence={removeEvidence}
           textSources={textSources}
+          evidenceSourceStatuses={evidenceSourceStatuses}
+          onReimportEvidence={reimportEvidenceSource}
           onPromoteEvidence={promoteEvidence}
           onConfirmRequirements={confirmVisibleRequirements}
           onConfirmRequirement={confirmRequirementStatement}

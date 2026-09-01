@@ -98,3 +98,14 @@ significance, or boundary meaning. Requirement candidates begin
 becoming `USER_CONFIRMED`; project notes remain readiness-neutral. Promotion
 does not change source evidence identity, and `canonicalDigest` continues to
 represent the complete canonical ProjectSpec state.
+
+## C4D local evidence source storage
+
+Original image and text evidence bytes are stored separately from ProjectSpec
+in the versioned, browser-local IndexedDB store described in
+[LOCAL_EVIDENCE_STORAGE.md](LOCAL_EVIDENCE_STORAGE.md). ProjectSpec stores the
+source hash and derived projections, never raw binary bytes. Adding, removing,
+or restoring a local source does not change `canonicalDigest`; changing a
+versioned derived extraction projection may change it according to the C4A/C4B
+model. Local availability is reported separately as `AVAILABLE`, `MISSING`,
+`CORRUPT`, or `UNSUPPORTED` and cannot change evidence authority.

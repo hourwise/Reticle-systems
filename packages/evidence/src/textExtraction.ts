@@ -137,6 +137,11 @@ function decodeUtf8(bytes: Uint8Array): {
   return { text: normalizeLineEndings(decoded), bomRemoved, lineEndingsNormalized };
 }
 
+/** Decode the same normalized UTF-8 coordinate text used by text extraction. */
+export function decodeNormalizedText(input: ArrayBuffer | Uint8Array): string {
+  return decodeUtf8(asBytes(input)).text;
+}
+
 function sourceLines(text: string): SourceLine[] {
   if (text.length === 0) return [];
   let lineCount = 1;

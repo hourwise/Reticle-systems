@@ -34,6 +34,7 @@ export {
   TEXT_EXTRACTION_MAX_URL_RECORDS,
   TEXT_EXTRACTION_VERSION,
   attachTextExtraction,
+  decodeNormalizedText,
   extractTextFacts,
   extractTextFactsForEvidence,
   textExtractionFailureMessage,
@@ -116,7 +117,7 @@ export function validateEvidenceInput(input: NewEvidenceInput): EvidenceValidati
   if (
     typeof mimeType === 'string' &&
     mimeType.trim() &&
-    !/^(image\/|application\/pdf$|text\/plain$)/i.test(mimeType)
+    !/^(image\/|application\/pdf$|text\/(plain|markdown)$)/i.test(mimeType)
   ) {
     return { valid: false, message: 'Evidence MIME type is not supported.' };
   }

@@ -25,6 +25,7 @@ import {
   referenceAreaOptions,
 } from '@/lib/referencePresentation';
 import { humanReadinessMessage, humanReadinessTitle } from '@/lib/readinessPresentation';
+import type { EvidenceSourceStatus } from '@/lib/evidenceSourceStore';
 
 export type ConsumerStage =
   'REFERENCES' | 'REVIEW' | 'CHECKS' | 'TECHNOLOGY' | 'READINESS' | 'EXPORT';
@@ -62,6 +63,8 @@ export interface ConsumerFlowWorkspaceProps {
   onClassifyEvidence: (evidenceId: string, classification: EvidenceClassification) => void;
   onRemoveEvidence: (evidenceId: string) => void;
   textSources?: Record<string, string>;
+  evidenceSourceStatuses?: Record<string, EvidenceSourceStatus>;
+  onReimportEvidence?: (evidenceId: string, file: File) => void | Promise<void>;
   onPromoteEvidence?: (input: EvidencePromotionInput) => boolean | void;
   onConfirmRequirements: () => void;
   onConfirmRequirement: (requirementId: string) => void;
@@ -105,6 +108,19 @@ function stageNumber(stage: ConsumerStage): number {
 
 function isEvidenceClassified(evidence: EvidenceItem): boolean {
   return evidence.classifications.length > 0;
+}
+
+function evidenceSourceStatusLabel(status: EvidenceSourceStatus): string {
+  switch (status) {
+    case 'AVAILABLE':
+      return 'Source available on this device';
+    case 'MISSING':
+      return 'Original source not available on this device.';
+    case 'CORRUPT':
+      return 'Source does not match the original evidence.';
+    case 'UNSUPPORTED':
+      return 'Local source storage is not available on this browser.';
+  }
 }
 
 function displayCount(count: number, singular: string, plural = `${singular}s`): string {
@@ -161,7 +177,10 @@ function FriendlyEvidenceCard({
   onClassify,
   onRemove,
   normalizedText,
+  evidenceBusy,
   onPromote,
+  sourceStatus,
+  onReimport,
 }: {
   evidence: EvidenceItem;
   profile: ProjectType;
@@ -170,9 +189,13 @@ function FriendlyEvidenceCard({
   onClassify: (classification: EvidenceClassification) => void;
   onRemove: () => void;
   normalizedText?: string;
+  evidenceBusy: boolean;
   onPromote?: (input: EvidencePromotionInput) => boolean | void;
+  sourceStatus?: EvidenceSourceStatus;
+  onReimport?: (evidenceId: string, file: File) => void | Promise<void>;
 }) {
   const selectedClassification = evidence.classifications.at(-1)?.classification ?? '';
+  const hasLocalSource = Boolean(evidence.textFacts || evidence.imageFacts);
   return (
     <article className="reticle-card space-y-4 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -259,11 +282,34 @@ function FriendlyEvidenceCard({
           {evidence.relationships.length === 1 ? 'project item' : 'project items'}
         </p>
       )}
+      {hasLocalSource && sourceStatus && (
+        <div className="space-y-2 border-t border-border pt-3">
+          <p className="text-xs text-muted-foreground">{evidenceSourceStatusLabel(sourceStatus)}</p>
+          {sourceStatus !== 'AVAILABLE' && onReimport && (
+            <label className="hal-button inline-flex cursor-pointer text-xs">
+              Re-import source
+              <input
+                type="file"
+                accept={evidence.imageFacts ? 'image/*' : 'text/plain,.txt,.md,.markdown'}
+                className="hidden"
+                disabled={evidenceBusy}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = '';
+                  if (file) void onReimport(evidence.id, file);
+                }}
+                aria-label={`Re-import source for ${evidence.source}`}
+              />
+            </label>
+          )}
+        </div>
+      )}
       {onPromote && (
         <EvidencePromotionControls
           evidence={evidence}
           profile={profile}
           normalizedText={normalizedText}
+          sourceStatus={sourceStatus}
           onPromote={onPromote}
         />
       )}
@@ -295,6 +341,8 @@ export default function ConsumerFlowWorkspace({
   onClassifyEvidence,
   onRemoveEvidence,
   textSources,
+  evidenceSourceStatuses,
+  onReimportEvidence,
   onPromoteEvidence,
   onConfirmRequirements,
   onConfirmRequirement,
@@ -412,6 +460,9 @@ export default function ConsumerFlowWorkspace({
                 onClassify={(classification) => onClassifyEvidence(evidence.id, classification)}
                 onRemove={() => onRemoveEvidence(evidence.id)}
                 normalizedText={textSources?.[evidence.id]}
+                evidenceBusy={evidenceBusy}
+                sourceStatus={evidenceSourceStatuses?.[evidence.id]}
+                onReimport={onReimportEvidence}
                 onPromote={onPromoteEvidence}
               />
             ))}

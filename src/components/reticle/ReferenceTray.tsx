@@ -129,7 +129,7 @@ export default function ReferenceTray({
           <input
             ref={fileInput}
             type="file"
-            accept="image/*,.pdf,.txt"
+            accept="image/*,.pdf,.txt,.md,.markdown"
             className="hidden"
             disabled={disabled}
             onChange={(event) => {
