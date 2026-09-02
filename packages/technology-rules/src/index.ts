@@ -126,6 +126,46 @@ export const TECHNOLOGY_CATALOGUE: TechnologyCatalogueEntry[] = [
     dimensions: { '2D': 4, '2.5D': 7, '3D': 10, smallTeam: 5, offline: 9, agentFriendly: 7 },
     notes: 'High-end 3D engine with significant project and hardware complexity.',
   },
+  {
+    id: 'react-native',
+    name: 'React Native',
+    area: 'MOBILE_FRAMEWORK',
+    projectTypes: ['MOBILE_APP'],
+    platforms: ['iOS', 'Android'],
+    language: 'TypeScript',
+    openSource: true,
+    licence: 'MIT',
+    costModel: 'FREE',
+    dimensions: {
+      ios: 9,
+      android: 9,
+      offline: 8,
+      smallTeam: 9,
+      deviceFeatures: 8,
+      agentFriendly: 9,
+    },
+    notes: 'Cross-platform mobile foundation with broad support for common device features.',
+  },
+  {
+    id: 'flutter',
+    name: 'Flutter',
+    area: 'MOBILE_FRAMEWORK',
+    projectTypes: ['MOBILE_APP'],
+    platforms: ['iOS', 'Android'],
+    language: 'Dart',
+    openSource: true,
+    licence: 'BSD-3-Clause',
+    costModel: 'FREE',
+    dimensions: {
+      ios: 9,
+      android: 9,
+      offline: 8,
+      smallTeam: 8,
+      deviceFeatures: 8,
+      agentFriendly: 8,
+    },
+    notes: 'Cross-platform mobile foundation with a consistent interface toolkit.',
+  },
 ];
 
 function preferenceFor(
@@ -136,7 +176,9 @@ function preferenceFor(
     (preference) =>
       (preference.area === entry.area ||
         (preference.area === 'LANGUAGE' &&
-          (entry.area === 'FRONTEND_FRAMEWORK' || entry.area === 'GAME_ENGINE'))) &&
+          (entry.area === 'FRONTEND_FRAMEWORK' ||
+            entry.area === 'GAME_ENGINE' ||
+            entry.area === 'MOBILE_FRAMEWORK'))) &&
       (preference.subject.toLowerCase() === entry.name.toLowerCase() ||
         preference.subject.toLowerCase() === entry.id.toLowerCase() ||
         entry.name.toLowerCase().includes(preference.subject.toLowerCase()) ||
@@ -152,11 +194,19 @@ function relevantSignals(input: TechnologyRecommendationInput): string[] {
     if (/2\.5d|2d/i.test(`${text} ${dimensions}`)) signals.push('2D');
     if (/3d/i.test(`${text} ${dimensions}`)) signals.push('3D');
     if (/offline|local only/.test(text)) signals.push('offline');
-  } else {
+  } else if (input.projectType === 'WEBSITE') {
     if (/seo|search engine|discoverable/.test(text)) signals.push('seo');
     if (/server render|ssr/.test(text)) signals.push('ssr');
     if (/accessib|wcag/.test(text)) signals.push('accessibility');
     signals.push('browser');
+  } else {
+    const platforms = input.targetPlatforms.join(' ').toLowerCase();
+    if (platforms.includes('ios')) signals.push('ios');
+    if (platforms.includes('android')) signals.push('android');
+    if (/offline|without an internet/.test(text)) signals.push('offline');
+    if (/camera|photos|location|microphone|contacts|bluetooth|device feature/.test(text)) {
+      signals.push('deviceFeatures');
+    }
   }
   return signals;
 }
@@ -241,7 +291,9 @@ function excludedBy(
     (preference) =>
       preference.area === entry.area ||
       (preference.area === 'LANGUAGE' &&
-        (entry.area === 'FRONTEND_FRAMEWORK' || entry.area === 'GAME_ENGINE'))
+        (entry.area === 'FRONTEND_FRAMEWORK' ||
+          entry.area === 'GAME_ENGINE' ||
+          entry.area === 'MOBILE_FRAMEWORK'))
   );
   const matches = preferenceFor(entry, input.preferences);
   if (matches.some((preference) => preference.state === 'FORBIDDEN'))
@@ -306,7 +358,12 @@ export function recommendTechnology(
 }
 
 export function recommendForProject(spec: ProjectSpec): TechnologyDecision[] {
-  const area: PreferenceArea = spec.project.type === 'GAME' ? 'GAME_ENGINE' : 'FRONTEND_FRAMEWORK';
+  const area: PreferenceArea =
+    spec.project.type === 'GAME'
+      ? 'GAME_ENGINE'
+      : spec.project.type === 'MOBILE_APP'
+        ? 'MOBILE_FRAMEWORK'
+        : 'FRONTEND_FRAMEWORK';
   const existing = spec.technologyDecisions.find((decision) => decision.area === area);
   if (existing && (existing.status === 'USER_CONFIRMED' || existing.status === 'REJECTED')) {
     return [existing];

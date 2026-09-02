@@ -45,7 +45,7 @@
       "properties": {
         "id": { "type": "string", "pattern": "^project-[0-9a-f]+$" },
         "name": { "type": "string", "minLength": 1 },
-        "type": { "enum": ["WEBSITE", "GAME"] },
+        "type": { "enum": ["WEBSITE", "GAME", "MOBILE_APP"] },
         "summary": { "type": "string" },
         "lifecycle": {
           "enum": ["DRAFT", "INCOMPLETE", "NEEDS_DECISIONS", "CONFLICTING", "READY_TO_BUILD"]

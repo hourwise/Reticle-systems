@@ -1,6 +1,40 @@
 import type { QuestionDefinition } from '../../question-engine/src/index';
+import type {
+  PreferenceArea,
+  ProjectType,
+  RequirementCategory,
+} from '../../project-spec/src/index';
 import { gameQuestions } from '../game/src/index';
+import { mobileAppQuestions } from '../mobile/src/index';
 import { websiteQuestions } from '../website/src/index';
+
+export interface ProfileRequirementMapping {
+  questionId: string;
+  category: RequirementCategory;
+  /** Whether this structured answer can create an explicit absence rule. */
+  supportsNegative: boolean;
+}
+
+export interface ProfileCheckTemplate {
+  id: string;
+  sourceQuestionId: string;
+  when: string[];
+  check: string;
+}
+
+export interface ProfileDefinition {
+  type: ProjectType;
+  label: string;
+  description: string;
+  consumerNoun: string;
+  sharedQuestionIds: string[];
+  questions: QuestionDefinition[];
+  requirementMappings: ProfileRequirementMapping[];
+  checkTemplates: ProfileCheckTemplate[];
+  technologyAreas: PreferenceArea[];
+  readinessQuestionIds: string[];
+  reviewGroups: string[];
+}
 
 export const commonQuestions: QuestionDefinition[] = [
   {
@@ -24,10 +58,10 @@ export const commonQuestions: QuestionDefinition[] = [
     answerType: 'single',
     presentation: 'SINGLE_CHOICE',
     options: [
-      { label: 'Show photos, videos or other content', value: 'show-content' },
-      { label: 'Sell something', value: 'sell' },
-      { label: 'Let people use a tool or service', value: 'tool-service' },
-      { label: 'Build a community', value: 'community' },
+      { label: 'Share or present something', value: 'show-content' },
+      { label: 'Sell or offer something', value: 'sell' },
+      { label: 'Help people do something', value: 'tool-service' },
+      { label: 'Connect people', value: 'community' },
       { label: 'Share information', value: 'share-information' },
       { label: 'Promote a person, business or project', value: 'promote' },
       {
@@ -179,11 +213,233 @@ const websiteTechnicalQuestions = websiteQuestions.filter((question) =>
 );
 const gameProductQuestions = gameQuestions.filter((question) => question.id !== 'game.engine');
 const gameTechnicalQuestions = gameQuestions.filter((question) => question.id === 'game.engine');
+const sharedQuestionIds = [
+  'common.project-name',
+  'common.primary-purpose',
+  'common.audience',
+  'common.references',
+  'common.guidance',
+];
+
+export const PROFILE_DEFINITIONS: Record<ProjectType, ProfileDefinition> = {
+  WEBSITE: {
+    type: 'WEBSITE',
+    label: 'Website',
+    description: 'Pages, content, and things visitors should be able to do.',
+    consumerNoun: 'website',
+    sharedQuestionIds,
+    questions: websiteQuestions,
+    requirementMappings: websiteQuestions.map((question) => ({
+      questionId: question.id,
+      category:
+        question.category === 'PROJECT' || question.category === 'STRUCTURE'
+          ? 'FUNCTIONAL'
+          : question.category,
+      supportsNegative: [
+        'website.auth',
+        'website.payments',
+        'website.seo',
+        'website.forms',
+        'website.external-service',
+      ].includes(question.id),
+    })),
+    checkTemplates: [
+      {
+        id: 'website-no-payments',
+        sourceQuestionId: 'website.payments',
+        when: ['no'],
+        check: 'A visitor can complete the normal journey without entering payment details.',
+      },
+      {
+        id: 'website-responsive',
+        sourceQuestionId: 'website.devices',
+        when: ['phone', 'tablet', 'computer'],
+        check: 'The pages remain usable on the selected phone, tablet, and computer sizes.',
+      },
+      {
+        id: 'website-content-management',
+        sourceQuestionId: 'website.content-ownership',
+        when: ['admins', 'visitors', 'both'],
+        check: 'The selected people can add, edit, or remove the chosen content.',
+      },
+      {
+        id: 'website-no-forms',
+        sourceQuestionId: 'website.forms',
+        when: ['does not require'],
+        check: 'A visitor can complete the selected journey without sending a form or submission.',
+      },
+    ],
+    technologyAreas: ['FRONTEND_FRAMEWORK'],
+    readinessQuestionIds: [
+      'website.visitor-actions',
+      'website.page-proposal',
+      'website.stored-data-proposal',
+      'website.devices',
+      'website.seo',
+      'website.accessibility',
+      'website.forms',
+      'website.external-service',
+    ],
+    reviewGroups: [
+      'Purpose',
+      'Visitors',
+      'What people can do',
+      'Pages and content',
+      'Accounts and data',
+      'Devices',
+      'References',
+    ],
+  },
+  GAME: {
+    type: 'GAME',
+    label: 'Game',
+    description: 'Playable controls, challenges, and how progress should work.',
+    consumerNoun: 'game',
+    sharedQuestionIds,
+    questions: gameQuestions,
+    requirementMappings: gameQuestions.map((question) => ({
+      questionId: question.id,
+      category:
+        question.category === 'PROJECT' || question.category === 'STRUCTURE'
+          ? 'FUNCTIONAL'
+          : question.category,
+      supportsNegative: ['game.multiplayer', 'game.progression'].includes(question.id),
+    })),
+    checkTemplates: [
+      {
+        id: 'game-keyboard-mouse',
+        sourceQuestionId: 'game.controls',
+        when: ['keyboard-mouse'],
+        check: 'The core actions can be completed with a keyboard and mouse.',
+      },
+      {
+        id: 'game-saved-progress',
+        sourceQuestionId: 'game.progression',
+        when: ['Ongoing world or campaign', 'Levels with a clear ending'],
+        check: 'Closing and reopening the game restores the player’s saved progress.',
+      },
+      {
+        id: 'game-single-player',
+        sourceQuestionId: 'game.multiplayer',
+        when: ['single-player'],
+        check: 'A player can complete the normal flow without another player or an online session.',
+      },
+      {
+        id: 'game-combat-conditional',
+        sourceQuestionId: 'game.combat',
+        when: ['yes'],
+        check: 'A player can use the selected combat actions to overcome an opponent.',
+      },
+    ],
+    technologyAreas: ['GAME_ENGINE'],
+    readinessQuestionIds: [
+      'game.genre',
+      'game.player-verbs',
+      'game.challenge',
+      'game.combat',
+      'game.outcome',
+      'game.dimensions',
+      'game.camera',
+      'game.controls',
+      'game.multiplayer',
+      'game.progression',
+      'game.world',
+      'game.save',
+      'game.art-direction',
+      'game.platforms',
+      'game.audio',
+      'game.performance',
+    ],
+    reviewGroups: [
+      'Player experience',
+      'Core play',
+      'Controls',
+      'World and progression',
+      'Save and multiplayer',
+      'Platforms',
+      'References',
+    ],
+  },
+  MOBILE_APP: {
+    type: 'MOBILE_APP',
+    label: 'Mobile app',
+    description: 'An app for phones or tablets, including offline and device features.',
+    consumerNoun: 'app',
+    sharedQuestionIds,
+    questions: mobileAppQuestions,
+    requirementMappings: mobileAppQuestions.map((question) => ({
+      questionId: question.id,
+      category:
+        question.category === 'PROJECT' || question.category === 'STRUCTURE'
+          ? 'FUNCTIONAL'
+          : question.category,
+      supportsNegative: [
+        'mobile.accounts',
+        'mobile.offline',
+        'mobile.payments',
+        'mobile.background',
+        'mobile.external-service',
+      ].includes(question.id),
+    })),
+    checkTemplates: [
+      {
+        id: 'mobile-offline',
+        sourceQuestionId: 'mobile.offline',
+        when: ['yes', 'partial'],
+        check: 'The app’s selected core actions work with the internet connection turned off.',
+      },
+      {
+        id: 'mobile-camera',
+        sourceQuestionId: 'mobile.device-features',
+        when: ['camera'],
+        check: 'The app can open the camera or photo picker and return the chosen result.',
+      },
+      {
+        id: 'mobile-platforms',
+        sourceQuestionId: 'mobile.platforms',
+        when: ['iOS', 'Android'],
+        check: 'The core app journey works on every selected mobile system.',
+      },
+    ],
+    technologyAreas: ['MOBILE_FRAMEWORK'],
+    readinessQuestionIds: [
+      'mobile.app-purpose',
+      'mobile.devices',
+      'mobile.platforms',
+      'mobile.accounts',
+      'mobile.offline',
+      'mobile.device-features',
+      'mobile.data',
+      'mobile.notifications',
+      'mobile.payments',
+      'mobile.background',
+      'mobile.external-service',
+      'mobile.accessibility',
+      'mobile.distribution',
+    ],
+    reviewGroups: [
+      'What the app does',
+      'Devices and platforms',
+      'Accounts and data',
+      'Offline and device features',
+      'Notifications',
+      'Distribution',
+      'References',
+    ],
+  },
+};
+
+export const PRIMARY_PROFILE_TYPES: ProjectType[] = ['WEBSITE', 'GAME', 'MOBILE_APP'];
+
+export function getProfileDefinition(type: ProjectType): ProfileDefinition {
+  return PROFILE_DEFINITIONS[type];
+}
 
 export const profileQuestions: QuestionDefinition[] = [
   ...earlyCommonQuestions,
   ...websiteProductQuestions,
   ...gameProductQuestions,
+  ...mobileAppQuestions,
   ...lateCommonQuestions,
   ...websiteTechnicalQuestions,
   ...gameTechnicalQuestions,

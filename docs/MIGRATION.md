@@ -31,6 +31,7 @@ The migration follows controlled slices rather than a blind rewrite:
 | R24 portable project bundle core      | Implemented C5A logical versioned bundle export/import with complete verified source closure, hash deduplication, canonical digest validation, bounded validate-before-commit restoration, and explicit collision/failure results |
 | R25 deterministic `.reticle` container | Implemented C5B deterministic ZIP STORE packaging with fixed metadata, canonical entry order, strict in-memory parsing, path/CRC/method safety, container hashing, and delegation to C5A logical validation |
 | R26 portable project save/open journey | Implemented C5C consumer-facing local save/open controls around the C5A/C5B pipeline, pre-import review and explicit confirmation, bounded failure/collision wording, deterministic download naming, and no-new-authority restoration |
+| R27 profile-specific consumer journeys | Implemented C3E human-language remediation, genuine Website/Game journeys, canonical Mobile App support, deterministic profile checks, profile-aware readiness/technology/review boundaries, and compatibility/portable regressions |
 
 The legacy audit surface remains intact until its behaviour has been classified
 and migrated. Phoenix local definition does not require authentication or a

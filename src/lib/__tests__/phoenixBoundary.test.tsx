@@ -11,12 +11,15 @@ describe('Phoenix route boundary', () => {
   it('loads /define without evaluating the legacy authenticated provider graph', () => {
     render(<App />);
     expect(screen.getByRole('heading', { name: 'What are you defining?' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /other \/ future profiles/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /mobile app/i })).toBeEnabled();
+    expect(
+      screen.queryByRole('button', { name: /other \/ future profiles/i })
+    ).not.toBeInTheDocument();
   });
 
   it('supports backtracking and persists a partial answer locally', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /website \/ web application/i }));
+    fireEvent.click(screen.getByRole('button', { name: /website/i }));
 
     const nameField = screen.getByLabelText('Your answer');
     fireEvent.change(nameField, { target: { value: 'Atlas Desk' } });
@@ -36,7 +39,7 @@ describe('Phoenix route boundary', () => {
 
   it('warns before switching profiles and isolates the question set', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /website \/ web application/i }));
+    fireEvent.click(screen.getByRole('button', { name: /website/i }));
     fireEvent.click(screen.getByRole('button', { name: '[ SWITCH TO GAME ]' }));
     expect(screen.getByRole('alert')).toHaveTextContent(/prunes answers/i);
     fireEvent.click(screen.getByRole('button', { name: '[ CONFIRM PROFILE SWITCH ]' }));
@@ -49,14 +52,14 @@ describe('Phoenix route boundary', () => {
 
   it('uses guided controls for Website visitor actions', () => {
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /website \/ web application/i }));
+    fireEvent.click(screen.getByRole('button', { name: /website/i }));
 
     const textAnswer = (value: string) => {
       fireEvent.change(screen.getByLabelText('Your answer'), { target: { value } });
       fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     };
     textAnswer('Atlas Desk');
-    fireEvent.click(screen.getByRole('button', { name: 'Show photos, videos or other content' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share or present something' }));
     fireEvent.click(screen.getByRole('button', { name: 'Anyone' }));
 
     expect(
@@ -72,10 +75,28 @@ describe('Phoenix route boundary', () => {
     fireEvent.click(screen.getByRole('button', { name: /Game/i }));
     fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'Lantern Loop' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Show photos, videos or other content' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Share or present something' }));
     fireEvent.click(screen.getByRole('button', { name: 'Anyone' }));
     expect(screen.getByRole('heading', { name: 'What kind of game is it?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Puzzle' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Your answer')).not.toBeInTheDocument();
+  });
+
+  it('starts Mobile app with device-shaped choices rather than Website or Game questions', () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Mobile app/i }));
+    fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'Pocket Pantry' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Help people do something' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Anyone' }));
+
+    expect(
+      screen.getByRole('heading', { name: 'What should the app help people do?' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Track or organise something' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'What kind of game is it?' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /search engines/i })).not.toBeInTheDocument();
   });
 });

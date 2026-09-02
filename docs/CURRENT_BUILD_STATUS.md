@@ -1,5 +1,28 @@
 # Current Build Status
 
+## Phoenix C3E human-language and profile journeys — 2026-09-02
+
+C3E is implementation-complete on the accepted C5C portable-project baseline
+at `codex/reticle-phoenix-c3e-profile-journeys`. The normal definition journey
+now offers exactly Website, Game, and Mobile app. A shared opening is followed
+by genuinely profile-shaped questions: Website covers visitor capabilities,
+content, submissions, accounts, and search visibility; Game covers player
+actions, challenge, controls, world/progression, saving, multiplayer, audio,
+and performance; Mobile app covers device targets, iOS/Android, offline use,
+device features, data, notifications, and distribution.
+
+Conditional prompts remain deterministic and irrelevant domain prompts are
+suppressed. Structured origins receive useful profile-specific checks,
+including negative checks; arbitrary custom statements receive no generic
+filler and instead ask the person to write an observable check. Consumer
+surfaces use ordinary language while IDs and diagnostic details remain behind
+Technical details. Mobile App is canonical through ProjectSpec, readiness,
+technology recommendations, local saved drafts, logical portable bundles, and
+the existing `.reticle` container without changing C5A/C5B versions.
+
+Focused C3E, C3D, C4, and C5 regressions are green. Human product acceptance
+has not been performed in this environment.
+
 ## Phoenix C5C consumer portable-project journey — 2026-09-01
 
 C5C adds a bounded local save/open journey around the accepted C5A/C5B

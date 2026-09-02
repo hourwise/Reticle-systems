@@ -76,7 +76,7 @@ describe('EvidencePromotionControls explicit choices', () => {
     );
 
     openControls();
-    const target = screen.getByLabelText('What should this become?');
+    const target = screen.getByLabelText('How should Reticle use this?');
     const add = screen.getByRole('button', { name: 'Add for review' });
     expect(target).toHaveValue('');
     expect(add).toBeDisabled();
@@ -85,10 +85,10 @@ describe('EvidencePromotionControls explicit choices', () => {
     expect(target).toHaveValue('');
     expect(add).toBeDisabled();
 
-    change('What should this become?', 'REQUIREMENT_CANDIDATE');
+    change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
     expect(screen.getByLabelText('Category')).toHaveValue('');
     expect(screen.getByLabelText('How important is it?')).toHaveValue('');
-    expect(screen.getByLabelText('Requirement wording')).toHaveValue('');
+    expect(screen.getByLabelText('Project need wording')).toHaveValue('');
     expect(add).toBeDisabled();
     expect(onPromote).not.toHaveBeenCalled();
   });
@@ -107,14 +107,14 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     selectListItem();
-    change('What should this become?', 'REQUIREMENT_CANDIDATE');
+    change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
     const add = screen.getByRole('button', { name: 'Add for review' });
 
     change('Category', 'FUNCTIONAL');
     expect(add).toBeDisabled();
     change('How important is it?', 'MUST');
     expect(add).toBeDisabled();
-    change('Requirement wording', 'EXACT');
+    change('Project need wording', 'EXACT');
     expect(add).toBeEnabled();
 
     fireEvent.click(add);
@@ -126,8 +126,8 @@ describe('EvidencePromotionControls explicit choices', () => {
         wording: 'EXACT',
       })
     );
-    expect(screen.getByLabelText('What should this become?')).toHaveValue('');
-    expect(screen.getByText('Choose what this should become…')).toBeInTheDocument();
+    expect(screen.getByLabelText('How should Reticle use this?')).toHaveValue('');
+    expect(screen.getByText(/Choose how Reticle should use it/)).toBeInTheDocument();
   });
 
   it('requires explicit observed-colour significance and resets it after success', () => {
@@ -139,7 +139,7 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     fireEvent.click(screen.getByRole('button', { name: '#183C40' }));
-    change('What should this become?', 'EXTRACTED_COLOUR');
+    change('How should Reticle use this?', 'EXTRACTED_COLOUR');
     const significance = screen.getByLabelText('What does this observed colour mean?');
     const add = screen.getByRole('button', { name: 'Add for review' });
     expect(significance).toHaveValue('');
@@ -151,7 +151,7 @@ describe('EvidencePromotionControls explicit choices', () => {
     expect(onPromote).toHaveBeenCalledWith(
       expect.objectContaining({ target: 'EXTRACTED_COLOUR', significance: 'STRONG_PREFERENCE' })
     );
-    expect(screen.getByLabelText('What should this become?')).toHaveValue('');
+    expect(screen.getByLabelText('How should Reticle use this?')).toHaveValue('');
   });
 
   it('requires both explicit constraint choices and a human boundary value', async () => {
@@ -168,18 +168,18 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     selectListItem();
-    change('What should this become?', 'CONSTRAINT_CANDIDATE');
-    const kind = screen.getByLabelText('Boundary type');
-    const mode = screen.getByLabelText('Boundary mode');
-    const value = screen.getByPlaceholderText('Describe the boundary');
+    change('How should Reticle use this?', 'CONSTRAINT_CANDIDATE');
+    const kind = screen.getByLabelText('Rule type');
+    const mode = screen.getByLabelText('Rule mode');
+    const value = screen.getByPlaceholderText('Describe the project rule');
     const add = screen.getByRole('button', { name: 'Add for review' });
     expect(kind).toHaveValue('');
     expect(mode).toHaveValue('');
     expect(add).toBeDisabled();
 
-    change('Boundary type', 'OFFLINE');
+    change('Rule type', 'OFFLINE');
     expect(add).toBeDisabled();
-    change('Boundary mode', 'MUST');
+    change('Rule mode', 'MUST');
     expect(add).toBeDisabled();
     fireEvent.change(value, { target: { value: 'Works without an internet connection' } });
     expect(add).toBeEnabled();
@@ -209,7 +209,7 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     fireEvent.click(screen.getByRole('button', { name: 'Heading · The layout matters. · line 1' }));
-    change('What should this become?', 'VISUAL_DIRECTION_CANDIDATE');
+    change('How should Reticle use this?', 'VISUAL_DIRECTION_CANDIDATE');
     const area = screen.getByLabelText('Which part matters?');
     const add = screen.getByRole('button', { name: 'Add for review' });
     expect(area).toHaveValue('');
@@ -240,18 +240,18 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     selectListItem();
-    change('What should this become?', 'REQUIREMENT_CANDIDATE');
+    change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
     change('Category', 'ACCESSIBILITY');
     change('How important is it?', 'MUST');
-    change('Requirement wording', 'EXACT');
-    change('What should this become?', 'PROJECT_NOTE');
-    change('What should this become?', 'REQUIREMENT_CANDIDATE');
+    change('Project need wording', 'EXACT');
+    change('How should Reticle use this?', 'PROJECT_NOTE');
+    change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
     expect(screen.getByLabelText('Category')).toHaveValue('');
     expect(screen.getByLabelText('How important is it?')).toHaveValue('');
-    expect(screen.getByLabelText('Requirement wording')).toHaveValue('');
+    expect(screen.getByLabelText('Project need wording')).toHaveValue('');
 
     selectListItem('Visitors can browse photographs.', 4);
-    expect(screen.getByLabelText('What should this become?')).toHaveValue('');
+    expect(screen.getByLabelText('How should Reticle use this?')).toHaveValue('');
     expect(onPromote).not.toHaveBeenCalled();
   });
 });

@@ -28,17 +28,17 @@ interface EvidencePromotionControlsProps {
 }
 
 const TARGETS = [
-  ['PROJECT_NOTE', 'Project note'],
-  ['REQUIREMENT_CANDIDATE', 'Requirement candidate'],
-  ['VISUAL_DIRECTION_CANDIDATE', 'Visual direction'],
-  ['CONSTRAINT_CANDIDATE', 'Project boundary'],
+  ['PROJECT_NOTE', 'Keep it as a note'],
+  ['REQUIREMENT_CANDIDATE', 'Make this something the project needs to do'],
+  ['VISUAL_DIRECTION_CANDIDATE', 'Use this as a design reference'],
+  ['CONSTRAINT_CANDIDATE', 'Treat this as a project rule'],
   ['EXTRACTED_COLOUR', 'Use an observed colour'],
 ] as const;
 
 const CATEGORY_OPTIONS: Array<[RequirementCategory, string]> = [
   ['FUNCTIONAL', 'Feature / behaviour'],
   ['CONTENT', 'Content'],
-  ['VISUAL', 'Visual direction'],
+  ['VISUAL', 'Design reference'],
   ['ACCESSIBILITY', 'Accessibility'],
   ['PERFORMANCE', 'Performance'],
   ['SECURITY', 'Security'],
@@ -62,7 +62,7 @@ const CONSTRAINT_OPTIONS: Array<[ConstraintKind, string]> = [
   ['PRIVATE_CLOUD_DATA', 'Keeps private data online'],
   ['PLATFORM', 'Works on a particular platform'],
   ['TECHNOLOGY', 'Uses a particular technology'],
-  ['CUSTOM', 'A custom boundary'],
+  ['CUSTOM', 'A custom project rule'],
 ];
 
 const SIGNIFICANCE_OPTIONS: Array<[ExtractedColourSignificance, string]> = [
@@ -350,8 +350,8 @@ export default function EvidencePromotionControls({
       </summary>
       <div className="mt-4 space-y-4">
         <p className="text-xs leading-5 text-muted-foreground">
-          Reticle will keep this as extracted evidence until you choose what it should become.
-          Nothing here confirms a requirement automatically.
+          Reticle will keep this as a reference until you choose how to use it. Nothing here
+          confirms a project need automatically.
         </p>
         {hasTextRecords && (
           <div className="space-y-2">
@@ -433,13 +433,13 @@ export default function EvidencePromotionControls({
         </p>
         <form onSubmit={submit} className="space-y-3 border-t border-border pt-4">
           <label className="block space-y-1 text-xs text-muted-foreground">
-            <span>What should this become?</span>
+            <span>How should Reticle use this?</span>
             <select
               value={target ?? ''}
               onChange={(event) => handleTargetChange(event.target.value)}
               className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
             >
-              <option value="">Choose what this should become…</option>
+              <option value="">Choose how Reticle should use it…</option>
               {targetOptions.map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -488,7 +488,7 @@ export default function EvidencePromotionControls({
                 </select>
               </label>
               <label className="block space-y-1 text-xs text-muted-foreground">
-                <span>Requirement wording</span>
+                <span>Project need wording</span>
                 <select
                   value={wording ?? ''}
                   onChange={(event) =>
@@ -560,7 +560,7 @@ export default function EvidencePromotionControls({
           {target === 'CONSTRAINT_CANDIDATE' && (
             <>
               <label className="block space-y-1 text-xs text-muted-foreground">
-                <span>Boundary type</span>
+                <span>Rule type</span>
                 <select
                   value={constraintKind ?? ''}
                   onChange={(event) =>
@@ -579,7 +579,7 @@ export default function EvidencePromotionControls({
                 </select>
               </label>
               <label className="block space-y-1 text-xs text-muted-foreground">
-                <span>Boundary mode</span>
+                <span>Rule mode</span>
                 <select
                   value={constraintMode ?? ''}
                   onChange={(event) =>
@@ -597,7 +597,7 @@ export default function EvidencePromotionControls({
               <input
                 value={constraintValue}
                 onChange={(event) => setConstraintValue(event.target.value)}
-                placeholder="Describe the boundary"
+                placeholder="Describe the project rule"
                 className="w-full border border-border bg-transparent px-3 py-2 text-sm"
               />
             </>

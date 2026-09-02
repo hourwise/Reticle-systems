@@ -57,9 +57,46 @@ function requiredProfileFields(spec: ProjectSpec): string[] {
       'game.progression',
       'game.art-direction',
       'game.platforms',
+      'game.challenge',
+      'game.outcome',
+      'game.world',
+      'game.audio',
+      'game.performance',
     ];
+    const challenges = Array.isArray(spec.profile.answers['game.challenge'])
+      ? spec.profile.answers['game.challenge'].map(String)
+      : [];
+    if (challenges.includes('combat')) fields.push('game.combat');
+    if (
+      ['Levels with a clear ending', 'Ongoing world or campaign'].includes(
+        String(spec.profile.answers['game.progression'])
+      )
+    ) {
+      fields.push('game.save');
+    }
     if (spec.profile.answers['common.guidance'] === 'GUIDANCE_EXPERT') fields.push('game.engine');
     return fields;
+  }
+
+  if (spec.project.type === 'MOBILE_APP') {
+    return [
+      ...common,
+      ...[
+        'mobile.app-purpose',
+        'mobile.devices',
+        'mobile.platforms',
+        'mobile.accounts',
+        'mobile.offline',
+        'mobile.device-features',
+        'mobile.data',
+        'mobile.notifications',
+        'mobile.payments',
+        'mobile.background',
+        'mobile.external-service',
+        'mobile.accessibility',
+        'mobile.distribution',
+      ],
+    ];
   }
 
   const actions = Array.isArray(spec.profile.answers['website.visitor-actions'])
@@ -88,6 +125,26 @@ function requiredProfileFields(spec: ProjectSpec): string[] {
     )
   ) {
     fields.push('website.content-types', 'website.content-ownership');
+  }
+  if (
+    actions.some((action) =>
+      ['contact-someone', 'upload-something', 'comment-interact'].includes(action)
+    )
+  ) {
+    fields.push('website.forms');
+  }
+  if (
+    actions.some((action) =>
+      [
+        'search',
+        'upload-something',
+        'save-favourites',
+        'comment-interact',
+        'contact-someone',
+      ].includes(action)
+    )
+  ) {
+    fields.push('website.external-service');
   }
   if (
     actions.some((action) =>
@@ -328,10 +385,10 @@ export function lintProjectSpec(input: ProjectSpec): ReadinessReport {
     check(
       'profile-fields',
       missingProfileFields.length === 0 ? 'PASS' : 'BLOCKED',
-      `${spec.project.type} profile fields`,
+      `${spec.project.type === 'WEBSITE' ? 'Website' : spec.project.type === 'GAME' ? 'Game' : 'Mobile app'} choices`,
       missingProfileFields.length === 0
         ? 'All required profile answers are resolved.'
-        : `Missing required profile answer(s): ${missingProfileFields.join(', ')}.`,
+        : `${missingProfileFields.length} required ${spec.project.type === 'WEBSITE' ? 'Website' : spec.project.type === 'GAME' ? 'Game' : 'Mobile app'} choice(s) still need an answer.`,
       missingProfileFields
     )
   );

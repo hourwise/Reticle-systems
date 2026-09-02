@@ -11,6 +11,7 @@ import {
   type ProjectType,
   type RequirementCategory,
 } from '../../project-spec/src/index';
+import { getProfileDefinition } from '../../profiles/src/index';
 
 export type AnswerType =
   | 'single'
@@ -453,15 +454,197 @@ function pagesFromProposal(
 
 function storedDataRequirementText(labels: string[]): string {
   return labels.length === 0
-    ? 'The product does not need to store additional visitor information for the first release.'
-    : `The product remembers: ${labels.join(', ')}.`;
+    ? 'The website does not need to store additional visitor information for the first release.'
+    : `The website remembers: ${labels.join(', ')}.`;
+}
+
+function projectNoun(type: ProjectType): string {
+  return type === 'WEBSITE' ? 'website' : type === 'GAME' ? 'game' : 'app';
+}
+
+function mobileDeviceFeatureLabel(value: string): string {
+  return (
+    {
+      camera: 'the camera or photo library',
+      files: 'files on the device',
+      location: 'device location',
+      microphone: 'the microphone',
+      contacts: 'the person’s contacts',
+      bluetooth: 'Bluetooth devices',
+    }[value] ?? humanizeChoice(value)
+  );
+}
+
+function accessibilityTargetLabel(value: string, profile: ProjectType): string {
+  const labels: Record<string, string> =
+    profile === 'MOBILE_APP'
+      ? {
+          baseline: 'a good accessible baseline',
+          standard: 'a recognised mobile accessibility standard',
+          specific: 'the person’s specific access needs',
+        }
+      : {
+          baseline: 'a good accessible baseline',
+          'WCAG AA': 'WCAG AA',
+          specific: 'a specific accessibility requirement',
+        };
+  return labels[value] ?? value.replace(/^custom:/i, '').trim();
+}
+
+function deterministicCriterion(
+  profile: ProjectType,
+  sourceId: string,
+  text: string
+): string | undefined {
+  const configuredTemplate = getProfileDefinition(profile).checkTemplates.find(
+    (template) =>
+      template.sourceQuestionId === sourceId &&
+      (template.when.some((value) => text.toLowerCase().includes(value.toLowerCase())) ||
+        (sourceId === 'website.payments' && /does not require/i.test(text)) ||
+        (sourceId === 'mobile.offline' && /works without/i.test(text)))
+  );
+  if (configuredTemplate) return configuredTemplate.check;
+  if (profile === 'WEBSITE') {
+    if (sourceId === 'website.auth') {
+      return /does not require/i.test(text)
+        ? 'A visitor can complete the selected journey without creating an account or signing in.'
+        : 'A visitor can create an account or sign in wherever the selected journey requires it.';
+    }
+    if (sourceId === 'website.payments' && /does not require/i.test(text)) {
+      return 'A visitor can complete the normal journey without entering payment details.';
+    }
+    if (sourceId === 'website.payments') {
+      return 'A visitor can complete the payment flow selected for the first release.';
+    }
+    if (sourceId === 'website.devices') {
+      return 'The website remains usable on every selected device size.';
+    }
+    if (sourceId === 'website.content-ownership') {
+      return 'The selected people can add, edit, or remove the chosen content.';
+    }
+    if (sourceId === 'website.content-types') {
+      return 'The selected content types can be viewed in the normal visitor journey.';
+    }
+    if (sourceId === 'website.seo') {
+      return /not a first-release requirement/i.test(text)
+        ? 'The website does not need to be discoverable through search engines for the first release.'
+        : 'A visitor can find the website through the intended search engines.';
+    }
+    if (sourceId === 'website.accessibility') {
+      return 'A visitor using the selected accessibility target can complete the main journey.';
+    }
+    if (sourceId === 'website.stored-data-proposal') {
+      return /does not need/i.test(text)
+        ? 'A visitor can complete the normal journey without the website storing additional visitor information.'
+        : 'The website remembers the selected information and shows it again in the relevant journey.';
+    }
+    if (sourceId === 'website.forms') {
+      return /does not require/i.test(text)
+        ? 'A visitor can complete the selected journey without sending a form or submission.'
+        : 'A visitor can send the selected form or submission and receive a clear result.';
+    }
+    if (sourceId === 'website.external-service') {
+      return /does not require/i.test(text)
+        ? 'The website’s selected journey works without connecting to an online service.'
+        : 'The website connects to the selected online service during the intended journey.';
+    }
+    if (sourceId === 'website.visitor-actions') {
+      return text.replace(/^Visitors can/i, 'A visitor can');
+    }
+  }
+  if (profile === 'GAME') {
+    if (sourceId === 'game.multiplayer') {
+      return /single[- ]player/i.test(text)
+        ? 'A player can complete the normal flow without another player or an online session.'
+        : 'Players can join the selected multiplayer arrangement and complete its normal flow.';
+    }
+    if (sourceId === 'game.combat') {
+      return /does not require/i.test(text)
+        ? 'A player can complete the game without combat or defeating opponents.'
+        : 'A player can use the selected combat actions to overcome an opponent.';
+    }
+    if (sourceId === 'game.progression') {
+      return /no saved progress/i.test(text)
+        ? 'A player can finish a session without the game saving progress between sessions.'
+        : 'Closing and reopening the game restores the player’s progress as described.';
+    }
+    if (sourceId === 'game.outcome')
+      return 'A player can reach or experience the selected outcome.';
+    if (sourceId === 'game.world')
+      return 'A player can enter and complete the selected world structure.';
+    if (sourceId === 'game.save') {
+      return /does not save/i.test(text)
+        ? 'Closing and reopening the game does not restore progress between sessions.'
+        : 'Closing and reopening the game restores the player’s progress.';
+    }
+    if (sourceId === 'game.audio') {
+      return /does not require/i.test(text)
+        ? 'The game’s core flow works without sound.'
+        : 'The selected sound plays at the intended moments during the game.';
+    }
+    if (sourceId === 'game.performance')
+      return 'The game meets the selected player-facing performance priority on target devices.';
+    if (sourceId === 'game.controls')
+      return 'The core actions can be completed using the selected controls.';
+    if (sourceId === 'game.platforms')
+      return 'The core playable journey works on every selected platform.';
+    if (sourceId === 'game.player-verbs') return text.replace(/^Players can/i, 'A player can');
+    if (sourceId === 'game.camera')
+      return 'A player can see the playable area from the selected perspective.';
+  }
+  if (profile === 'MOBILE_APP') {
+    if (sourceId === 'mobile.offline') {
+      return /does not need/i.test(text)
+        ? 'The app clearly explains that an internet connection is needed for the main actions.'
+        : 'The app’s selected core actions work with the internet connection turned off.';
+    }
+    if (sourceId === 'mobile.accounts') {
+      return /does not require/i.test(text)
+        ? 'A person can use the app’s main journey without creating an account or signing in.'
+        : 'A person can sign in wherever the selected app journey requires an account.';
+    }
+    if (sourceId === 'mobile.payments' && /does not require/i.test(text)) {
+      return 'A person can complete the normal app journey without entering payment details.';
+    }
+    if (sourceId === 'mobile.payments')
+      return 'A person can complete the payment flow selected for the app.';
+    if (sourceId === 'mobile.device-features')
+      return 'The app can use only the selected device features and return to the normal journey.';
+    if (sourceId === 'mobile.platforms')
+      return 'The core app journey works on every selected mobile system.';
+    if (sourceId === 'mobile.devices')
+      return 'The app remains usable on every selected device size.';
+    if (sourceId === 'mobile.notifications')
+      return 'The app sends only the selected notification type at the intended time.';
+    if (sourceId === 'mobile.background') {
+      return /does not require/i.test(text)
+        ? 'The app’s main journey works without background activity.'
+        : 'The app performs the selected background activity when it is not open.';
+    }
+    if (sourceId === 'mobile.external-service') {
+      return /does not require/i.test(text)
+        ? 'The app’s main journey works without connecting to an online service.'
+        : 'The app connects to the selected online service during the intended journey.';
+    }
+    if (sourceId === 'mobile.data')
+      return /does not need|does not retain/i.test(text)
+        ? 'The app does not retain information beyond the current session.'
+        : 'The app remembers only the information selected for the first release.';
+    if (sourceId === 'mobile.accessibility')
+      return 'A person using the selected access support can complete the main app journey.';
+    if (sourceId === 'mobile.distribution')
+      return 'The app can be installed through every selected release route.';
+    if (sourceId === 'mobile.app-purpose')
+      return `A person can complete the app’s main task: ${text.replace(/^The app should help people do: /i, '')}`;
+  }
+  return undefined;
 }
 
 const PRIMARY_PURPOSE_LABELS: Record<string, string> = {
-  'show-content': 'Show photos, videos or other content',
-  sell: 'Sell something',
-  'tool-service': 'Let people use a tool or service',
-  community: 'Build a community',
+  'show-content': 'Share or present something',
+  sell: 'Sell or offer something',
+  'tool-service': 'Help people do something',
+  community: 'Connect people',
   'share-information': 'Share information',
   promote: 'Promote a person, business or project',
 };
@@ -673,14 +856,32 @@ export function applyQuestionAnswer(
           ? 'Visitors can create an account and sign in.'
           : value === 'partial'
             ? 'Some visitor features require an account.'
-            : 'The product does not require visitor accounts.',
+            : 'The website does not require visitor accounts.',
         'FUNCTIONAL',
+        question.id
+      );
+    case 'website.forms':
+      return addCapturedRequirement(
+        next,
+        value === 'yes'
+          ? 'The website accepts forms or submissions from visitors.'
+          : 'The website does not require visitor forms or submissions.',
+        'FUNCTIONAL',
+        question.id
+      );
+    case 'website.external-service':
+      return addCapturedRequirement(
+        next,
+        value === 'yes'
+          ? 'The website connects to an online service.'
+          : 'The website does not require an online service.',
+        'TECHNICAL',
         question.id
       );
     case 'website.data':
       return addCapturedRequirement(
         next,
-        `The product stores this data: ${String(value)}.`,
+        `The ${projectNoun(next.project.type)} stores this data: ${String(value)}.`,
         'TECHNICAL',
         question.id
       );
@@ -699,8 +900,8 @@ export function applyQuestionAnswer(
       return addCapturedRequirement(
         next,
         value === 'yes'
-          ? 'The product supports a payment flow.'
-          : 'The product does not require payments.',
+          ? `The ${projectNoun(next.project.type)} supports a payment flow.`
+          : `The ${projectNoun(next.project.type)} does not require payments.`,
         'BUSINESS',
         question.id
       );
@@ -724,7 +925,7 @@ export function applyQuestionAnswer(
     case 'website.accessibility':
       return addCapturedRequirement(
         next,
-        `The interface follows this accessibility target: ${String(value)}.`,
+        `The interface follows this accessibility target: ${accessibilityTargetLabel(String(value), 'WEBSITE')}.`,
         'ACCESSIBILITY',
         question.id
       );
@@ -737,11 +938,187 @@ export function applyQuestionAnswer(
         'CONTENT',
         question.id
       );
+    case 'mobile.app-purpose':
+      return addCapturedRequirement(
+        {
+          ...next,
+          project: {
+            ...next.project,
+            summary: String(value)
+              .replace(/^custom:/i, '')
+              .trim(),
+          },
+        },
+        `The app should help people do: ${String(value)
+          .replace(/^custom:/i, '')
+          .trim()}.`,
+        'FUNCTIONAL',
+        question.id
+      );
+    case 'mobile.devices':
+      return addCapturedRequirement(
+        next,
+        `The app works on these device sizes: ${Array.isArray(value) ? value.join(', ') : String(value)}.`,
+        'PLATFORM',
+        question.id
+      );
+    case 'mobile.platforms':
+      return {
+        ...addCapturedRequirement(
+          next,
+          `The app is available on: ${Array.isArray(value) ? value.join(', ') : String(value)}.`,
+          'PLATFORM',
+          question.id
+        ),
+        structure: {
+          ...next.structure,
+          targetPlatforms: Array.isArray(value) ? value.map(String) : [String(value)],
+        },
+      };
+    case 'mobile.accounts':
+      return addCapturedRequirement(
+        next,
+        value === 'no'
+          ? 'The app does not require user accounts.'
+          : value === 'yes'
+            ? 'The app requires people to create an account and sign in.'
+            : value === 'partial'
+              ? 'Some app features require a user account.'
+              : 'The app account requirement is not decided yet.',
+        'FUNCTIONAL',
+        question.id
+      );
+    case 'mobile.offline':
+      return addCapturedRequirement(
+        next,
+        value === 'yes'
+          ? 'The app works without an internet connection for its main actions.'
+          : value === 'no'
+            ? 'The app does not need to work without an internet connection.'
+            : value === 'partial'
+              ? 'Some app actions work without an internet connection.'
+              : 'The app’s offline behaviour is not decided yet.',
+        'BEHAVIOURAL',
+        question.id
+      );
+    case 'mobile.device-features': {
+      const features = (Array.isArray(value) ? value : [value]).map(String);
+      return addCapturedRequirements(
+        next,
+        features.includes('none')
+          ? [
+              [
+                'The app does not require special device features.',
+                'FUNCTIONAL',
+                'The app’s main journey works without requesting special device features.',
+              ],
+            ]
+          : features.map((feature) => [
+              `The app can use ${mobileDeviceFeatureLabel(feature)}.`,
+              'FUNCTIONAL' as const,
+              feature === 'camera'
+                ? 'The app can open the camera or photo picker and return the chosen result.'
+                : `The app can use ${mobileDeviceFeatureLabel(feature)} during the intended journey and return to the app.`,
+            ]),
+        question.id
+      );
+    }
+    case 'mobile.data':
+      return addCapturedRequirement(
+        next,
+        value === 'none'
+          ? 'The app does not retain information beyond the current session.'
+          : value === 'saved-content'
+            ? 'The app remembers saved content or preferences.'
+            : value === 'private'
+              ? 'The app stores private information for each person.'
+              : 'The app’s stored information is not decided yet.',
+        'PRIVACY',
+        question.id
+      );
+    case 'mobile.notifications':
+      return addCapturedRequirement(
+        next,
+        value === 'no'
+          ? 'The app does not send notifications.'
+          : `The app sends ${value === 'scheduled' ? 'scheduled' : 'change-based'} notifications.`,
+        'BEHAVIOURAL',
+        question.id
+      );
+    case 'mobile.payments':
+      return addCapturedRequirement(
+        next,
+        value === 'yes'
+          ? 'The app supports payments inside the app.'
+          : 'The app does not require payments inside the app.',
+        'BUSINESS',
+        question.id
+      );
+    case 'mobile.background':
+      return addCapturedRequirement(
+        next,
+        value === 'yes'
+          ? 'The app performs work while it is not open.'
+          : 'The app does not require background activity.',
+        'OPERATIONAL',
+        question.id
+      );
+    case 'mobile.external-service':
+      return addCapturedRequirement(
+        next,
+        value === 'yes'
+          ? 'The app connects to an online service.'
+          : 'The app does not require an online service.',
+        'TECHNICAL',
+        question.id
+      );
+    case 'mobile.accessibility':
+      return addCapturedRequirement(
+        next,
+        `The app supports ${accessibilityTargetLabel(String(value), 'MOBILE_APP')}.`,
+        'ACCESSIBILITY',
+        question.id
+      );
+    case 'mobile.distribution':
+      return addCapturedRequirement(
+        next,
+        `People can get the app through: ${Array.isArray(value) ? value.join(', ') : String(value)}.`,
+        'OPERATIONAL',
+        question.id
+      );
     case 'game.multiplayer':
       return addCapturedRequirement(
         next,
-        `The game supports ${String(value)}.`,
+        `The game supports ${humanizeChoice(String(value))}.`,
         'TECHNICAL',
+        question.id
+      );
+    case 'game.challenge': {
+      const challenges = (Array.isArray(value) ? value : [value]).map(String);
+      return addCapturedRequirements(
+        next,
+        challenges.map((challenge) => [
+          `The game includes this challenge: ${humanizeChoice(challenge)}.`,
+          'FUNCTIONAL' as const,
+          `A player can engage with the selected ${humanizeChoice(challenge)} challenge during a playable session.`,
+        ]),
+        question.id
+      );
+    }
+    case 'game.combat':
+      return addCapturedRequirement(
+        next,
+        value === 'yes'
+          ? 'The game includes combat or defeating opponents.'
+          : 'The game does not require combat.',
+        'BEHAVIOURAL',
+        question.id
+      );
+    case 'game.outcome':
+      return addCapturedRequirement(
+        next,
+        `A player can ${humanizeChoice(String(value))}.`,
+        'FUNCTIONAL',
         question.id
       );
     case 'game.progression':
@@ -751,6 +1128,22 @@ export function applyQuestionAnswer(
           .replace(/^custom:/i, '')
           .trim()}.`,
         'FUNCTIONAL',
+        question.id
+      );
+    case 'game.world':
+      return addCapturedRequirement(
+        next,
+        `The playable world is organised as: ${humanizeChoice(String(value))}.`,
+        'FUNCTIONAL',
+        question.id
+      );
+    case 'game.save':
+      return addCapturedRequirement(
+        next,
+        value === 'yes'
+          ? 'The game saves player progress between sessions.'
+          : 'The game does not save progress between sessions.',
+        'OPERATIONAL',
         question.id
       );
     case 'game.platforms':
@@ -794,6 +1187,22 @@ export function applyQuestionAnswer(
         next,
         `The game uses a ${humanizeChoice(String(value))} camera perspective.`,
         'VISUAL',
+        question.id
+      );
+    case 'game.audio':
+      return addCapturedRequirement(
+        next,
+        value === 'none'
+          ? 'The game does not require sound.'
+          : `The game includes ${humanizeChoice(String(value))}.`,
+        'BEHAVIOURAL',
+        question.id
+      );
+    case 'game.performance':
+      return addCapturedRequirement(
+        next,
+        `The game prioritises ${humanizeChoice(String(value))} on target devices.`,
+        'PERFORMANCE',
         question.id
       );
     case 'game.art-direction':
@@ -916,10 +1325,11 @@ function addCapturedRequirement(
     authority,
     sourceIds: [sourceId],
   });
-  const requirement = suggestedCriterion
+  const criterion = suggestedCriterion ?? deterministicCriterion(spec.project.type, sourceId, text);
+  const requirement = criterion
     ? {
         ...created,
-        acceptanceCriteria: [createSuggestedAcceptanceCriterion(created.id, suggestedCriterion)],
+        acceptanceCriteria: [createSuggestedAcceptanceCriterion(created.id, criterion)],
       }
     : created;
   const requirements = [

@@ -140,3 +140,26 @@ empty local environment. Identical sources are represented once while their
 evidence relationships remain distinct. Import preserves all existing
 authority, citations, promotions, lifecycles, and derived projections without
 automatic re-extraction or authority escalation.
+
+## C3E profile-specific journeys
+
+The canonical project types are `WEBSITE`, `GAME`, and `MOBILE_APP`. Their
+consumer journeys are defined in [PROFILE_JOURNEYS.md](PROFILE_JOURNEYS.md).
+The shared opening stays small; each profile then owns its domain questions,
+conditional follow-ups, structured answer mappings, requirement construction,
+deterministic check templates, technology area, readiness inputs, and review
+groups. Website, Game, and Mobile App answers all remain ordinary canonical
+`ProjectSpec` state rather than UI-only metadata.
+
+`MOBILE_APP` is additive to the existing schema contract and uses the existing
+schema, logical bundle, and `.reticle` container versions. Existing Website and
+Game drafts retain their stable question IDs and compatibility path. New
+profile-specific questions use new stable IDs; an old answer is never silently
+reinterpreted as a new semantic question.
+
+Known structured answers may receive useful, profile-specific checks, including
+negative checks such as no payments, no account, no online service, no combat,
+or no persistent save. Custom statements remain user-owned and are not
+semantically guessed to manufacture a check. Profile selection changes the
+domain reasoning structure while preserving the shared authority, provenance,
+lifecycle, normalization, and serialization rules.

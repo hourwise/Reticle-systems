@@ -36,6 +36,18 @@ const GAME_AREAS: ReferenceAreaOption[] = [
   { value: 'ANIMATION', label: 'Animation' },
 ];
 
+const MOBILE_AREAS: ReferenceAreaOption[] = [
+  { value: 'COMPOSITION', label: 'Overall look' },
+  { value: 'LAYOUT', label: 'Screen layout' },
+  { value: 'COLOUR', label: 'Colours' },
+  { value: 'TYPOGRAPHY', label: 'Fonts / text' },
+  { value: 'SPACING', label: 'Spacing' },
+  { value: 'COMPONENT_STYLE', label: 'Buttons & controls' },
+  { value: 'IMAGERY', label: 'Images' },
+  { value: 'MOTION', label: 'Animation / movement' },
+  { value: 'OTHER', label: 'Something else' },
+];
+
 export const REFERENCE_CLASSIFICATION_OPTIONS: ReferenceClassificationOption[] = [
   { value: 'MUST_MATCH_CHARACTER', label: 'I want something very close to this' },
   { value: 'LIKE', label: 'Strong preference' },
@@ -49,7 +61,8 @@ export function referenceAreaOptions(
   profile: ProjectType,
   type?: EvidenceType
 ): ReferenceAreaOption[] {
-  const areas = profile === 'GAME' ? GAME_AREAS : WEBSITE_AREAS;
+  const areas =
+    profile === 'GAME' ? GAME_AREAS : profile === 'MOBILE_APP' ? MOBILE_AREAS : WEBSITE_AREAS;
   if (type === 'TEXT_STATEMENT') {
     return areas.filter((area) => area.value === 'COLOUR' || area.value === 'OTHER');
   }

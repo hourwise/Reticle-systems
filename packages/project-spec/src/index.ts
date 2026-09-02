@@ -15,7 +15,7 @@ export const RULESET_VERSIONS = {
   compiler: '1.0.0',
 } as const;
 
-export type ProjectType = 'WEBSITE' | 'GAME';
+export type ProjectType = 'WEBSITE' | 'GAME' | 'MOBILE_APP';
 export type ProjectLifecycle =
   'DRAFT' | 'INCOMPLETE' | 'NEEDS_DECISIONS' | 'CONFLICTING' | 'READY_TO_BUILD';
 export type Authority =
@@ -1756,7 +1756,7 @@ export function isProjectSpec(value: unknown): value is ProjectSpec {
     isRecord(project) &&
     typeof project.id === 'string' &&
     typeof project.name === 'string' &&
-    (project.type === 'WEBSITE' || project.type === 'GAME') &&
+    (project.type === 'WEBSITE' || project.type === 'GAME' || project.type === 'MOBILE_APP') &&
     typeof project.summary === 'string' &&
     isOneOf(project.lifecycle, [
       'DRAFT',

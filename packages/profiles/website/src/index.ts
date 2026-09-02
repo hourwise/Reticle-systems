@@ -48,6 +48,11 @@ export const websiteQuestions: QuestionDefinition[] = [
         shortHelp: 'Send an enquiry or get in touch.',
       },
       {
+        label: 'Watch or listen',
+        value: 'watch-media',
+        shortHelp: 'Play video or audio content.',
+      },
+      {
         label: 'Sign in',
         value: 'sign-in',
         shortHelp: 'Let visitors sign in for selected features.',
@@ -179,6 +184,70 @@ export const websiteQuestions: QuestionDefinition[] = [
     ],
     required: true,
     produces: ['requirements.authentication'],
+  },
+  {
+    id: 'website.forms',
+    profile: 'WEBSITE',
+    category: 'FUNCTIONAL',
+    prompt: 'Should visitors fill in a form or send a submission?',
+    mainQuestion: 'Should visitors fill in a form or send a submission?',
+    helpText: 'This appears when the selected journey needs people to send something.',
+    answerType: 'single',
+    presentation: 'YES_NO_UNRESOLVED',
+    dependsOn: ['website.visitor-actions'],
+    appliesWhenAny: [
+      {
+        questionId: 'website.visitor-actions',
+        oneOf: ['contact-someone', 'upload-something', 'comment-interact'],
+      },
+    ],
+    options: [
+      { label: 'No', value: 'no' },
+      { label: 'Yes', value: 'yes' },
+      {
+        label: "I haven't decided",
+        value: 'UNRESOLVED',
+        shortHelp: 'Leave submissions open for a later decision.',
+        semanticMeaning: 'UNRESOLVED',
+      },
+    ],
+    required: true,
+    produces: ['requirements.forms'],
+  },
+  {
+    id: 'website.external-service',
+    profile: 'WEBSITE',
+    category: 'TECHNICAL',
+    prompt: 'Does the website need to connect to an online service?',
+    mainQuestion: 'Does the website need to connect to an online service?',
+    helpText: 'For example, a service that supplies search, maps, messages, or payments.',
+    answerType: 'single',
+    presentation: 'YES_NO_UNRESOLVED',
+    dependsOn: ['website.visitor-actions'],
+    appliesWhenAny: [
+      {
+        questionId: 'website.visitor-actions',
+        oneOf: [
+          'search',
+          'upload-something',
+          'save-favourites',
+          'comment-interact',
+          'contact-someone',
+        ],
+      },
+    ],
+    options: [
+      { label: 'No', value: 'no' },
+      { label: 'Yes', value: 'yes' },
+      {
+        label: "I haven't decided",
+        value: 'UNRESOLVED',
+        shortHelp: 'Leave the online connection open for a later decision.',
+        semanticMeaning: 'UNRESOLVED',
+      },
+    ],
+    required: true,
+    produces: ['requirements.externalService'],
   },
   {
     id: 'website.page-proposal',

@@ -80,6 +80,13 @@ Saving, selecting, reviewing, and opening do not create new semantic
 authority. Opening restores authorities, citations, promotions, derived facts,
 and lifecycle state exactly as stored in the imported canonical ProjectSpec.
 
+The C3E Mobile App profile uses this same save/open adapter without a
+mobile-specific archive or transport. A Mobile App `ProjectSpec` is saved
+locally, serialized through the existing logical bundle, encoded in the
+existing `.reticle` container, decoded, and restored with its profile answers
+and authority state intact. The C3E regression covers this round-trip; the
+C5A/C5B format versions and C5C state machine are unchanged.
+
 Automated tests cover the adapter state transitions and pipeline boundaries.
 They do not substitute for a real browser journey:
 

@@ -1,5 +1,12 @@
 import type { Requirement } from '@project-spec';
 
+const PRIORITY_LABELS: Record<Requirement['priority'], string> = {
+  MUST: 'Essential',
+  SHOULD: 'Important',
+  COULD: 'Nice to have',
+  WONT: 'Out of scope',
+};
+
 interface RequirementRowProps {
   requirement: Requirement;
   showControls?: boolean;
@@ -20,11 +27,8 @@ export default function RequirementRow({
       <div className="pl-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="reticle-mono rounded bg-muted px-2 py-1 text-xs">
-              {requirement.entityId}
-            </span>
             <span className="rounded-full border border-border bg-muted px-2 py-1 text-xs font-semibold">
-              {requirement.priority}
+              {PRIORITY_LABELS[requirement.priority]}
             </span>
             <span
               className={`text-xs font-semibold ${requirement.lifecycle === 'CONFIRMED' ? 'text-green-400' : 'text-yellow-400'}`}
@@ -32,20 +36,22 @@ export default function RequirementRow({
               {requirement.lifecycle === 'CONFIRMED' ? 'Confirmed' : 'Needs your confirmation'}
             </span>
           </div>
-          <span className="reticle-mono text-xs text-muted-foreground">
-            REV {requirement.revision}
-          </span>
         </div>
         <p className="mt-4 text-base leading-7 text-foreground">{requirement.text}</p>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
           <span>
-            Source:{' '}
-            {requirement.sourceIds.length > 0 ? requirement.sourceIds.join(', ') : 'user stated'}
-          </span>
-          <span className={criterionConfirmed ? 'text-green-400' : 'text-yellow-400'}>
-            Criterion: {criterionConfirmed ? 'Confirmed' : 'Needs your confirmation'}
+            How we’ll check it: {criterionConfirmed ? 'Confirmed' : 'Needs your confirmation'}
           </span>
         </div>
+        <details className="mt-3 text-xs text-muted-foreground">
+          <summary className="cursor-pointer">Technical details</summary>
+          <p className="mt-2">
+            Requirement ID: {requirement.entityId} · Revision {requirement.revision}
+            <br />
+            Source:{' '}
+            {requirement.sourceIds.length > 0 ? requirement.sourceIds.join(', ') : 'user stated'}
+          </p>
+        </details>
         {showControls && children}
       </div>
     </article>

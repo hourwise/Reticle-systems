@@ -35,7 +35,11 @@ interface SaveDetails {
 }
 
 function projectTypeLabel(type: ProjectSpec['project']['type']): string {
-  return type === 'WEBSITE' ? 'Website project' : 'Game project';
+  return type === 'WEBSITE'
+    ? 'Website project'
+    : type === 'GAME'
+      ? 'Game project'
+      : 'Mobile app project';
 }
 
 function totalSourceBytes(encoding: ReticleContainerEncoding): number {

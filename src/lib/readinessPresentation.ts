@@ -9,14 +9,14 @@ const HUMAN_TITLES: Record<string, string> = {
   'must-requirements-confirmed': 'Confirm the essential requirements',
   'must-acceptance-criteria': 'Confirm how the essential requirements will be checked',
   'technology-decisions': 'Resolve the technology recommendation',
-  conflicts: 'Resolve the conflicting choices',
-  unresolved: 'Resolve the open decisions',
-  'evidence-classification': 'Classify the references',
+  conflicts: 'Resolve the choices that conflict',
+  unresolved: 'Resolve the open choices',
+  'evidence-classification': 'Decide how Reticle should use the references',
   assets: 'Review the asset needs',
 };
 
 export function humanReadinessTitle(issue: ReadinessCheck): string {
-  return HUMAN_TITLES[issue.id] ?? issue.label;
+  return HUMAN_TITLES[issue.id] ?? 'Review this project choice';
 }
 
 export function humanReadinessMessage(issue: ReadinessCheck): string {
@@ -44,8 +44,8 @@ export function humanReadinessMessage(issue: ReadinessCheck): string {
         : `${count} profile questions still need answers.`;
     case 'conflicts':
       return count === 1
-        ? 'One choice conflicts with another project boundary.'
-        : `${count} choices conflict with project boundaries.`;
+        ? 'One choice conflicts with a project rule.'
+        : `${count} choices conflict with project rules.`;
     case 'project-name':
       return 'Give the project a name so the workspace can identify it.';
     case 'project-summary':
@@ -55,6 +55,6 @@ export function humanReadinessMessage(issue: ReadinessCheck): string {
     case 'platforms':
       return 'Choose at least one place where the product must work.';
     default:
-      return issue.message;
+      return 'Review this project choice before continuing.';
   }
 }

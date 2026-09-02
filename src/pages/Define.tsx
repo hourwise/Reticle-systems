@@ -12,7 +12,7 @@ import {
   deriveWebsiteStoredDataProposal,
   encodeProposalConfirmation,
 } from '@question-engine';
-import { profileQuestions } from '@profiles';
+import { getProfileDefinition, PRIMARY_PROFILE_TYPES, profileQuestions } from '@profiles';
 import {
   createEmptyProjectSpec,
   parseProjectSpec,
@@ -24,6 +24,7 @@ import {
   type EvidenceClassification,
   type ProjectSpec,
   type ProjectType,
+  type RequirementPriority,
 } from '@project-spec';
 import {
   classifyEvidence,
@@ -124,6 +125,15 @@ const CONSTRAINT_KINDS: ConstraintKind[] = [
   'TECHNOLOGY',
   'CUSTOM',
 ];
+const CONSTRAINT_LABELS: Record<ConstraintKind, string> = {
+  OFFLINE: 'Works without an internet connection',
+  REMOTE_API: 'Uses an online service',
+  ACCOUNTS: 'Uses user accounts',
+  PRIVATE_CLOUD_DATA: 'Keeps private data online',
+  PLATFORM: 'Works on a particular platform',
+  TECHNOLOGY: 'Uses a particular technology',
+  CUSTOM: 'A custom project rule',
+};
 
 const EXPORT_DESCRIPTIONS: Record<string, string> = {
   'project-spec.json': 'Machine-readable spec.',
@@ -135,6 +145,37 @@ const EXPORT_DESCRIPTIONS: Record<string, string> = {
   'unresolved.md': 'Open decisions.',
   'evidence-register.md': 'Reference provenance.',
 };
+
+function profileLabel(type: ProjectType): string {
+  return getProfileDefinition(type).label;
+}
+
+function nextProfile(type: ProjectType): ProjectType {
+  const index = PRIMARY_PROFILE_TYPES.indexOf(type);
+  return PRIMARY_PROFILE_TYPES[(index + 1) % PRIMARY_PROFILE_TYPES.length];
+}
+
+const REQUIREMENT_PRIORITY_LABELS: Record<RequirementPriority, string> = {
+  MUST: 'Essential',
+  SHOULD: 'Important',
+  COULD: 'Nice to have',
+  WONT: 'Out of scope',
+};
+
+function lifecycleLabel(status: ProjectSpec['project']['lifecycle']): string {
+  switch (status) {
+    case 'READY_TO_BUILD':
+      return 'Ready to build';
+    case 'NEEDS_DECISIONS':
+      return 'Needs a few decisions';
+    case 'CONFLICTING':
+      return 'Choices need resolving';
+    case 'INCOMPLETE':
+      return 'Still being defined';
+    case 'DRAFT':
+      return 'Draft';
+  }
+}
 
 export default function Define() {
   const location = useLocation();
@@ -400,7 +441,9 @@ export default function Define() {
       guidance === 'GUIDANCE_EXPERT'
         ? profile === 'WEBSITE'
           ? 'website.frontend'
-          : 'game.engine'
+          : profile === 'GAME'
+            ? 'game.engine'
+            : 'common.guidance'
         : 'common.guidance'
     );
   }
@@ -481,10 +524,11 @@ export default function Define() {
     if (!compiled) return;
     const requirement = compiled.spec.requirements.find((item) => item.id === requirementId);
     if (!requirement || requirement.lifecycle !== 'CONFIRMED') return;
-    const text =
-      textOverride?.trim() ||
-      criterionDrafts[requirementId]?.trim() ||
-      `The implementation demonstrates: ${requirement.text}`;
+    const text = textOverride?.trim() || criterionDrafts[requirementId]?.trim() || '';
+    if (!text) {
+      setError('Write a specific, observable check before confirming this requirement.');
+      return;
+    }
     const requirements = compiled.spec.requirements.map((item) =>
       item.id === requirementId ? confirmAcceptanceCriterionRecord(item, text) : item
     );
@@ -818,7 +862,7 @@ export default function Define() {
     try {
       const parsed = parseProjectSpec(await file.text());
       if (!parsed.spec) {
-        setError(parsed.error ?? 'ProjectSpec import failed.');
+        setError(parsed.error ?? 'Project definition import failed.');
         return;
       }
       persistSpec(parsed.spec);
@@ -840,7 +884,7 @@ export default function Define() {
       void restoreLocalSources(parsed.spec);
       setError(null);
     } catch {
-      setError('ProjectSpec import failed while reading the file.');
+      setError('Project definition import failed while reading the file.');
     }
   }
 
@@ -915,22 +959,20 @@ export default function Define() {
                 What are you defining?
               </h1>
               <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
-                Choose a profile so Reticle can ask the right deterministic questions and build a
-                traceable ProjectSpec.
+                Choose what you are making so Reticle can ask the right questions and build a clear
+                project definition.
               </p>
             </div>
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid gap-5 md:grid-cols-3">
               <button
                 type="button"
                 onClick={() => startProject('WEBSITE')}
                 className="reticle-card min-h-52 p-7 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
               >
                 <span className="reticle-mono text-xs text-muted-foreground">PROFILE 01</span>
-                <span className="mt-5 block text-2xl font-semibold text-primary">
-                  Website / Web application
-                </span>
+                <span className="mt-5 block text-2xl font-semibold text-primary">Website</span>
                 <span className="mt-3 block text-sm leading-6 text-muted-foreground">
-                  Routes, users, data, responsive behaviour, accessibility, SEO, and hosting.
+                  Pages, content, and things visitors should be able to do.
                 </span>
                 <span className="mt-6 block text-sm font-semibold text-primary">
                   Start defining →
@@ -944,7 +986,7 @@ export default function Define() {
                 <span className="reticle-mono text-xs text-muted-foreground">PROFILE 02</span>
                 <span className="mt-5 block text-2xl font-semibold text-primary">Game</span>
                 <span className="mt-3 block text-sm leading-6 text-muted-foreground">
-                  Genre, dimensions, camera, controls, player verbs, progression, and engine fit.
+                  Playable controls, challenges, and how progress should work.
                 </span>
                 <span className="mt-6 block text-sm font-semibold text-primary">
                   Start defining →
@@ -952,27 +994,27 @@ export default function Define() {
               </button>
               <button
                 type="button"
-                disabled
-                aria-disabled="true"
-                className="reticle-card min-h-32 cursor-not-allowed p-7 text-left opacity-50 md:col-span-2"
+                onClick={() => startProject('MOBILE_APP')}
+                className="reticle-card min-h-52 p-7 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
               >
                 <span className="reticle-mono text-xs text-muted-foreground">PROFILE 03</span>
-                <span className="mt-3 block text-xl font-semibold text-foreground">
-                  Other / Future profiles
+                <span className="mt-5 block text-2xl font-semibold text-primary">Mobile app</span>
+                <span className="mt-3 block text-sm leading-6 text-muted-foreground">
+                  An app for phones or tablets, including offline and device features.
                 </span>
-                <span className="mt-2 block text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  Coming later
+                <span className="mt-6 block text-sm font-semibold text-primary">
+                  Start defining →
                 </span>
               </button>
             </div>
             <label className="hal-button reticle-primary-action inline-flex cursor-pointer text-xs">
-              Import ProjectSpec JSON
+              Import project definition JSON
               <input
                 type="file"
                 accept="application/json,.json"
                 onChange={importProject}
                 className="hidden"
-                aria-label="Import ProjectSpec JSON"
+                aria-label="Import project definition JSON"
               />
             </label>
             <PortableProjectControls
@@ -987,7 +1029,7 @@ export default function Define() {
                 <div>
                   <p className="text-xs text-muted-foreground tracking-widest">LOCAL DRAFT FOUND</p>
                   <p className="text-sm mt-2">
-                    {savedSpec.project.name} · {savedSpec.project.type}
+                    {savedSpec.project.name} · {profileLabel(savedSpec.project.type)}
                   </p>
                 </div>
                 <button type="button" onClick={resumeSavedProject} className="hal-button text-xs">
@@ -1007,7 +1049,7 @@ export default function Define() {
               </p>
             )}
             <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-6">
-              <span>Canonical output: ProjectSpec</span>
+              <span>Canonical project definition</span>
               <Link to="/" className="hover:text-primary">
                 Back to overview
               </Link>
@@ -1035,7 +1077,7 @@ export default function Define() {
       : [];
     const questionText =
       currentQuestion.id === 'common.primary-purpose'
-        ? `What is this ${spec.project.type === 'WEBSITE' ? 'website' : 'game'} mainly for?`
+        ? `What is this ${getProfileDefinition(spec.project.type).consumerNoun} mainly for?`
         : (currentQuestion.mainQuestion ?? currentQuestion.prompt);
     return (
       <AppShell>
@@ -1044,7 +1086,7 @@ export default function Define() {
             <div className="min-w-0 space-y-8">
               <div className="flex items-center justify-between text-xs text-muted-foreground tracking-widest">
                 <span>
-                  {spec.project.type === 'WEBSITE' ? 'Website definition' : 'Game definition'} ·{' '}
+                  {profileLabel(spec.project.type)} definition ·{' '}
                   {editingQuestionId ? 'EDITING ANSWER' : 'LOCAL-FIRST'}
                 </span>
                 <span>
@@ -1086,8 +1128,9 @@ export default function Define() {
               {pendingProfile && (
                 <div role="alert" className="border border-yellow-500/50 p-4 space-y-3 text-sm">
                   <p>
-                    Switching to {pendingProfile} prunes answers and derived requirements that
-                    belong only to {spec.project.type}. Shared answers are preserved.
+                    Switching to {profileLabel(pendingProfile)} prunes answers and derived
+                    requirements that belong only to {profileLabel(spec.project.type)}. Shared
+                    answers are preserved.
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <button onClick={applyProfileSwitch} className="hal-button text-xs">
@@ -1123,12 +1166,10 @@ export default function Define() {
                   </button>
                 )}
                 <button
-                  onClick={() =>
-                    requestProfileSwitch(spec.project.type === 'WEBSITE' ? 'GAME' : 'WEBSITE')
-                  }
+                  onClick={() => requestProfileSwitch(nextProfile(spec.project.type))}
                   className="hal-button text-xs text-muted-foreground"
                 >
-                  [ SWITCH TO {spec.project.type === 'WEBSITE' ? 'GAME' : 'WEBSITE'} ]
+                  [ SWITCH TO {profileLabel(nextProfile(spec.project.type)).toUpperCase()} ]
                 </button>
               </div>
 
@@ -1482,7 +1523,10 @@ export default function Define() {
       requirement.lifecycle !== 'REJECTED' &&
       !blockedConsumerRequirementIds.includes(requirement.id)
   );
-  const consumerSections = groupConsumerRequirements(visibleReviewRequirements);
+  const consumerSections = groupConsumerRequirements(
+    visibleReviewRequirements,
+    compiled.spec.project.type
+  );
   const visibleConsumerRequirements = eligibleConsumerRequirements(
     compiled.spec.requirements,
     blockedConsumerRequirementIds
@@ -1516,7 +1560,7 @@ export default function Define() {
             <span
               className={`text-xs tracking-widest border px-3 py-2 ${report.status === 'READY_TO_BUILD' ? 'border-green-500 text-green-400' : 'border-yellow-500 text-yellow-400'}`}
             >
-              {report.status}
+              {lifecycleLabel(report.status)}
             </span>
           </div>
 
@@ -1525,19 +1569,19 @@ export default function Define() {
               [ CHANGE TECHNOLOGY PREFERENCE ]
             </button>
             <button
-              onClick={() => requestProfileSwitch(profile === 'WEBSITE' ? 'GAME' : 'WEBSITE')}
+              onClick={() => requestProfileSwitch(nextProfile(profile))}
               className="hal-button text-xs text-muted-foreground"
             >
-              [ SWITCH TO {profile === 'WEBSITE' ? 'GAME' : 'WEBSITE'} ]
+              [ SWITCH TO {profileLabel(nextProfile(profile)).toUpperCase()} ]
             </button>
           </div>
 
           {pendingProfile && (
             <div role="alert" className="border border-yellow-500/50 p-4 space-y-3 text-sm">
               <p>
-                Switching to {pendingProfile} prunes answers and derived requirements that belong
-                only to {compiled.spec.project.type}. Evidence, constraints, and shared answers are
-                preserved.
+                Switching to {profileLabel(pendingProfile)} prunes answers and derived requirements
+                that belong only to {profileLabel(compiled.spec.project.type)}. References, project
+                rules, and shared answers are preserved.
               </p>
               <div className="flex flex-wrap gap-3">
                 <button onClick={applyProfileSwitch} className="hal-button text-xs">
@@ -1785,40 +1829,40 @@ export default function Define() {
 
           <section className="border border-border p-6 space-y-5">
             <div>
-              <p className="text-xs text-muted-foreground tracking-widest">PROJECT BOUNDARIES</p>
+              <p className="text-xs text-muted-foreground tracking-widest">PROJECT RULES</p>
               <h2 className="text-2xl hal-text mt-2">MAKE CONTRADICTIONS VISIBLE</h2>
               <p className="text-sm text-muted-foreground mt-2">
-                Constraints are explicit user statements. Add opposing constraints to see a blocking
+                Project rules are explicit statements. Add opposing rules to see a blocking
                 conflict, then remove or revise one.
               </p>
             </div>
             <div className="grid md:grid-cols-[auto_auto_1fr_auto] gap-2">
               <select
-                aria-label="Constraint kind"
+                aria-label="Project rule type"
                 value={constraintKind}
                 onChange={(event) => setConstraintKind(event.target.value as ConstraintKind)}
                 className="bg-background border border-border px-3 py-2 text-xs"
               >
                 {CONSTRAINT_KINDS.map((kind) => (
                   <option key={kind} value={kind}>
-                    {kind}
+                    {CONSTRAINT_LABELS[kind]}
                   </option>
                 ))}
               </select>
               <select
-                aria-label="Constraint mode"
+                aria-label="Project rule mode"
                 value={constraintMode}
                 onChange={(event) => setConstraintMode(event.target.value as ConstraintMode)}
                 className="bg-background border border-border px-3 py-2 text-xs"
               >
-                <option value="MUST">MUST</option>
-                <option value="MUST_NOT">MUST NOT</option>
+                <option value="MUST">Must have</option>
+                <option value="MUST_NOT">Must avoid</option>
               </select>
               <input
-                aria-label="Constraint value"
+                aria-label="Project rule detail"
                 value={constraintValue}
                 onChange={(event) => setConstraintValue(event.target.value)}
-                placeholder="Constraint value..."
+                placeholder="Describe the project rule..."
                 className="bg-transparent border border-border px-3 py-2 text-sm focus:outline-none focus:border-foreground"
               />
               <button onClick={addConstraint} className="hal-button text-xs">
@@ -1879,8 +1923,8 @@ export default function Define() {
                 <p className="text-xs text-muted-foreground tracking-widest">YOUR DECISIONS</p>
                 <h2 className="text-2xl hal-text mt-2">Individual requirement review</h2>
                 <p className="text-sm text-muted-foreground mt-2">
-                  Confirm the requirement statement first, then confirm its acceptance criterion as
-                  a separate decision. Missing criteria remain a readiness blocker.
+                  Confirm the requirement statement first, then confirm how it will be checked as a
+                  separate decision. Missing criteria remain a readiness blocker.
                 </p>
               </div>
               <div className="space-y-4">
@@ -1894,12 +1938,18 @@ export default function Define() {
                       <div className="flex items-start justify-between gap-4">
                         <div className="space-y-1">
                           <p className="text-sm">
-                            <span className="text-muted-foreground">[{requirement.priority}]</span>{' '}
+                            <span className="text-muted-foreground">
+                              [{REQUIREMENT_PRIORITY_LABELS[requirement.priority]}]
+                            </span>{' '}
                             {requirement.text}
                           </p>
-                          <p className="text-xs text-muted-foreground">
-                            {requirement.entityId} · REVISION {requirement.revision}
-                          </p>
+                          <details className="text-xs text-muted-foreground">
+                            <summary className="cursor-pointer">Technical details</summary>
+                            <p className="mt-1">
+                              Requirement ID: {requirement.entityId} · Revision{' '}
+                              {requirement.revision}
+                            </p>
+                          </details>
                         </div>
                         <span
                           className={
@@ -1960,7 +2010,7 @@ export default function Define() {
                               : 'text-xs text-yellow-400'
                           }
                         >
-                          Criterion:{' '}
+                          How we’ll check it:{' '}
                           {criterionConfirmed
                             ? 'Confirmed'
                             : criterion?.notes === 'RULE_SUGGESTED'
@@ -1969,21 +2019,16 @@ export default function Define() {
                         </p>
                         {criterion?.notes === 'RULE_SUGGESTED' && (
                           <p className="text-xs text-muted-foreground">
-                            Suggested by deterministic rules · source{' '}
-                            {criterion.sourceIds.join(', ')}
+                            Suggested by Reticle’s rules · source {criterion.sourceIds.join(', ')}
                           </p>
                         )}
                         <div className="flex flex-col md:flex-row gap-2">
                           <label htmlFor={`criterion-${requirement.id}`} className="sr-only">
-                            Acceptance criterion for {requirement.text}
+                            Check for {requirement.text}
                           </label>
                           <input
                             id={`criterion-${requirement.id}`}
-                            value={
-                              criterionDrafts[requirement.id] ??
-                              criterion?.text ??
-                              `The implementation demonstrates: ${requirement.text}`
-                            }
+                            value={criterionDrafts[requirement.id] ?? criterion?.text ?? ''}
                             onChange={(event) =>
                               setCriterionDrafts((values) => ({
                                 ...values,
@@ -1997,7 +2042,7 @@ export default function Define() {
                             disabled={!confirmed}
                             className="hal-button text-xs disabled:cursor-not-allowed disabled:opacity-50"
                           >
-                            {confirmed ? 'Accept criterion' : 'Confirm requirement first'}
+                            {confirmed ? 'Accept check' : 'Confirm requirement first'}
                           </button>
                           {!confirmed && (
                             <button
@@ -2057,8 +2102,8 @@ export default function Define() {
                   We need your help checking these
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  What would show that each one works? Use the individual review when a generic
-                  example would be misleading.
+                  What would show that each one works? Use the individual review when a specific
+                  check is needed.
                 </p>
                 <ul className="mt-3 space-y-2 text-sm">
                   {customCriterionRequirements.map((requirement) => (
@@ -2129,7 +2174,7 @@ export default function Define() {
               [ NEW PROJECT ]
             </button>
             <span className="text-xs text-muted-foreground self-center">
-              Saved locally · {profile} profile
+              Saved locally · {profileLabel(profile)} profile
             </span>
           </div>
         </div>

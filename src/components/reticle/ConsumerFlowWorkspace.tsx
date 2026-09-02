@@ -27,6 +27,7 @@ import {
 } from '@/lib/referencePresentation';
 import { humanReadinessMessage, humanReadinessTitle } from '@/lib/readinessPresentation';
 import type { EvidenceSourceStatus } from '@/lib/evidenceSourceStore';
+import { getProfileDefinition } from '@profiles';
 
 export type ConsumerStage =
   'REFERENCES' | 'REVIEW' | 'CHECKS' | 'TECHNOLOGY' | 'READINESS' | 'EXPORT';
@@ -100,7 +101,7 @@ const CONSTRAINT_LABELS: Record<ConstraintKind, string> = {
   PRIVATE_CLOUD_DATA: 'Keeps private data online',
   PLATFORM: 'Works on a particular platform',
   TECHNOLOGY: 'Uses a particular technology',
-  CUSTOM: 'A custom boundary',
+  CUSTOM: 'A custom project rule',
 };
 
 function stageNumber(stage: ConsumerStage): number {
@@ -129,7 +130,16 @@ function displayCount(count: number, singular: string, plural = `${singular}s`):
 }
 
 function shortRequirementText(requirement: Requirement): string {
-  return requirement.text.replace(/^The product remembers:/i, 'The product remembers:');
+  const type = requirement.sourceIds.some((id) => id.startsWith('game.'))
+    ? 'GAME'
+    : requirement.sourceIds.some((id) => id.startsWith('mobile.'))
+      ? 'MOBILE_APP'
+      : 'WEBSITE';
+  const noun = getProfileDefinition(type).consumerNoun;
+  return requirement.text
+    .replace(/^The product\b/i, `The ${noun}`)
+    .replace(/^The site\b/i, `The ${noun}`)
+    .replace(/^Site administrators\b/i, 'Website administrators');
 }
 
 function HumanSummary({ spec }: { spec: ProjectSpec }) {
@@ -409,8 +419,8 @@ export default function ConsumerFlowWorkspace({
     [visibleRequirements]
   );
   const sections = useMemo(
-    () => groupConsumerRequirements(visibleRequirements),
-    [visibleRequirements]
+    () => groupConsumerRequirements(visibleRequirements, profile),
+    [profile, visibleRequirements]
   );
   const allEvidenceClassified = spec.evidence.every(isEvidenceClassified);
   const technology = spec.technologyDecisions[0];
@@ -566,7 +576,11 @@ export default function ConsumerFlowWorkspace({
             type="button"
             onClick={() =>
               onEditQuestion(
-                profile === 'WEBSITE' ? 'website.visitor-actions' : 'game.player-verbs'
+                profile === 'WEBSITE'
+                  ? 'website.visitor-actions'
+                  : profile === 'GAME'
+                    ? 'game.player-verbs'
+                    : 'mobile.app-purpose'
               )
             }
             className="hal-button text-xs"
@@ -669,23 +683,13 @@ export default function ConsumerFlowWorkspace({
             <div>
               <p className="text-sm font-semibold text-primary">We need your help with these</p>
               <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                What would prove this works? Start with an example, or write your own.
+                This one needs a check. Write a short, observable example of what should work.
               </p>
             </div>
             {customCriteria.map((requirement) => (
               <div key={requirement.id} className="space-y-2 border-b border-border pb-4">
                 <p className="text-sm">{shortRequirementText(requirement)}</p>
-                <p className="text-xs text-muted-foreground">
-                  Example: The implementation demonstrates this requirement in the finished product.
-                </p>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onConfirmCriterion(requirement.id)}
-                    className="hal-button text-xs"
-                  >
-                    Use this example
-                  </button>
                   <button
                     type="button"
                     onClick={() => setShowIndividualReview(true)}
@@ -831,15 +835,16 @@ export default function ConsumerFlowWorkspace({
         </details>
         <details className="border border-border p-4">
           <summary className="cursor-pointer text-sm font-semibold text-primary">
-            Project boundaries
+            Project rules
           </summary>
           <div className="mt-4 space-y-4">
             <p className="text-sm leading-6 text-muted-foreground">
-              Boundaries are optional. Add one when it prevents a meaningful wrong turn.
+              Add something the project must do or must avoid when it prevents a meaningful wrong
+              turn.
             </p>
             <div className="grid gap-2 md:grid-cols-[1fr_auto_1fr_auto]">
               <select
-                aria-label="Boundary type"
+                aria-label="Project rule type"
                 value={constraintKind}
                 onChange={(event) => setConstraintKind(event.target.value as ConstraintKind)}
                 className="border border-border bg-background px-3 py-2 text-sm text-foreground"
@@ -851,7 +856,7 @@ export default function ConsumerFlowWorkspace({
                 ))}
               </select>
               <select
-                aria-label="Boundary mode"
+                aria-label="Project rule mode"
                 value={constraintMode}
                 onChange={(event) => setConstraintMode(event.target.value as ConstraintMode)}
                 className="border border-border bg-background px-3 py-2 text-sm text-foreground"
@@ -860,14 +865,14 @@ export default function ConsumerFlowWorkspace({
                 <option value="MUST_NOT">Must avoid</option>
               </select>
               <input
-                aria-label="Boundary value"
+                aria-label="Project rule detail"
                 value={constraintValue}
                 onChange={(event) => setConstraintValue(event.target.value)}
-                placeholder="Add a detail"
+                placeholder="Describe what must happen or be avoided"
                 className="border border-border bg-transparent px-3 py-2 text-sm"
               />
               <button type="button" onClick={onAddConstraint} className="hal-button text-xs">
-                Add boundary
+                Add project rule
               </button>
             </div>
             {spec.constraints.length > 0 && (
@@ -983,7 +988,7 @@ export default function ConsumerFlowWorkspace({
               Back
             </button>
           )}
-          <span>Saved locally · {profile === 'WEBSITE' ? 'Website' : 'Game'} project</span>
+          <span>Saved locally · {getProfileDefinition(profile).label} project</span>
         </div>
       </div>
     </div>

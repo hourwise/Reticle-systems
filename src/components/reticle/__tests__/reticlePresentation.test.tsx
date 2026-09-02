@@ -86,8 +86,8 @@ describe('Reticle presentation contract', () => {
 
     render(<RequirementRow requirement={requirement} />);
 
-    expect(screen.getByText('REV 2')).toBeInTheDocument();
-    expect(screen.getByText('Criterion: Needs your confirmation')).toBeInTheDocument();
+    expect(screen.getByText('Technical details')).toBeInTheDocument();
+    expect(screen.getByText('How we’ll check it: Needs your confirmation')).toBeInTheDocument();
     expect(screen.getByText(requirement.text)).toBeInTheDocument();
     expect(screen.queryByText('CONFIRMED')).not.toBeInTheDocument();
   });

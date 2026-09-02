@@ -3,6 +3,7 @@ import AppShell from '@components/reticle/AppShell';
 import RequirementRow from '@components/reticle/RequirementRow';
 import PhoenixNoProject from './PhoenixNoProject';
 import { loadPhoenixSpec } from '@/lib/phoenixStorage';
+import { getProfileDefinition } from '@profiles';
 
 export default function PhoenixRequirements() {
   const saved = useMemo(() => loadPhoenixSpec(), []);
@@ -19,7 +20,7 @@ export default function PhoenixRequirements() {
       <div className="reticle-container py-12 sm:py-16">
         <header className="border-b border-border pb-8">
           <p className="reticle-label">
-            {saved.spec.project.name} · {saved.spec.project.type}
+            {saved.spec.project.name} · {getProfileDefinition(saved.spec.project.type).label}
           </p>
           <h1 className="mt-2 text-4xl font-semibold tracking-tight text-primary">Requirements</h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
