@@ -64,6 +64,7 @@ const gameAnswers = {
   'common.project-name': 'Pocket Quest',
   'common.primary-purpose': 'tool-service',
   'common.audience': 'Anyone',
+  'game.experience': 'puzzles',
   'common.references': 'NOT_YET',
   'common.guidance': 'GUIDANCE_ASSISTED',
   'game.genre': 'Action',

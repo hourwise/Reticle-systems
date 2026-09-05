@@ -164,6 +164,8 @@ export default function EvidencePromotionControls({
   const [constraintMode, setConstraintMode] = useState<ConstraintMode | null>(null);
   const [constraintValue, setConstraintValue] = useState('');
   const [significance, setSignificance] = useState<ExtractedColourSignificance | null>(null);
+  const [submitMessage, setSubmitMessage] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const areaOptions = useMemo(
     () => referenceAreaOptions(profile, evidence.type),
@@ -197,17 +199,21 @@ export default function EvidencePromotionControls({
   function resetPromotionState(): void {
     setTarget(null);
     resetTargetSelections();
+    setSubmitError(null);
   }
 
   function handleTargetChange(value: string): void {
     setTarget(value ? (value as PromotionTarget) : null);
     resetTargetSelections();
+    setSubmitMessage(null);
+    setSubmitError(null);
   }
 
   function setCitationAndReset(nextCitation: EvidenceCitation | null, label: string): void {
     setCitation(nextCitation);
     setSelectedLabel(label);
     resetPromotionState();
+    setSubmitMessage(null);
   }
 
   function selectTextRecord(text: string, line: number, recordStartOffset: number): void {
@@ -278,7 +284,10 @@ export default function EvidencePromotionControls({
       constraintValue,
       significance,
     });
-    if (!eligible || !citation || !target) return;
+    if (!eligible || !citation || !target) {
+      setSubmitError('Choose what you want to use from this reference first.');
+      return;
+    }
 
     let accepted: boolean | void;
     if (target === 'PROJECT_NOTE') {
@@ -323,7 +332,24 @@ export default function EvidencePromotionControls({
       if (!significance) return;
       accepted = onPromote({ target, evidenceId: evidence.id, citation, significance });
     }
-    if (accepted !== false) resetPromotionState();
+    if (accepted === false) {
+      setSubmitError(
+        'Reticle could not add this to the project. Check the selected source and details.'
+      );
+      return;
+    }
+    resetPromotionState();
+    setSubmitMessage(
+      target === 'VISUAL_DIRECTION_CANDIDATE'
+        ? 'Added as a design reference.'
+        : target === 'PROJECT_NOTE'
+          ? 'Added as a project note.'
+          : target === 'REQUIREMENT_CANDIDATE'
+            ? 'Added as a project need for review.'
+            : target === 'CONSTRAINT_CANDIDATE'
+              ? 'Added as a project rule.'
+              : 'Added as an observed colour.'
+    );
   }
 
   const eligibility = isEvidencePromotionEligible({
@@ -433,13 +459,13 @@ export default function EvidencePromotionControls({
         </p>
         <form onSubmit={submit} className="space-y-3 border-t border-border pt-4">
           <label className="block space-y-1 text-xs text-muted-foreground">
-            <span>How should Reticle use this?</span>
+            <span>What should it become part of?</span>
             <select
               value={target ?? ''}
               onChange={(event) => handleTargetChange(event.target.value)}
               className="w-full border border-border bg-background px-3 py-2 text-sm text-foreground"
             >
-              <option value="">Choose how Reticle should use it…</option>
+              <option value="">Choose what it should become…</option>
               {targetOptions.map(([value, label]) => (
                 <option key={value} value={value}>
                   {label}
@@ -628,8 +654,18 @@ export default function EvidencePromotionControls({
             disabled={!eligibility}
             className="reticle-primary-action text-xs disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Use this in the project
+            Add it to the project
           </button>
+          {submitMessage && (
+            <p role="status" className="text-xs text-foreground">
+              {submitMessage}
+            </p>
+          )}
+          {submitError && (
+            <p role="alert" className="text-xs text-destructive">
+              {submitError}
+            </p>
+          )}
         </form>
       </div>
     </details>

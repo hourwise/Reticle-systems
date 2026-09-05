@@ -57,6 +57,8 @@ export interface ApplicabilityCondition {
 export interface QuestionDefinition {
   id: string;
   profile: ProjectType | 'COMMON';
+  /** Profiles that may see this question when it is part of the shared kernel. */
+  visibleForProfiles?: ProjectType[];
   category: QuestionCategory;
   prompt: string;
   mainQuestion?: string;
@@ -209,6 +211,7 @@ export function questionApplies(
   profile: ProjectType
 ): boolean {
   if (question.profile !== 'COMMON' && question.profile !== profile) return false;
+  if (question.visibleForProfiles && !question.visibleForProfiles.includes(profile)) return false;
   const compatibilityAnswer =
     answers['common.primary-purpose'] === undefined &&
     answers['common.project-summary'] !== undefined &&
@@ -251,6 +254,7 @@ export function normalizeQuestionAnswers(
     for (const question of definitions) {
       if (
         Object.prototype.hasOwnProperty.call(normalized, question.id) &&
+        (!question.visibleForProfiles || question.visibleForProfiles.includes(profile)) &&
         !questionApplies(question, normalized, profile)
       ) {
         delete normalized[question.id];
@@ -289,7 +293,10 @@ export function getRelevantQuestions(
   const legacy = isPreC3CAnswerSet(answers);
   return definitions.filter(
     (question) =>
-      (legacy ? LEGACY_QUESTION_IDS.has(question.id) : question.required) &&
+      (legacy
+        ? LEGACY_QUESTION_IDS.has(question.id) ||
+          (profile === 'GAME' && question.id === 'game.experience')
+        : question.required) &&
       questionApplies(question, answers, profile) &&
       !hasAnswer(answers[question.id])
   );
@@ -555,6 +562,8 @@ function deterministicCriterion(
     }
   }
   if (profile === 'GAME') {
+    if (sourceId === 'game.experience')
+      return `A player can engage with the selected game experience: ${text.replace(/^The game should offer: /i, '')}`;
     if (sourceId === 'game.multiplayer') {
       return /single[- ]player/i.test(text)
         ? 'A player can complete the normal flow without another player or an online session.'
@@ -651,6 +660,17 @@ const PRIMARY_PURPOSE_LABELS: Record<string, string> = {
   promote: 'Promote a person, business or project',
 };
 
+const GAME_EXPERIENCE_LABELS: Record<string, string> = {
+  explore: 'Explore or discover',
+  puzzles: 'Solve puzzles or problems',
+  combat: 'Fight or compete',
+  build: 'Build or manage',
+  survival: 'Survive or overcome challenges',
+  story: 'Tell or experience a story',
+  race: 'Race or move through challenges',
+  cooperative: 'Play or cooperate with other people',
+};
+
 export function applyQuestionAnswer(
   spec: ProjectSpec,
   question: QuestionDefinition,
@@ -699,6 +719,17 @@ export function applyQuestionAnswer(
         ...next,
         project: { ...next.project, summary: purpose },
         goals: [createStatement(purpose, 'goal')],
+      };
+    }
+    case 'game.experience': {
+      const selectedExperience = String(value)
+        .replace(/^custom:/i, '')
+        .trim();
+      const experience = GAME_EXPERIENCE_LABELS[selectedExperience] ?? selectedExperience;
+      return {
+        ...next,
+        project: { ...next.project, summary: `Make a game about: ${experience}` },
+        goals: [createStatement(`A game focused on ${experience}.`, 'goal')],
       };
     }
     case 'common.goal':
@@ -1357,6 +1388,10 @@ export function rebuildProjectFromAnswers(
   definitions: QuestionDefinition[]
 ): ProjectSpec {
   const normalizedAnswers = normalizeQuestionAnswers(definitions, answers, profile);
+  const preservedLegacyGamePurpose: ProjectSpec['profile']['answers'] =
+    profile === 'GAME' && hasAnswer(normalizedAnswers['common.primary-purpose'])
+      ? { 'common.primary-purpose': normalizedAnswers['common.primary-purpose'] as string }
+      : {};
   let rebuilt = createEmptyProjectSpec({
     name: 'Untitled project',
     type: profile,
@@ -1430,6 +1465,10 @@ export function rebuildProjectFromAnswers(
   ];
   return {
     ...rebuilt,
+    profile: {
+      ...rebuilt.profile,
+      answers: { ...rebuilt.profile.answers, ...preservedLegacyGamePurpose },
+    },
     project: { ...rebuilt.project, lifecycle: 'DRAFT' },
     requirements,
     acceptanceCriteria: requirements.flatMap((requirement) => requirement.acceptanceCriteria),

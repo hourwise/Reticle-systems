@@ -1,10 +1,15 @@
 import { FileImage, Plus, Tag } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { EvidenceArea, EvidenceClassification } from '@project-spec';
+import { compileProject } from '@compiler';
+import { promoteEvidence as promoteEvidenceRecord, type EvidencePromotionInput } from '@evidence';
 import AppShell from '@components/reticle/AppShell';
+import EvidencePromotionControls from '@components/reticle/EvidencePromotionControls';
 import PhoenixNoProject from './PhoenixNoProject';
-import { loadPhoenixSpec } from '@/lib/phoenixStorage';
+import { LOCAL_SPEC_KEY, loadPhoenixSpec } from '@/lib/phoenixStorage';
+import { restoreLocalEvidenceSources } from '@/lib/evidenceSourcePersistence';
+import type { EvidenceSourceStatus } from '@/lib/evidenceSourceStore';
 
 const AREAS: Array<'ALL' | EvidenceArea> = [
   'ALL',
@@ -46,8 +51,25 @@ function areaLabel(value: 'ALL' | EvidenceArea): string {
 }
 
 export default function PhoenixEvidence() {
-  const saved = useMemo(() => loadPhoenixSpec(), []);
+  const [saved, setSaved] = useState(() => loadPhoenixSpec());
   const [area, setArea] = useState<'ALL' | EvidenceArea>('ALL');
+  const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(
+    null
+  );
+  const [textSources, setTextSources] = useState<Record<string, string>>({});
+  const [sourceStatuses, setSourceStatuses] = useState<Record<string, EvidenceSourceStatus>>({});
+  useEffect(() => {
+    if (!saved.spec) return;
+    let active = true;
+    void restoreLocalEvidenceSources(saved.spec).then((restored) => {
+      if (!active) return;
+      setTextSources(restored.textSources);
+      setSourceStatuses(restored.statuses);
+    });
+    return () => {
+      active = false;
+    };
+  }, [saved.spec]);
   if (!saved.spec) {
     return (
       <PhoenixNoProject
@@ -57,11 +79,46 @@ export default function PhoenixEvidence() {
     );
   }
 
+  function promoteEvidence(input: EvidencePromotionInput): boolean {
+    if (!saved.spec) return false;
+    const result = promoteEvidenceRecord(saved.spec, input);
+    if (result.error) {
+      setFeedback({ kind: 'error', text: result.error });
+      return false;
+    }
+    try {
+      const compiled = compileProject(result.spec);
+      localStorage.setItem(LOCAL_SPEC_KEY, compiled.files['project-spec.json']);
+      setSaved({ spec: result.spec, error: null });
+      setFeedback({
+        kind: 'success',
+        text:
+          input.target === 'VISUAL_DIRECTION_CANDIDATE'
+            ? 'Added as a design reference.'
+            : input.target === 'PROJECT_NOTE'
+              ? 'Added as a project note.'
+              : input.target === 'REQUIREMENT_CANDIDATE'
+                ? 'Added as a project need for review.'
+                : input.target === 'CONSTRAINT_CANDIDATE'
+                  ? 'Added as a project rule.'
+                  : 'Added as an observed colour.',
+      });
+      return result.created;
+    } catch {
+      setFeedback({
+        kind: 'error',
+        text: 'The project could not be saved. Try again without leaving this page.',
+      });
+      return false;
+    }
+  }
+
   const evidence = saved.spec.evidence.filter((item) =>
     area === 'ALL'
       ? true
       : item.classifications.some((classification) => classification.areas.includes(area))
   );
+  const projectType = saved.spec.project.type;
   return (
     <AppShell>
       <div className="reticle-container py-12 sm:py-16">
@@ -96,6 +153,14 @@ export default function PhoenixEvidence() {
                 <Plus size={16} aria-hidden="true" /> Add a reference
               </Link>
             </div>
+            {feedback && (
+              <p
+                role={feedback.kind === 'error' ? 'alert' : 'status'}
+                className={`mt-6 border p-4 text-sm ${feedback.kind === 'error' ? 'border-destructive/40 text-destructive' : 'border-border text-foreground'}`}
+              >
+                {feedback.text}
+              </p>
+            )}
             {saved.error && (
               <p
                 role="alert"
@@ -288,6 +353,13 @@ export default function PhoenixEvidence() {
                             </p>
                           </details>
                         )}
+                        <EvidencePromotionControls
+                          evidence={item}
+                          profile={projectType}
+                          normalizedText={textSources[item.id]}
+                          sourceStatus={sourceStatuses[item.id]}
+                          onPromote={promoteEvidence}
+                        />
                       </div>
                     </article>
                   );

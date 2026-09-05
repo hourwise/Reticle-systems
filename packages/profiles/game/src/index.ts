@@ -9,6 +9,30 @@ const customOption = {
 
 export const gameQuestions: QuestionDefinition[] = [
   {
+    id: 'game.experience',
+    profile: 'GAME',
+    category: 'FUNCTIONAL',
+    prompt: 'What kind of experience are you making?',
+    mainQuestion: 'What kind of experience are you making?',
+    consumerQuestion: 'What kind of experience are you making?',
+    helpText: 'Choose the main kind of play, or describe something different.',
+    answerType: 'single',
+    presentation: 'SINGLE_CHOICE',
+    options: [
+      { label: 'Explore or discover', value: 'explore' },
+      { label: 'Solve puzzles or problems', value: 'puzzles' },
+      { label: 'Fight or compete', value: 'combat' },
+      { label: 'Build or manage', value: 'build' },
+      { label: 'Survive or overcome challenges', value: 'survival' },
+      { label: 'Tell or experience a story', value: 'story' },
+      { label: 'Race or move through challenges', value: 'race' },
+      { label: 'Play or cooperate with other people', value: 'cooperative' },
+      customOption,
+    ],
+    required: true,
+    produces: ['profile.experience'],
+  },
+  {
     id: 'game.genre',
     profile: 'GAME',
     category: 'FUNCTIONAL',

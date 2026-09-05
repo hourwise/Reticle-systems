@@ -1,5 +1,17 @@
 # Current Build Status
 
+## Phoenix C3F-R1 bounded human-test repair - 2026-09-05
+
+C3F-R1 is implemented on a new branch from the accepted C3F commit. Game intake now diverges
+immediately after the project name into the stable `game.experience` question; the Website-shaped
+`common.primary-purpose` answer remains readable as legacy Game history without changing the new
+Game semantics. The References page now exposes the same explicit evidence-promotion controls as
+Define and persists successful promotions through the canonical `ProjectSpec` path.
+
+Focused Game, evidence, C4, C5A, and C5B regressions cover the bounded repair and portable
+round-trip provenance. Automated validation is the only acceptance performed for this slice;
+human product acceptance has not yet been performed.
+
 ## Phoenix C3F consumer language and natural conversation — 2026-09-05
 
 C3F adds a presentation-only language boundary over the accepted C3E profile journeys. Website,

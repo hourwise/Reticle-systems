@@ -76,8 +76,8 @@ describe('EvidencePromotionControls explicit choices', () => {
     );
 
     openControls();
-    const target = screen.getByLabelText('How should Reticle use this?');
-    const add = screen.getByRole('button', { name: 'Use this in the project' });
+    const target = screen.getByLabelText('What should it become part of?');
+    const add = screen.getByRole('button', { name: 'Add it to the project' });
     expect(target).toHaveValue('');
     expect(add).toBeDisabled();
 
@@ -85,7 +85,7 @@ describe('EvidencePromotionControls explicit choices', () => {
     expect(target).toHaveValue('');
     expect(add).toBeDisabled();
 
-    change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
+    change('What should it become part of?', 'REQUIREMENT_CANDIDATE');
     expect(screen.getByLabelText('What kind of project need is this?')).toHaveValue('');
     expect(screen.getByLabelText('How important is it?')).toHaveValue('');
     expect(screen.getByLabelText('How should it be worded?')).toHaveValue('');
@@ -107,8 +107,8 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     selectListItem();
-    change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
-    const add = screen.getByRole('button', { name: 'Use this in the project' });
+    change('What should it become part of?', 'REQUIREMENT_CANDIDATE');
+    const add = screen.getByRole('button', { name: 'Add it to the project' });
 
     change('What kind of project need is this?', 'FUNCTIONAL');
     expect(add).toBeDisabled();
@@ -126,8 +126,8 @@ describe('EvidencePromotionControls explicit choices', () => {
         wording: 'EXACT',
       })
     );
-    expect(screen.getByLabelText('How should Reticle use this?')).toHaveValue('');
-    expect(screen.getByText(/Choose how Reticle should use it/)).toBeInTheDocument();
+    expect(screen.getByLabelText('What should it become part of?')).toHaveValue('');
+    expect(screen.getByText(/Choose what it should become/)).toBeInTheDocument();
   });
 
   it('requires explicit observed-colour significance and resets it after success', () => {
@@ -139,9 +139,9 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     fireEvent.click(screen.getByRole('button', { name: '#183C40' }));
-    change('How should Reticle use this?', 'EXTRACTED_COLOUR');
+    change('What should it become part of?', 'EXTRACTED_COLOUR');
     const significance = screen.getByLabelText('What does this observed colour mean?');
-    const add = screen.getByRole('button', { name: 'Use this in the project' });
+    const add = screen.getByRole('button', { name: 'Add it to the project' });
     expect(significance).toHaveValue('');
     expect(add).toBeDisabled();
 
@@ -151,7 +151,7 @@ describe('EvidencePromotionControls explicit choices', () => {
     expect(onPromote).toHaveBeenCalledWith(
       expect.objectContaining({ target: 'EXTRACTED_COLOUR', significance: 'STRONG_PREFERENCE' })
     );
-    expect(screen.getByLabelText('How should Reticle use this?')).toHaveValue('');
+    expect(screen.getByLabelText('What should it become part of?')).toHaveValue('');
   });
 
   it('requires both explicit constraint choices and a human boundary value', async () => {
@@ -168,11 +168,11 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     selectListItem();
-    change('How should Reticle use this?', 'CONSTRAINT_CANDIDATE');
+    change('What should it become part of?', 'CONSTRAINT_CANDIDATE');
     const kind = screen.getByLabelText('Rule type');
     const mode = screen.getByLabelText('What must the project do?');
     const value = screen.getByPlaceholderText('Describe the project rule');
-    const add = screen.getByRole('button', { name: 'Use this in the project' });
+    const add = screen.getByRole('button', { name: 'Add it to the project' });
     expect(kind).toHaveValue('');
     expect(mode).toHaveValue('');
     expect(add).toBeDisabled();
@@ -194,6 +194,40 @@ describe('EvidencePromotionControls explicit choices', () => {
     );
   });
 
+  it('keeps the selected source and form values when persistence rejects the promotion', async () => {
+    const { evidence, normalizedText } = await textEvidence();
+    const onPromote = vi.fn(() => false);
+    render(
+      <EvidencePromotionControls
+        evidence={evidence}
+        profile="WEBSITE"
+        normalizedText={normalizedText}
+        onPromote={onPromote}
+      />
+    );
+
+    openControls();
+    selectListItem();
+    change('What should it become part of?', 'PROJECT_NOTE');
+    fireEvent.change(
+      screen.getByPlaceholderText('Keep the selected wording, or add a short note'),
+      {
+        target: { value: 'Keep the selected wording.' },
+      }
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add it to the project' }));
+
+    expect(onPromote).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText('What should it become part of?')).toHaveValue('PROJECT_NOTE');
+    expect(
+      screen.getByPlaceholderText('Keep the selected wording, or add a short note')
+    ).toHaveValue('Keep the selected wording.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Reticle could not add this to the project.'
+    );
+  });
+
   it('requires a fresh visual area choice even when classification has one area', async () => {
     const { evidence: source, normalizedText } = await textEvidence('# The layout matters.');
     const evidence = classifyEvidence(source, 'LIKE', ['LAYOUT']);
@@ -209,9 +243,9 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     fireEvent.click(screen.getByRole('button', { name: 'Heading · The layout matters. · line 1' }));
-    change('How should Reticle use this?', 'VISUAL_DIRECTION_CANDIDATE');
+    change('What should it become part of?', 'VISUAL_DIRECTION_CANDIDATE');
     const area = screen.getByLabelText('Which part matters?');
-    const add = screen.getByRole('button', { name: 'Use this in the project' });
+    const add = screen.getByRole('button', { name: 'Add it to the project' });
     expect(area).toHaveValue('');
     fireEvent.change(screen.getByPlaceholderText('What should the project carry forward?'), {
       target: { value: 'Keep the layout spacious.' },
@@ -240,18 +274,18 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     selectListItem();
-    change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
+    change('What should it become part of?', 'REQUIREMENT_CANDIDATE');
     change('What kind of project need is this?', 'ACCESSIBILITY');
     change('How important is it?', 'MUST');
     change('How should it be worded?', 'EXACT');
-    change('How should Reticle use this?', 'PROJECT_NOTE');
-    change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
+    change('What should it become part of?', 'PROJECT_NOTE');
+    change('What should it become part of?', 'REQUIREMENT_CANDIDATE');
     expect(screen.getByLabelText('What kind of project need is this?')).toHaveValue('');
     expect(screen.getByLabelText('How important is it?')).toHaveValue('');
     expect(screen.getByLabelText('How should it be worded?')).toHaveValue('');
 
     selectListItem('Visitors can browse photographs.', 4);
-    expect(screen.getByLabelText('How should Reticle use this?')).toHaveValue('');
+    expect(screen.getByLabelText('What should it become part of?')).toHaveValue('');
     expect(onPromote).not.toHaveBeenCalled();
   });
 });

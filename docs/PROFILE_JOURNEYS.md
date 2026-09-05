@@ -52,7 +52,15 @@ connections, and Devices.
 
 ## Game profile
 
-Game questions cover genre, player verbs, challenge/opposition, combat when
+The first Game-specific question follows the project name and asks **What kind
+of experience are you making?** with player-facing choices such as exploring,
+solving puzzles, fighting or competing, building, surviving, storytelling,
+racing, or cooperating. Game does not reuse the Website/Mobile
+`common.primary-purpose` question. An older Game answer stored under that ID
+is retained as compatibility history, but it is not treated as new Game
+meaning or used to infer combat, multiplayer, or technology.
+
+Game questions then cover genre, player verbs, challenge/opposition, combat when
 combat is selected, outcome, presentation, camera, controls, multiplayer,
 progression, world structure, saving when persistent progress is relevant,
 platforms, audio, performance, visual direction, and (only in Expert

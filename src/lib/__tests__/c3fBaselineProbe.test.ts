@@ -125,8 +125,8 @@ describe('C3F consumer language', () => {
     expect(result).toEqual({
       WEBSITE: '5e19953f:17377',
       WEBSITE_STRUCTURE: '103438a7',
-      GAME: '9ca86e78:15716',
-      GAME_STRUCTURE: 'a1ace43d',
+      GAME: '03797306:15522',
+      GAME_STRUCTURE: '8e964deb',
       MOBILE_APP: '47479d95:18430',
       MOBILE_APP_STRUCTURE: '1969501d',
     });

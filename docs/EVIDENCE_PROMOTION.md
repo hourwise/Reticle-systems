@@ -44,6 +44,16 @@ system. A version difference is reported through validation metadata but does
 not by itself invalidate a citation while the source hash and normalized
 coordinate model remain valid. Coordinates are never silently migrated.
 
+The Define and References surfaces use the same explicit promotion contract.
+References is not a read-only mirror: after a user chooses a source selection,
+target, applicable area or meaning, and any required description, it calls the
+canonical promotion function and persists the resulting `project-spec.json`.
+Success and rejected-save feedback are visible in the page, and a rejected
+promotion keeps the user's selected source and form values available for
+correction. Classification remains separate from promotion; an extracted or
+classified reference is never added to project meaning without this explicit
+action.
+
 ## Promotion targets
 
 The initial target set is intentionally small:

@@ -259,7 +259,9 @@ function FriendlyEvidenceCard({
         </label>
         <label className="space-y-1 text-xs text-muted-foreground">
           <span>
-            {evidence.palette ? 'How important are these colours?' : 'How should Reticle use this?'}
+            {evidence.palette
+              ? 'How important are these colours?'
+              : 'How closely should the project follow this?'}
           </span>
           <select
             aria-label={`Reference classification for ${evidence.source}`}

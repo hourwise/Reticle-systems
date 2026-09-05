@@ -51,6 +51,7 @@ export const commonQuestions: QuestionDefinition[] = [
   {
     id: 'common.primary-purpose',
     profile: 'COMMON',
+    visibleForProfiles: ['WEBSITE', 'MOBILE_APP'],
     category: 'BUSINESS',
     prompt: 'What is this project mainly for?',
     mainQuestion: 'What is this project mainly for?',
@@ -215,7 +216,12 @@ const websiteProductQuestions = websiteQuestions.filter(
 const websiteTechnicalQuestions = websiteQuestions.filter((question) =>
   ['website.hosting', 'website.frontend'].includes(question.id)
 );
-const gameProductQuestions = gameQuestions.filter((question) => question.id !== 'game.engine');
+const gameExperienceQuestions = gameQuestions.filter(
+  (question) => question.id === 'game.experience'
+);
+const gameProductQuestions = gameQuestions.filter(
+  (question) => !['game.engine', 'game.experience'].includes(question.id)
+);
 const gameTechnicalQuestions = gameQuestions.filter((question) => question.id === 'game.engine');
 const sharedQuestionIds = [
   'common.project-name',
@@ -299,7 +305,7 @@ export const PROFILE_DEFINITIONS: Record<ProjectType, ProfileDefinition> = {
     label: 'Game',
     description: 'Playable controls, challenges, and how progress should work.',
     consumerNoun: 'game',
-    sharedQuestionIds,
+    sharedQuestionIds: sharedQuestionIds.filter((id) => id !== 'common.primary-purpose'),
     questions: gameQuestions,
     requirementMappings: gameQuestions.map((question) => ({
       questionId: question.id,
@@ -442,7 +448,9 @@ export function getProfileDefinition(type: ProjectType): ProfileDefinition {
 }
 
 export const profileQuestions: QuestionDefinition[] = [
-  ...earlyCommonQuestions,
+  ...earlyCommonQuestions.filter((question) => question.id === 'common.project-name'),
+  ...gameExperienceQuestions,
+  ...earlyCommonQuestions.filter((question) => question.id !== 'common.project-name'),
   ...websiteProductQuestions,
   ...gameProductQuestions,
   ...mobileAppQuestions,

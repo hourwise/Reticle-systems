@@ -869,7 +869,7 @@ export default function Define() {
     }
     updateCompiled(result.spec);
     setError(result.created ? null : 'That part of the reference is already used by this project.');
-    return true;
+    return result.created;
   }
 
   async function importProject(event: ChangeEvent<HTMLInputElement>): Promise<void> {

@@ -62,6 +62,12 @@ restored project in Define. An identical project reports that it is already
 here. Same-project digest differences and different-project occupancy are
 bounded conflicts and never silently overwrite the current project.
 
+Explicit evidence promotions are included in this same canonical round trip:
+visual direction, citations, evidence relationships, content hashes,
+classifications, and extracted image facts remain intact after `.reticle`
+export and import. The container does not add authority or reinterpret the
+promotion.
+
 Invalid, incomplete, tampered, unsupported, oversized, and storage-failure
 results are mapped to consumer wording. There is no **Open anyway** or
 verification bypass. Choosing another file clears the old preview, error,
