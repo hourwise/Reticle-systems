@@ -2,6 +2,7 @@ import type { QuestionDefinition } from '../../../question-engine/src/index';
 
 const undecidedOption = {
   label: "I haven't decided",
+  humanLabel: 'Not sure',
   value: 'UNRESOLVED',
   shortHelp: 'Leave this choice open for a later decision.',
   semanticMeaning: 'UNRESOLVED' as const,
@@ -41,6 +42,7 @@ export const mobileAppQuestions: QuestionDefinition[] = [
     category: 'PLATFORM',
     prompt: 'Which devices should the app support?',
     mainQuestion: 'Which devices should the app support?',
+    consumerQuestion: 'Should the app work on phones, tablets, or both?',
     helpText: 'Choose every device size that matters for the first version.',
     answerType: 'multiple',
     presentation: 'MULTI_SELECT',
@@ -57,7 +59,7 @@ export const mobileAppQuestions: QuestionDefinition[] = [
     category: 'PLATFORM',
     prompt: 'Which mobile systems should it run on?',
     mainQuestion: 'Which mobile systems should it run on?',
-    helpText: 'This means the phones or tablets people use, not a technology choice.',
+    consumerQuestion: 'Should the app run on Apple devices, Android devices, or both?',
     answerType: 'multiple',
     presentation: 'MULTI_SELECT',
     options: [
@@ -73,7 +75,7 @@ export const mobileAppQuestions: QuestionDefinition[] = [
     category: 'FUNCTIONAL',
     prompt: 'Will people need an account to use the app?',
     mainQuestion: 'Will people need an account to use the app?',
-    helpText: 'Choose no when the app can be used without signing in.',
+    consumerQuestion: 'Will people need an account?',
     answerType: 'single',
     presentation: 'YES_NO_UNRESOLVED',
     options: [
@@ -95,6 +97,7 @@ export const mobileAppQuestions: QuestionDefinition[] = [
     category: 'BEHAVIOURAL',
     prompt: 'Should the app still work without an internet connection?',
     mainQuestion: 'Should the app still work without an internet connection?',
+    consumerQuestion: "Should the app work when there's no internet connection?",
     helpText:
       'Think about the main things a person should be able to do on a train or in a weak signal area.',
     answerType: 'single',
@@ -114,6 +117,7 @@ export const mobileAppQuestions: QuestionDefinition[] = [
     category: 'FUNCTIONAL',
     prompt: 'Which device features should the app use?',
     mainQuestion: 'Which device features should the app use?',
+    consumerQuestion: 'Does the app need to use any device features?',
     helpText:
       'Choose only features the app genuinely needs. Reticle will keep unrelated permissions out.',
     answerType: 'multiple',
@@ -136,6 +140,7 @@ export const mobileAppQuestions: QuestionDefinition[] = [
     category: 'PRIVACY',
     prompt: 'What information should the app remember?',
     mainQuestion: 'What information should the app remember?',
+    consumerQuestion: 'Should the app keep anything about the user?',
     helpText:
       'Choose the closest description; private information means information tied to a person.',
     answerType: 'single',
@@ -159,7 +164,7 @@ export const mobileAppQuestions: QuestionDefinition[] = [
     answerType: 'single',
     presentation: 'SINGLE_CHOICE',
     options: [
-      { label: 'No notifications', value: 'no' },
+      { label: 'No notifications', humanLabel: 'No', value: 'no' },
       { label: 'Yes, when something changes', value: 'updates' },
       { label: 'Yes, on a schedule', value: 'scheduled' },
       undecidedOption,
@@ -212,7 +217,8 @@ export const mobileAppQuestions: QuestionDefinition[] = [
     category: 'ACCESSIBILITY',
     prompt: 'How should the app support different access needs?',
     mainQuestion: 'How should the app support different access needs?',
-    helpText: 'Choose a practical baseline or leave a specific target for later.',
+    consumerQuestion: 'What accessibility support does the app need?',
+    helpText: 'Choose a practical baseline or name a specific need.',
     answerType: 'single',
     presentation: 'SINGLE_CHOICE',
     options: [

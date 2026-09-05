@@ -60,6 +60,8 @@ export interface QuestionDefinition {
   category: QuestionCategory;
   prompt: string;
   mainQuestion?: string;
+  /** Consumer-only wording. Canonical records continue to use prompt/mainQuestion. */
+  consumerQuestion?: string;
   helpText?: string;
   whyThisMatters?: string;
   answerType: AnswerType;

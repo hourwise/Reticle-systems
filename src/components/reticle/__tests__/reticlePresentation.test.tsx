@@ -71,8 +71,12 @@ describe('Reticle presentation contract', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('RECOMMENDED — NOT YET ACCEPTED')).toBeInTheDocument();
-    expect(screen.getByText('ACCEPTED')).toBeInTheDocument();
+    expect(screen.getByText('Your decision needed')).toBeInTheDocument();
+    expect(screen.getByText('Chosen')).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/Reticle recommends this setup because the site needs/)
+    ).toHaveLength(2);
+    expect(screen.getByText('Status RECOMMENDED_NOT_ACCEPTED')).not.toBeVisible();
   });
 
   it('shows a revised requirement as a new unresolved revision', () => {

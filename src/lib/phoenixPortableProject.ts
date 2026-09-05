@@ -66,10 +66,10 @@ export function portablePreviewFromBundle(
 export function portableProjectImportError(error: string | undefined): string {
   const detail = error?.toLowerCase() ?? '';
   if (detail.includes('unsupported') || detail.includes('version')) {
-    return "This portable project uses a newer format that this version of Reticle doesn't support.";
+    return 'This project was saved by a newer version of Reticle. Update Reticle, then try again.';
   }
   if (detail.includes('source') && (detail.includes('missing') || detail.includes('closure'))) {
-    return 'This portable project appears to be incomplete.';
+    return 'This project file is incomplete. Choose the original file or save it again.';
   }
   if (
     detail.includes('hash') ||
@@ -78,9 +78,9 @@ export function portableProjectImportError(error: string | undefined): string {
     detail.includes('tamper') ||
     detail.includes('canonical')
   ) {
-    return 'This portable project appears to have been changed or damaged.';
+    return 'This project file has changed or is damaged. Choose the original file or save it again.';
   }
-  return "This isn't a valid Reticle project file.";
+  return "This isn't a valid Reticle project file. Choose another file.";
 }
 
 export function portableProjectExportError(
@@ -88,12 +88,12 @@ export function portableProjectExportError(
   error?: string
 ): string {
   if (status === 'INCOMPLETE') {
-    return 'One of this project’s original evidence files is not available on this device.';
+    return 'One original reference file is missing. Add it again, then save the portable project.';
   }
   if (status === 'STORAGE_ERROR') {
-    return "Reticle couldn't read all of the evidence needed for a portable project.";
+    return "Reticle couldn't read every reference file. Add any missing originals and try again.";
   }
   return error
-    ? 'Reticle could not prepare this portable project. Review the evidence and try again.'
-    : 'Reticle could not prepare this portable project.';
+    ? 'Reticle could not save this portable project. Review the references and try again.'
+    : 'Reticle could not save this portable project. Try again.';
 }

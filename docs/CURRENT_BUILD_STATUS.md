@@ -1,5 +1,19 @@
 # Current Build Status
 
+## Phoenix C3F consumer language and natural conversation — 2026-09-05
+
+C3F adds a presentation-only language boundary over the accepted C3E profile journeys. Website,
+Game, and Mobile app questions now use domain-specific consumer wording through
+`consumerQuestion`; option wording uses `humanLabel` where canonical labels must remain stable.
+Review, checks, evidence use, project rules, technology recommendations, readiness, portable
+projects, and recovery messages now lead with the user's decision or next action. Exact internal
+IDs and states remain available under Technical details.
+
+Representative Website, Game, and Mobile app regressions preserve the accepted C3E normalized
+ProjectSpecs and canonical digests, while structural fingerprints protect question IDs, order,
+answer mappings, conditions, requirement mappings, technology inputs, and readiness inputs. Human
+product acceptance has not yet been performed.
+
 ## Phoenix C3E human-language and profile journeys — 2026-09-02
 
 C3E is implementation-complete on the accepted C5C portable-project baseline

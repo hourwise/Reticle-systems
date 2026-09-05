@@ -4,8 +4,8 @@ import { Link, useLocation } from 'react-router-dom';
 
 const NAV_ITEMS = [
   { label: 'Define', path: '/define' },
-  { label: 'Evidence', path: '/evidence' },
-  { label: 'Requirements', path: '/requirements' },
+  { label: 'References', path: '/evidence' },
+  { label: 'Project needs', path: '/requirements' },
   { label: 'Readiness', path: '/readiness' },
 ];
 

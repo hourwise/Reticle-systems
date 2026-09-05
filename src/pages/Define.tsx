@@ -340,7 +340,7 @@ export default function Define() {
     if (Array.isArray(value) && value.includes('other')) {
       const custom = customDraft.trim();
       if (!custom) {
-        setError('Describe the different action before continuing.');
+        setError('Describe the different action, then try again.');
         return;
       }
       answerValue = value.map((item) => (item === 'other' ? `custom:${custom}` : item));
@@ -354,7 +354,7 @@ export default function Define() {
     }
     const validation = validateAnswer(currentQuestion, answerValue);
     if (!validation.valid) {
-      setError(validation.message ?? 'That answer is not valid.');
+      setError(validation.message ?? 'Reticle could not use that answer. Check it and try again.');
       return;
     }
     const updated = rebuildProjectFromAnswers(
@@ -526,7 +526,9 @@ export default function Define() {
     if (!requirement || requirement.lifecycle !== 'CONFIRMED') return;
     const text = textOverride?.trim() || criterionDrafts[requirementId]?.trim() || '';
     if (!text) {
-      setError('Write a specific, observable check before confirming this requirement.');
+      setError(
+        'Write something you could observe in the finished project, then confirm the check.'
+      );
       return;
     }
     const requirements = compiled.spec.requirements.map((item) =>
@@ -638,7 +640,7 @@ export default function Define() {
       isMarkdownFile ||
       isHtmlFile;
     if (!allowedType || file.size > EVIDENCE_SOURCE_MAX_BYTES) {
-      setError('Choose an image, PDF, Markdown, HTML, or text file no larger than 10 MB.');
+      setError('Choose an image, PDF, Markdown, HTML, or text file smaller than 10 MB.');
       return;
     }
     setError(null);
@@ -708,11 +710,15 @@ export default function Define() {
       } else if (sourceResult.status !== 'AVAILABLE') {
         setError(
           sourceResult.error ??
-            'Evidence was added, but the original source is not available on this device.'
+            'The reference was added, but its original file is not available on this device. Add it again to use its contents.'
         );
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Evidence could not be added.');
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'The reference could not be added. Check the file and try again.'
+      );
     } finally {
       setEvidenceBusy(false);
     }
@@ -729,7 +735,7 @@ export default function Define() {
     const evidence = compiled.spec.evidence.find((item) => item.id === evidenceId);
     if (!evidence || (!evidence.textFacts && !evidence.imageFacts && !evidence.htmlFacts)) return;
     if (file.size > EVIDENCE_SOURCE_MAX_BYTES) {
-      setError('Choose a source file no larger than 10 MB.');
+      setError('Choose the original file, smaller than 10 MB.');
       return;
     }
     setError(null);
@@ -738,7 +744,7 @@ export default function Define() {
       const bytes = await file.arrayBuffer();
       const actualHash = await hashBytes(bytes);
       if (actualHash.toLowerCase() !== evidence.hash.toLowerCase()) {
-        setError('This file does not match the original evidence.');
+        setError('This file does not match the original reference. Choose the original file.');
         return;
       }
       const stored = await localEvidenceSourceStore.putEvidenceSource(evidence.hash, bytes, {
@@ -756,14 +762,17 @@ export default function Define() {
           : stored;
       setEvidenceSourceStatuses((values) => ({ ...values, [evidence.id]: verified.status }));
       if (verified.status !== 'AVAILABLE') {
-        setError(verified.error ?? 'The original source could not be restored on this device.');
+        setError(
+          verified.error ??
+            'The original file could not be stored on this device. Check browser storage and try again.'
+        );
         return;
       }
       await restoreLocalSources(compiled.spec);
       setError(null);
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : 'The original source could not be restored.'
+        cause instanceof Error ? cause.message : 'The original file could not be stored. Try again.'
       );
     } finally {
       setEvidenceBusy(false);
@@ -798,7 +807,11 @@ export default function Define() {
       });
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The URL could not be recorded.');
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'The website address could not be added. Check it and try again.'
+      );
     }
   }
 
@@ -824,7 +837,11 @@ export default function Define() {
       });
       setError(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The colour reference could not be added.');
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'The colours could not be added. Check them and try again.'
+      );
     }
   }
 
@@ -851,7 +868,7 @@ export default function Define() {
       return false;
     }
     updateCompiled(result.spec);
-    setError(result.created ? null : 'That evidence is already used by this project.');
+    setError(result.created ? null : 'That part of the reference is already used by this project.');
     return true;
   }
 
@@ -862,7 +879,9 @@ export default function Define() {
     try {
       const parsed = parseProjectSpec(await file.text());
       if (!parsed.spec) {
-        setError(parsed.error ?? 'Project definition import failed.');
+        setError(
+          parsed.error ?? 'This project definition could not be opened. Choose a valid file.'
+        );
         return;
       }
       persistSpec(parsed.spec);
@@ -884,7 +903,7 @@ export default function Define() {
       void restoreLocalSources(parsed.spec);
       setError(null);
     } catch {
-      setError('Project definition import failed while reading the file.');
+      setError('Reticle could not read that project definition. Choose another file.');
     }
   }
 
@@ -1008,13 +1027,13 @@ export default function Define() {
               </button>
             </div>
             <label className="hal-button reticle-primary-action inline-flex cursor-pointer text-xs">
-              Import project definition JSON
+              Open project definition file
               <input
                 type="file"
                 accept="application/json,.json"
                 onChange={importProject}
                 className="hidden"
-                aria-label="Import project definition JSON"
+                aria-label="Open project definition file"
               />
             </label>
             <PortableProjectControls
@@ -1027,20 +1046,20 @@ export default function Define() {
             {savedSpec && (
               <div className="border border-border p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs text-muted-foreground tracking-widest">LOCAL DRAFT FOUND</p>
+                  <p className="text-xs text-muted-foreground tracking-widest">SAVED PROJECT</p>
                   <p className="text-sm mt-2">
                     {savedSpec.project.name} · {profileLabel(savedSpec.project.type)}
                   </p>
                 </div>
                 <button type="button" onClick={resumeSavedProject} className="hal-button text-xs">
-                  Resume last spec
+                  Continue this project
                 </button>
               </div>
             )}
             {savedState.error && (
               <p role="alert" className="border border-yellow-500/50 p-4 text-sm text-yellow-700">
-                Local draft ignored: {savedState.error} Start a new project to create a compatible
-                draft.
+                Reticle could not open the saved project. Start a new project or open a compatible
+                project file.
               </p>
             )}
             {error && (
@@ -1049,7 +1068,7 @@ export default function Define() {
               </p>
             )}
             <div className="flex items-center justify-between text-xs text-muted-foreground border-t border-border pt-6">
-              <span>Canonical project definition</span>
+              <span>Project definition</span>
               <Link to="/" className="hover:text-primary">
                 Back to overview
               </Link>
@@ -1078,7 +1097,9 @@ export default function Define() {
     const questionText =
       currentQuestion.id === 'common.primary-purpose'
         ? `What is this ${getProfileDefinition(spec.project.type).consumerNoun} mainly for?`
-        : (currentQuestion.mainQuestion ?? currentQuestion.prompt);
+        : (currentQuestion.consumerQuestion ??
+          currentQuestion.mainQuestion ??
+          currentQuestion.prompt);
     return (
       <AppShell>
         <div className="reticle-container py-12 sm:py-16">
@@ -1128,19 +1149,18 @@ export default function Define() {
               {pendingProfile && (
                 <div role="alert" className="border border-yellow-500/50 p-4 space-y-3 text-sm">
                   <p>
-                    Switching to {profileLabel(pendingProfile)} prunes answers and derived
-                    requirements that belong only to {profileLabel(spec.project.type)}. Shared
-                    answers are preserved.
+                    Switching to {profileLabel(pendingProfile)} removes answers that only apply to
+                    {profileLabel(spec.project.type)}. Your shared answers will stay in place.
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <button onClick={applyProfileSwitch} className="hal-button text-xs">
-                      [ CONFIRM PROFILE SWITCH ]
+                      Switch project type
                     </button>
                     <button
                       onClick={() => setPendingProfile(null)}
                       className="hal-button text-xs text-muted-foreground"
                     >
-                      [ CANCEL ]
+                      Keep current type
                     </button>
                   </div>
                 </div>
@@ -1148,7 +1168,7 @@ export default function Define() {
 
               <div className="flex flex-wrap gap-3 border-y border-border py-3">
                 <button onClick={goBackToPreviousQuestion} className="hal-button text-xs">
-                  [ BACK ]
+                  Back
                 </button>
                 {editingQuestionId && (
                   <button
@@ -1162,14 +1182,14 @@ export default function Define() {
                     }}
                     className="hal-button text-xs text-muted-foreground"
                   >
-                    [ CANCEL EDIT ]
+                    Finish editing
                   </button>
                 )}
                 <button
                   onClick={() => requestProfileSwitch(nextProfile(spec.project.type))}
                   className="hal-button text-xs text-muted-foreground"
                 >
-                  [ SWITCH TO {profileLabel(nextProfile(spec.project.type)).toUpperCase()} ]
+                  Switch to {profileLabel(nextProfile(spec.project.type))}
                 </button>
               </div>
 
@@ -1317,12 +1337,12 @@ export default function Define() {
                         </span>
                         {option.semanticMeaning === 'UNRESOLVED' && (
                           <span className="reticle-mono text-[10px] text-yellow-700">
-                            OPEN DECISION
+                            Decide later
                           </span>
                         )}
                         {option.semanticMeaning === 'DELEGATED' && (
                           <span className="reticle-mono text-[10px] text-muted-foreground">
-                            RULES MAY CHOOSE
+                            Reticle can recommend
                           </span>
                         )}
                       </span>
@@ -1351,7 +1371,7 @@ export default function Define() {
                         disabled={!customDraft.trim()}
                         className="hal-button text-xs disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        Continue
+                        Use this answer
                       </button>
                     </div>
                   )}
@@ -1383,7 +1403,7 @@ export default function Define() {
                             </span>
                             {option.semanticMeaning === 'CUSTOM' && (
                               <span className="reticle-mono text-[10px] text-muted-foreground">
-                                CUSTOM
+                                Your own answer
                               </span>
                             )}
                           </span>
@@ -1416,7 +1436,7 @@ export default function Define() {
                     disabled={selected.length === 0 || (customSelected && !customDraft.trim())}
                     className="hal-button w-full disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    Continue
+                    Save these choices
                   </button>
                 </div>
               )}
@@ -1434,7 +1454,7 @@ export default function Define() {
                     autoFocus
                     rows={currentQuestion.id === 'common.requirements' ? 5 : 3}
                     className="w-full bg-transparent border border-border px-4 py-3 text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-foreground"
-                    placeholder="Write a clear answer..."
+                    placeholder="Write a clear answer"
                   />
                   <button
                     onClick={() =>
@@ -1442,7 +1462,7 @@ export default function Define() {
                     }
                     className="hal-button w-full"
                   >
-                    Continue
+                    Save this answer
                   </button>
                 </div>
               )}
@@ -1454,7 +1474,7 @@ export default function Define() {
                 onClick={reset}
                 className="text-xs text-muted-foreground hover:text-foreground tracking-widest"
               >
-                [ START OVER ]
+                Start over
               </button>
             </div>
             <PrecisionInspector spec={spec} report={lintProjectSpec(spec)} />

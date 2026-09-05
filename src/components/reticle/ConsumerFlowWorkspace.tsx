@@ -115,11 +115,11 @@ function isEvidenceClassified(evidence: EvidenceItem): boolean {
 function evidenceSourceStatusLabel(status: EvidenceSourceStatus): string {
   switch (status) {
     case 'AVAILABLE':
-      return 'Source available on this device';
+      return 'Original file available on this device.';
     case 'MISSING':
-      return 'Original source not available on this device.';
+      return 'The original file is not available on this device. Add it again to use its contents.';
     case 'CORRUPT':
-      return 'Source does not match the original evidence.';
+      return 'This file no longer matches the original. Add the original file again.';
     case 'UNSUPPORTED':
       return 'Local source storage is not available on this browser.';
   }
@@ -298,7 +298,7 @@ function FriendlyEvidenceCard({
           <p className="text-xs text-muted-foreground">{evidenceSourceStatusLabel(sourceStatus)}</p>
           {sourceStatus !== 'AVAILABLE' && onReimport && (
             <label className="hal-button inline-flex cursor-pointer text-xs">
-              Re-import source
+              Add original file again
               <input
                 type="file"
                 accept={
@@ -440,11 +440,10 @@ export default function ConsumerFlowWorkspace({
         <div>
           <p className="reticle-label">References</p>
           <h2 id="references-stage" className="mt-2 text-3xl font-semibold text-primary">
-            Your first project definition is ready to review.
+            That’s enough to sketch the first version.
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Add a reference when it helps show what you mean. You can skip this and review the
-            definition now.
+            Now add anything that helps show what you mean, or continue without a reference.
           </p>
         </div>
         <ReferenceTray
@@ -531,8 +530,7 @@ export default function ConsumerFlowWorkspace({
             Here’s what Reticle understood
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            These statements describe the first build target. Confirm them together, or review one
-            at a time.
+            Check that these statements describe the first version you want to build.
           </p>
         </div>
         <div className="space-y-6">
@@ -640,7 +638,7 @@ export default function ConsumerFlowWorkspace({
               : ''}
           </p>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Reticle can already suggest how to check these.
+            These checks describe something you can see or do in the finished project.
           </p>
         </div>
         <div className="space-y-3">
@@ -668,7 +666,7 @@ export default function ConsumerFlowWorkspace({
             disabled={suggestedCriteria.length === 0}
             className="reticle-primary-action text-xs disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Accept these checks
+            Confirm these checks
           </button>
           <button
             type="button"
@@ -737,11 +735,11 @@ export default function ConsumerFlowWorkspace({
         <div>
           <p className="reticle-label">Technology</p>
           <h2 id="technology-stage" className="mt-2 text-3xl font-semibold text-primary">
-            Choose how this should be built
+            Now we can work out the technical approach
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Reticle has prepared an explainable recommendation from the definition you confirmed. It
-            becomes a decision only when you choose one.
+            Based on the choices you made, Reticle recommends a suitable starting point. It only
+            becomes part of the project when you choose it.
           </p>
         </div>
         {technology ? (
@@ -776,10 +774,12 @@ export default function ConsumerFlowWorkspace({
               ? 'Ready to build'
               : attention.length === 0
                 ? 'Almost ready'
-                : `${attention.length} things still need your attention`}
+                : 'What’s left before this is ready to build?'}
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Here is the short list of choices that still affect the build target.
+            {attention.length === 0
+              ? 'There are no remaining decisions.'
+              : `${displayCount(attention.length, 'thing')} still ${attention.length === 1 ? 'needs' : 'need'} your attention.`}
           </p>
         </div>
         {attention.length > 0 ? (
@@ -839,8 +839,7 @@ export default function ConsumerFlowWorkspace({
           </summary>
           <div className="mt-4 space-y-4">
             <p className="text-sm leading-6 text-muted-foreground">
-              Add something the project must do or must avoid when it prevents a meaningful wrong
-              turn.
+              Add a rule when there’s something the project absolutely needs to do or avoid.
             </p>
             <div className="grid gap-2 md:grid-cols-[1fr_auto_1fr_auto]">
               <select
@@ -905,7 +904,7 @@ export default function ConsumerFlowWorkspace({
             onClick={() => onStageChange('EXPORT')}
             className="reticle-primary-action text-xs"
           >
-            Continue to exports
+            Prepare the project handoff
           </button>
         </PrimaryActions>
       </section>
@@ -921,8 +920,7 @@ export default function ConsumerFlowWorkspace({
             Your project handoff is ready
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Download the deterministic files whenever you are ready to take this definition into
-            implementation.
+            Save the project or download the files you need to begin building it.
           </p>
         </div>
         <PortableProjectControls spec={spec} showOpen={false} />

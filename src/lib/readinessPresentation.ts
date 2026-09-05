@@ -3,15 +3,15 @@ import type { ReadinessCheck } from '@readiness';
 const HUMAN_TITLES: Record<string, string> = {
   'project-name': 'Name the project',
   'project-summary': 'Describe the project',
-  'profile-fields': 'Finish the few remaining project choices',
+  'profile-fields': 'Finish the remaining project choices',
   audience: 'Choose the audience',
   platforms: 'Choose where it should work',
   'must-requirements-confirmed': 'Confirm the essential requirements',
-  'must-acceptance-criteria': 'Confirm how the essential requirements will be checked',
-  'technology-decisions': 'Resolve the technology recommendation',
-  conflicts: 'Resolve the choices that conflict',
-  unresolved: 'Resolve the open choices',
-  'evidence-classification': 'Decide how Reticle should use the references',
+  'must-acceptance-criteria': 'Add a way to check each important requirement',
+  'technology-decisions': 'Choose a technical setup',
+  conflicts: 'Choose between the conflicting project rules',
+  unresolved: 'Make the remaining project choices',
+  'evidence-classification': 'Say what each reference means',
   assets: 'Review the asset needs',
 };
 
@@ -28,20 +28,20 @@ export function humanReadinessMessage(issue: ReadinessCheck): string {
         : `${count} essential requirements still need your confirmation.`;
     case 'must-acceptance-criteria':
       return count === 1
-        ? 'One essential requirement still needs a confirmed way to check it.'
-        : `${count} essential requirements still need confirmed ways to check them.`;
+        ? 'One important requirement still needs a way to check it.'
+        : `${count} important requirements still need a way to check them.`;
     case 'technology-decisions':
       return count === 1
-        ? 'One technology choice still needs a decision.'
-        : `${count} technology choices still need a decision.`;
+        ? "Choose whether to use Reticle's suggested technical setup."
+        : `${count} suggested technical choices still need your decision.`;
     case 'unresolved':
       return count === 1
-        ? 'One project decision is still open.'
-        : `${count} project decisions are still open.`;
+        ? 'There is one project choice left to make.'
+        : `There are ${count} project choices left to make.`;
     case 'profile-fields':
       return count === 1
-        ? 'One profile question still needs an answer.'
-        : `${count} profile questions still need answers.`;
+        ? 'One project question still needs an answer.'
+        : `${count} project questions still need answers.`;
     case 'conflicts':
       return count === 1
         ? 'One choice conflicts with a project rule.'
@@ -54,6 +54,14 @@ export function humanReadinessMessage(issue: ReadinessCheck): string {
       return 'Say who the product is for.';
     case 'platforms':
       return 'Choose at least one place where the product must work.';
+    case 'evidence-classification':
+      return count === 1
+        ? 'One reference still needs your input.'
+        : `${count} references still need your input.`;
+    case 'assets':
+      return count === 1
+        ? 'One file or asset still needs your input.'
+        : `${count} files or assets still need your input.`;
     default:
       return 'Review this project choice before continuing.';
   }

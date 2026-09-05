@@ -137,7 +137,7 @@ describe('C3D progressive consumer flow', () => {
     const props = workspaceProps('REFERENCES');
     render(<ConsumerFlowWorkspace {...props} />);
     expect(
-      screen.getByRole('heading', { name: 'Your first project definition is ready to review.' })
+      screen.getByRole('heading', { name: 'That’s enough to sketch the first version.' })
     ).toBeInTheDocument();
     expect(screen.getByText('Add anything that helps show what you mean')).toBeInTheDocument();
     expect(screen.queryByText('How we’ll check it works')).not.toBeInTheDocument();
@@ -161,9 +161,9 @@ describe('C3D progressive consumer flow', () => {
     window.history.pushState({}, '', '/define');
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Resume last spec' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue this project' }));
     expect(
-      screen.getByRole('heading', { name: 'Your first project definition is ready to review.' })
+      screen.getByRole('heading', { name: 'That’s enough to sketch the first version.' })
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Review what Reticle understood' }));
     expect(
@@ -171,18 +171,20 @@ describe('C3D progressive consumer flow', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Yes, that’s right' }));
     expect(screen.getByRole('heading', { name: 'How we’ll check it works' })).toBeInTheDocument();
-    expect(screen.getByText('Reticle can already suggest how to check these.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Accept these checks' }));
     expect(
-      screen.getByRole('heading', { name: 'Choose how this should be built' })
+      screen.getByText('These checks describe something you can see or do in the finished project.')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm these checks' }));
+    expect(
+      screen.getByRole('heading', { name: 'Now we can work out the technical approach' })
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Use this' }));
     expect(
       screen.getByRole('heading', {
-        name: /Ready to build|Almost ready|things still need your attention/,
+        name: /Ready to build|Almost ready|What’s left before this is ready to build\?/,
       })
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue to exports' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Prepare the project handoff' }));
     expect(
       screen.getByRole('heading', { name: 'Your project handoff is ready' })
     ).toBeInTheDocument();

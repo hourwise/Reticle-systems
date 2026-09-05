@@ -355,12 +355,12 @@ export default function EvidencePromotionControls({
         </p>
         {hasTextRecords && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-primary">Observed text to cite</p>
+            <p className="text-xs font-semibold text-primary">Text found in this reference</p>
             {!normalizedText && (
               <p className="text-xs text-muted-foreground">
                 {sourceStatus === 'MISSING' || sourceStatus === 'CORRUPT'
-                  ? 'Original source not available on this device. Re-import it to select a precise text range.'
-                  : 'The original source is not available for precise text selection. Re-import it to continue.'}
+                  ? 'The original file is not available. Add it again to select a precise passage.'
+                  : 'Add the original file again to select a precise passage.'}
               </p>
             )}
             {evidence.textFacts?.headings.map((heading) => (
@@ -389,7 +389,7 @@ export default function EvidencePromotionControls({
         )}
         {evidence.imageFacts?.status === 'EXTRACTED' && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-primary">Observed image evidence to cite</p>
+            <p className="text-xs font-semibold text-primary">What this image shows</p>
             <button
               type="button"
               onClick={selectWholeImage}
@@ -418,7 +418,7 @@ export default function EvidencePromotionControls({
         )}
         {hasHtmlFacts && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold text-primary">Observed HTML evidence to cite</p>
+            <p className="text-xs font-semibold text-primary">What this page shows</p>
             <button
               type="button"
               onClick={selectWholeHtml}
@@ -429,7 +429,7 @@ export default function EvidencePromotionControls({
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          {selectedLabel || 'Choose one observed item above.'}
+          {selectedLabel || 'Choose something from the reference above.'}
         </p>
         <form onSubmit={submit} className="space-y-3 border-t border-border pt-4">
           <label className="block space-y-1 text-xs text-muted-foreground">
@@ -450,7 +450,7 @@ export default function EvidencePromotionControls({
           {target === 'REQUIREMENT_CANDIDATE' && (
             <>
               <label className="block space-y-1 text-xs text-muted-foreground">
-                <span>Category</span>
+                <span>What kind of project need is this?</span>
                 <select
                   value={category ?? ''}
                   onChange={(event) =>
@@ -488,7 +488,7 @@ export default function EvidencePromotionControls({
                 </select>
               </label>
               <label className="block space-y-1 text-xs text-muted-foreground">
-                <span>Project need wording</span>
+                <span>How should it be worded?</span>
                 <select
                   value={wording ?? ''}
                   onChange={(event) =>
@@ -505,7 +505,7 @@ export default function EvidencePromotionControls({
                 <textarea
                   value={editedText}
                   onChange={(event) => setEditedText(event.target.value)}
-                  placeholder="Edit the requirement wording"
+                  placeholder="Write what the project needs to do"
                   className="min-h-20 w-full border border-border bg-transparent px-3 py-2 text-sm"
                 />
               )}
@@ -514,7 +514,7 @@ export default function EvidencePromotionControls({
           {target === 'PROJECT_NOTE' && (
             <>
               <label className="block space-y-1 text-xs text-muted-foreground">
-                <span>Note text (optional for a text selection)</span>
+                <span>Note (optional)</span>
                 <textarea
                   value={noteText}
                   onChange={(event) => setNoteText(event.target.value)}
@@ -525,7 +525,7 @@ export default function EvidencePromotionControls({
               <input
                 value={annotation}
                 onChange={(event) => setAnnotation(event.target.value)}
-                placeholder="Optional annotation"
+                placeholder="Add context if it will help later"
                 className="w-full border border-border bg-transparent px-3 py-2 text-sm"
               />
             </>
@@ -579,7 +579,7 @@ export default function EvidencePromotionControls({
                 </select>
               </label>
               <label className="block space-y-1 text-xs text-muted-foreground">
-                <span>Rule mode</span>
+                <span>What must the project do?</span>
                 <select
                   value={constraintMode ?? ''}
                   onChange={(event) =>
@@ -628,7 +628,7 @@ export default function EvidencePromotionControls({
             disabled={!eligibility}
             className="reticle-primary-action text-xs disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Add for review
+            Use this in the project
           </button>
         </form>
       </div>

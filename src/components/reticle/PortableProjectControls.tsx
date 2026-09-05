@@ -77,7 +77,7 @@ export default function PortableProjectControls({
     if (!file) return;
     if (file.size > RETICLE_CONTAINER_MAX_BYTES) {
       setImportState('ERROR');
-      setImportMessage('This portable project file is too large for Reticle to open safely.');
+      setImportMessage('This file is too large to open. Choose a smaller Reticle project file.');
       return;
     }
 
@@ -101,7 +101,7 @@ export default function PortableProjectControls({
       setImportState('VALIDATED');
     } catch {
       setImportState('ERROR');
-      setImportMessage("This isn't a valid Reticle project file.");
+      setImportMessage("This isn't a valid Reticle project file. Choose another file.");
     }
   }
 
@@ -109,7 +109,7 @@ export default function PortableProjectControls({
     const bytes = inputBytes.current;
     if (!bytes || !preview) {
       setImportState('ERROR');
-      setImportMessage('Choose a valid portable project before opening it.');
+      setImportMessage('Choose a valid Reticle project file before opening it.');
       return;
     }
     setImportState('IMPORTING');
@@ -139,16 +139,18 @@ export default function PortableProjectControls({
       setImportMessage(
         result.status === 'CONFLICT'
           ? result.collision === 'SAME_PROJECT_DIFFERENT_DIGEST'
-            ? 'A different version of this project is already open or saved here.'
-            : 'Another project is already open or saved here.'
+            ? 'A different version of this project is already saved here. Review the saved project before replacing it.'
+            : 'Another project is already saved here. Open that project or choose a different file.'
           : result.status === 'STORAGE_ERROR'
-            ? "Reticle couldn't restore this portable project on this device."
+            ? "Reticle couldn't open this project on this device. Check browser storage and try again."
             : portableProjectImportError(result.error ?? result.errors?.join(' '))
       );
     } catch {
       inputBytes.current = null;
       setImportState('ERROR');
-      setImportMessage("Reticle couldn't restore this portable project on this device.");
+      setImportMessage(
+        "Reticle couldn't open this project on this device. Try again or choose another file."
+      );
     }
   }
 
@@ -172,7 +174,9 @@ export default function PortableProjectControls({
         totalSourceBytes: totalSourceBytes(result),
       });
     } catch {
-      setSaveMessage("Reticle couldn't read all of the evidence needed for a portable project.");
+      setSaveMessage(
+        "Reticle couldn't read every reference file. Add any missing originals and try again."
+      );
     } finally {
       setSaveBusy(false);
     }
@@ -188,10 +192,11 @@ export default function PortableProjectControls({
               Save your project
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Save the project definition together with the evidence currently stored with it.
+              Save the project together with the reference files currently stored with it.
             </p>
             <p className="mt-2 text-sm text-foreground">
-              A portable project includes copies of the evidence files stored with this project.
+              A portable project includes copies of the references and files stored with this
+              project.
             </p>
           </div>
           <button
@@ -232,8 +237,8 @@ export default function PortableProjectControls({
               Open portable project
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Open a saved project together with the evidence included in that file. Reticle checks
-              it before changing this device.
+              Open a saved project together with the references included in the file. Reticle checks
+              it before opening anything.
             </p>
           </div>
           <label className="hal-button inline-flex cursor-pointer text-xs">
@@ -268,7 +273,7 @@ export default function PortableProjectControls({
                   <dd className="mt-1 text-foreground">{projectTypeLabel(preview.projectType)}</dd>
                 </div>
                 <div>
-                  <dt className="text-xs uppercase tracking-wide">Included evidence</dt>
+                  <dt className="text-xs uppercase tracking-wide">Included references</dt>
                   <dd className="mt-1 text-foreground">
                     {preview.sourceCount} {preview.sourceCount === 1 ? 'file' : 'files'} ·{' '}
                     {preview.evidenceCount} {preview.evidenceCount === 1 ? 'record' : 'records'}
@@ -276,7 +281,7 @@ export default function PortableProjectControls({
                 </div>
               </dl>
               <p className="mt-4 text-sm text-muted-foreground">
-                Reticle will restore this project and its included evidence on this device.
+                Reticle will open this project and store its included references on this device.
               </p>
               <div className="mt-4 flex flex-wrap gap-3">
                 <button

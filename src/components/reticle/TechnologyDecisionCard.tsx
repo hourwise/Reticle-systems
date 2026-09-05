@@ -11,13 +11,20 @@ interface TechnologyDecisionCardProps {
 
 function stateLabel(decision: TechnologyDecision): string {
   if (decision.status === 'USER_CONFIRMED') {
-    return decision.userDecision?.type === 'ACCEPT_ALTERNATIVE'
-      ? 'ALTERNATIVE_ACCEPTED'
-      : 'ACCEPTED';
+    return decision.userDecision?.type === 'ACCEPT_ALTERNATIVE' ? 'Alternative chosen' : 'Chosen';
   }
-  if (decision.status === 'REJECTED') return 'REJECTED';
-  if (decision.status === 'RECOMMENDED_NOT_ACCEPTED') return 'RECOMMENDED — NOT YET ACCEPTED';
-  return 'UNRESOLVED';
+  if (decision.status === 'REJECTED') return 'See alternatives';
+  if (decision.status === 'RECOMMENDED_NOT_ACCEPTED') return 'Your decision needed';
+  return 'Not decided';
+}
+
+function recommendationLead(decision: TechnologyDecision): string {
+  if (decision.area === 'GAME_ENGINE')
+    return 'Reticle recommends this engine because the game needs';
+  if (decision.area === 'MOBILE_FRAMEWORK') {
+    return 'Reticle recommends this approach because the app needs';
+  }
+  return 'Reticle recommends this setup because the site needs';
 }
 
 export default function TechnologyDecisionCard({
@@ -47,11 +54,11 @@ export default function TechnologyDecisionCard({
         </span>
       </div>
       {decision.status === 'USER_CONFIRMED' && (
-        <p className="reticle-mono mt-3 text-xs text-green-400">Accepted by user</p>
+        <p className="mt-3 text-xs text-green-400">You chose this option.</p>
       )}
       <div className="mt-5 rounded bg-muted p-4">
-        <p className="reticle-label">Explainable reasoning</p>
-        <ul className="mt-2 space-y-1 text-sm leading-6">
+        <p className="text-sm font-semibold text-primary">{recommendationLead(decision)}:</p>
+        <ul className="mt-2 space-y-1 text-sm leading-6 text-muted-foreground">
           {decision.reasons.map((reason) => (
             <li key={reason}>• {reason}</li>
           ))}
@@ -63,6 +70,7 @@ export default function TechnologyDecisionCard({
           <span className="reticle-mono">Ruleset {decision.rulesetVersion}</span>
           <span className="reticle-mono">Catalogue {decision.catalogueVersion}</span>
           <span className="reticle-mono">Decision {decision.id}</span>
+          <span className="reticle-mono">Status {decision.status}</span>
         </div>
       </details>
       {interactive && (
@@ -84,7 +92,7 @@ export default function TechnologyDecisionCard({
           )}
           {onRegenerate && (
             <button onClick={onRegenerate} className="hal-button text-xs">
-              REGENERATE
+              Refresh recommendation
             </button>
           )}
         </div>
@@ -99,7 +107,7 @@ export default function TechnologyDecisionCard({
                 onClick={() => onAlternative(alternative.name)}
                 className="hal-button text-xs"
               >
-                ACCEPT {alternative.name} · {alternative.score}
+                Choose {alternative.name}
               </button>
             ))}
           </div>

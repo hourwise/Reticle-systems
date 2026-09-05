@@ -14,18 +14,18 @@ export function groupConsumerRequirements(
     const groups = new Map<string, Requirement[]>();
     for (const requirement of requirements) {
       const sourceIds = requirement.sourceIds;
-      let title = 'WHAT PEOPLE CAN DO';
+      let title = 'What people can do';
       if (profile === 'WEBSITE') {
         title = sourceIds.some((id) =>
           ['website.content-types', 'website.content-ownership'].includes(id)
         )
-          ? 'PAGES AND CONTENT'
+          ? 'Pages and content'
           : sourceIds.some((id) =>
                 ['website.auth', 'website.data', 'website.stored-data-proposal'].includes(id)
               )
-            ? 'ACCOUNTS AND DATA'
+            ? 'Accounts and data'
             : sourceIds.some((id) => ['website.forms', 'website.external-service'].includes(id))
-              ? 'FORMS AND CONNECTIONS'
+              ? 'Forms and connections'
               : sourceIds.some((id) =>
                     [
                       'website.devices',
@@ -34,34 +34,34 @@ export function groupConsumerRequirements(
                       'website.seo',
                     ].includes(id)
                   )
-                ? 'DEVICES'
-                : 'WHAT PEOPLE CAN DO';
+                ? 'Devices'
+                : 'What visitors can do';
       } else if (profile === 'GAME') {
         title = sourceIds.includes('game.controls')
-          ? 'CONTROLS'
+          ? 'Controls'
           : sourceIds.includes('game.progression')
-            ? 'WORLD AND PROGRESSION'
+            ? 'Challenge and progression'
             : sourceIds.includes('game.multiplayer')
-              ? 'SAVE AND MULTIPLAYER'
+              ? 'Saving and multiplayer'
               : sourceIds.includes('game.platforms')
-                ? 'PLATFORMS'
+                ? 'Platforms'
                 : sourceIds.some((id) =>
                       ['game.genre', 'game.dimensions', 'game.camera'].includes(id)
                     )
-                  ? 'PLAYER EXPERIENCE'
-                  : 'CORE PLAY';
+                  ? 'The player'
+                  : 'What the player does';
       } else {
         title = sourceIds.some((id) => ['mobile.devices', 'mobile.platforms'].includes(id))
-          ? 'DEVICES AND PLATFORMS'
+          ? 'Devices and platforms'
           : sourceIds.some((id) => ['mobile.accounts', 'mobile.data'].includes(id))
-            ? 'ACCOUNTS AND DATA'
+            ? 'Accounts and data'
             : sourceIds.some((id) => ['mobile.offline', 'mobile.device-features'].includes(id))
-              ? 'OFFLINE AND DEVICE FEATURES'
+              ? 'Offline and device features'
               : sourceIds.includes('mobile.notifications')
-                ? 'NOTIFICATIONS'
+                ? 'Notifications'
                 : sourceIds.includes('mobile.distribution')
-                  ? 'DISTRIBUTION'
-                  : 'WHAT THE APP DOES';
+                  ? 'Devices and platforms'
+                  : 'What people can do';
       }
       groups.set(title, [...(groups.get(title) ?? []), requirement]);
     }

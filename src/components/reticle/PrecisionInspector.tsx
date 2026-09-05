@@ -8,8 +8,15 @@ interface PrecisionInspectorProps {
   report: ReadinessReport;
 }
 
-function statusLabel(status: ProjectSpec['project']['lifecycle']): string {
-  return status.replace(/_/g, ' ');
+function statusLabel(status: ReadinessReport['status']): string {
+  const labels: Record<ReadinessReport['status'], string> = {
+    DRAFT: 'Getting started',
+    INCOMPLETE: 'Choices still needed',
+    NEEDS_DECISIONS: 'Choices still needed',
+    CONFLICTING: 'Choices conflict',
+    READY_TO_BUILD: 'Ready to build',
+  };
+  return labels[status];
 }
 
 export default function PrecisionInspector({ spec, report }: PrecisionInspectorProps) {
@@ -79,7 +86,7 @@ export default function PrecisionInspector({ spec, report }: PrecisionInspectorP
             {recentTechnology ? (
               <>
                 <p className="font-semibold">{recentTechnology.selected}</p>
-                <p className="reticle-mono mt-2 text-xs text-muted-foreground">Accepted by user</p>
+                <p className="mt-2 text-xs text-muted-foreground">Chosen by you</p>
               </>
             ) : (
               <p className="text-muted-foreground">No confirmed decision yet.</p>
@@ -89,7 +96,9 @@ export default function PrecisionInspector({ spec, report }: PrecisionInspectorP
         {report.conflicts.length > 0 && (
           <div className="flex gap-3 border-t border-border pt-5 text-sm text-destructive">
             <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <p>{report.conflicts.length} blocking conflict(s) require a user decision.</p>
+            <p>
+              {report.conflicts.length} choice(s) do not fit together. Review them before moving on.
+            </p>
           </div>
         )}
         <Link to="/evidence" className="hal-button block w-full text-center text-xs">

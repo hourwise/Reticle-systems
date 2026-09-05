@@ -29,7 +29,7 @@ export default function PhoenixReadiness() {
     return (
       <PhoenixNoProject
         title="Project Readiness"
-        description="Create or resume a local project to inspect deterministic readiness and exports."
+        description="Create or open a project to see what is left before it is ready to build."
       />
     );
   }
@@ -47,8 +47,7 @@ export default function PhoenixReadiness() {
             {report.status === 'READY_TO_BUILD' ? 'Ready to build' : 'Almost ready'}
           </h1>
           <p className="mt-3 max-w-3xl text-lg leading-8 text-muted-foreground">
-            Here are the few things that still need your attention before this becomes a build
-            target.
+            Here is what is left before this project is ready to build.
           </p>
           <details className="mt-4 text-xs text-muted-foreground">
             <summary className="cursor-pointer">Technical details</summary>

@@ -15,18 +15,16 @@ const FEATURES = [
   {
     icon: GitBranch,
     code: 'TRACE-02',
-    title: 'Traceable requirements',
-    description:
-      'Trace every requirement to its source — a user decision, constraint, reference, answer, or extracted fact.',
-    tag: 'Lineage map',
+    title: 'Clear project needs',
+    description: 'See which answer, project rule, or reference supports each part of the project.',
+    tag: 'Traceable',
   },
   {
     icon: ShieldCheck,
     code: 'DEC-03',
-    title: 'Explainable technology choices',
-    description:
-      "Move from ambiguous 'RECOMMENDED' to binary 'ACCEPTED' states with documented rationales.",
-    tag: 'Accepted by user',
+    title: 'Technology you choose',
+    description: 'See why a technical setup fits, then choose it or review the alternatives.',
+    tag: 'Your decision',
   },
   {
     icon: FileOutput,
@@ -52,8 +50,7 @@ export default function PhoenixHome() {
             />
           </h1>
           <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
-            Turn ideas, requirements, and references into an implementation-ready project
-            specification before the first line of code is written.
+            Turn an idea and a few references into a clear project definition before building it.
           </p>
           <Link to="/define" className="reticle-primary-action mt-2">
             Define a project <ArrowRight size={17} aria-hidden="true" />

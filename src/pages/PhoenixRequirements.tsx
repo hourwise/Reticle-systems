@@ -10,8 +10,8 @@ export default function PhoenixRequirements() {
   if (!saved.spec) {
     return (
       <PhoenixNoProject
-        title="Requirements"
-        description="Create or resume a local project to review its requirement ledger."
+        title="Project needs"
+        description="Create or open a project to review what it needs to do."
       />
     );
   }
@@ -22,10 +22,9 @@ export default function PhoenixRequirements() {
           <p className="reticle-label">
             {saved.spec.project.name} · {getProfileDefinition(saved.spec.project.type).label}
           </p>
-          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-primary">Requirements</h1>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight text-primary">Project needs</h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
-            A traceable requirement ledger with stable identity, priority, wording, source, and
-            acceptance-criterion state.
+            Review what the project needs to do and how each part will be checked.
           </p>
         </header>
         {saved.error && (
@@ -39,7 +38,7 @@ export default function PhoenixRequirements() {
         <main className="mt-8 space-y-4">
           {saved.spec.requirements.length === 0 ? (
             <div className="reticle-card p-10 text-center text-muted-foreground">
-              No requirements captured yet.
+              No project needs have been added yet.
             </div>
           ) : (
             saved.spec.requirements.map((requirement) => (

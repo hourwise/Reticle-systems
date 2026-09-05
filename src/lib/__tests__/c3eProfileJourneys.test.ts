@@ -182,7 +182,7 @@ describe('C3E profile-specific journeys', () => {
     expect(
       groupConsumerRequirements(game.requirements, 'GAME').map((section) => section.title)
     ).toEqual(
-      expect.arrayContaining(['CONTROLS', 'WORLD AND PROGRESSION', 'SAVE AND MULTIPLAYER'])
+      expect.arrayContaining(['Controls', 'Challenge and progression', 'Saving and multiplayer'])
     );
   });
 

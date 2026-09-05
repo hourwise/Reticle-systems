@@ -23,12 +23,12 @@ describe('Phoenix route boundary', () => {
 
     const nameField = screen.getByLabelText('Your answer');
     fireEvent.change(nameField, { target: { value: 'Atlas Desk' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save this answer' }));
     expect(
       screen.getByRole('button', { name: 'What is this website mainly for?' })
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Your answer')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: '[ BACK ]' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(
       screen.getByRole('button', { name: 'What should we call this project?' })
     ).toBeInTheDocument();
@@ -40,9 +40,9 @@ describe('Phoenix route boundary', () => {
   it('warns before switching profiles and isolates the question set', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /website/i }));
-    fireEvent.click(screen.getByRole('button', { name: '[ SWITCH TO GAME ]' }));
-    expect(screen.getByRole('alert')).toHaveTextContent(/prunes answers/i);
-    fireEvent.click(screen.getByRole('button', { name: '[ CONFIRM PROFILE SWITCH ]' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to Game' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/removes answers/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch project type' }));
     expect(
       screen.getByRole('button', { name: 'What should we call this project?' })
     ).toBeInTheDocument();
@@ -56,14 +56,14 @@ describe('Phoenix route boundary', () => {
 
     const textAnswer = (value: string) => {
       fireEvent.change(screen.getByLabelText('Your answer'), { target: { value } });
-      fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save this answer' }));
     };
     textAnswer('Atlas Desk');
     fireEvent.click(screen.getByRole('button', { name: 'Share or present something' }));
     fireEvent.click(screen.getByRole('button', { name: 'Anyone' }));
 
     expect(
-      screen.getByRole('heading', { name: 'What should people be able to do?' })
+      screen.getByRole('heading', { name: 'What should visitors be able to do?' })
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Browse content/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Upload something/ })).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('Phoenix route boundary', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Game/i }));
     fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'Lantern Loop' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save this answer' }));
     fireEvent.click(screen.getByRole('button', { name: 'Share or present something' }));
     fireEvent.click(screen.getByRole('button', { name: 'Anyone' }));
     expect(screen.getByRole('heading', { name: 'What kind of game is it?' })).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('Phoenix route boundary', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Mobile app/i }));
     fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'Pocket Pantry' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save this answer' }));
     fireEvent.click(screen.getByRole('button', { name: 'Help people do something' }));
     fireEvent.click(screen.getByRole('button', { name: 'Anyone' }));
 

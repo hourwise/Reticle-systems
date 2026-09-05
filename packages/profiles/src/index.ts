@@ -54,7 +54,7 @@ export const commonQuestions: QuestionDefinition[] = [
     category: 'BUSINESS',
     prompt: 'What is this project mainly for?',
     mainQuestion: 'What is this project mainly for?',
-    helpText: 'Pick the closest fit. You can add a little detail if none of these fit.',
+    helpText: 'Pick the closest fit, or describe something different.',
     answerType: 'single',
     presentation: 'SINGLE_CHOICE',
     options: [
@@ -80,7 +80,7 @@ export const commonQuestions: QuestionDefinition[] = [
     category: 'BUSINESS',
     prompt: 'Who is it for?',
     mainQuestion: 'Who is it for?',
-    helpText: 'Choose the closest audience. A particular group can be described briefly.',
+    helpText: 'Choose the closest audience, or describe a particular group.',
     answerType: 'single',
     presentation: 'SINGLE_CHOICE',
     options: [
@@ -100,8 +100,7 @@ export const commonQuestions: QuestionDefinition[] = [
     category: 'VISUAL',
     prompt: 'Do you have anything that shows how you want it to look or feel?',
     mainQuestion: 'Do you have anything that shows how you want it to look or feel?',
-    helpText:
-      'References are optional. Add a screenshot, website, or colours, or continue without one.',
+    helpText: 'Add a screenshot, website, or colours, or continue without a reference.',
     answerType: 'single',
     presentation: 'SINGLE_CHOICE',
     options: [
@@ -117,24 +116,29 @@ export const commonQuestions: QuestionDefinition[] = [
     category: 'PROJECT',
     prompt: 'How should Reticle handle technical decisions?',
     mainQuestion: 'How would you like Reticle to handle technical decisions?',
-    helpText: 'You can change this later. Reticle never accepts a recommendation without asking.',
+    consumerQuestion: 'How would you like to make technical choices?',
+    helpText:
+      'You can change this later, and Reticle will always ask before using a recommendation.',
     answerType: 'single',
     presentation: 'TECHNICAL_GUIDED_CHOICE',
     options: [
       {
         label: 'Keep it simple and recommend things for me',
+        humanLabel: 'Recommend a suitable setup',
         value: 'GUIDANCE_ASSISTED',
         shortHelp:
-          'Reticle will keep technical questions out of the way and recommend suitable options later.',
+          'Reticle will keep technical questions out of the way and suggest suitable options later.',
       },
       {
         label: 'Explain the options before I choose',
+        humanLabel: 'Explain the options first',
         value: 'GUIDANCE_EXPLAINED',
         shortHelp:
           'Reticle will show the main choices in plain language before asking you to decide.',
       },
       {
         label: 'Let me specify the technology myself',
+        humanLabel: 'I already know what I want to use',
         value: 'GUIDANCE_EXPERT',
         shortHelp:
           'Use this if you already know which languages, frameworks, engines or hosting you want.',
@@ -281,9 +285,9 @@ export const PROFILE_DEFINITIONS: Record<ProjectType, ProfileDefinition> = {
       'website.external-service',
     ],
     reviewGroups: [
-      'Purpose',
-      'Visitors',
-      'What people can do',
+      "What you're making",
+      "Who it's for",
+      'What visitors can do',
       'Pages and content',
       'Accounts and data',
       'Devices',
@@ -351,10 +355,11 @@ export const PROFILE_DEFINITIONS: Record<ProjectType, ProfileDefinition> = {
       'game.performance',
     ],
     reviewGroups: [
-      'Player experience',
-      'Core play',
+      'The game',
+      'The player',
+      'What the player does',
       'Controls',
-      'World and progression',
+      'Challenge and progression',
       'Save and multiplayer',
       'Platforms',
       'References',
@@ -418,12 +423,13 @@ export const PROFILE_DEFINITIONS: Record<ProjectType, ProfileDefinition> = {
       'mobile.distribution',
     ],
     reviewGroups: [
-      'What the app does',
+      'The app',
+      "Who it's for",
+      'What people can do',
       'Devices and platforms',
       'Accounts and data',
       'Offline and device features',
       'Notifications',
-      'Distribution',
       'References',
     ],
   },

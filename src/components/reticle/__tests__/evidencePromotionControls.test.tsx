@@ -77,7 +77,7 @@ describe('EvidencePromotionControls explicit choices', () => {
 
     openControls();
     const target = screen.getByLabelText('How should Reticle use this?');
-    const add = screen.getByRole('button', { name: 'Add for review' });
+    const add = screen.getByRole('button', { name: 'Use this in the project' });
     expect(target).toHaveValue('');
     expect(add).toBeDisabled();
 
@@ -86,9 +86,9 @@ describe('EvidencePromotionControls explicit choices', () => {
     expect(add).toBeDisabled();
 
     change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
-    expect(screen.getByLabelText('Category')).toHaveValue('');
+    expect(screen.getByLabelText('What kind of project need is this?')).toHaveValue('');
     expect(screen.getByLabelText('How important is it?')).toHaveValue('');
-    expect(screen.getByLabelText('Project need wording')).toHaveValue('');
+    expect(screen.getByLabelText('How should it be worded?')).toHaveValue('');
     expect(add).toBeDisabled();
     expect(onPromote).not.toHaveBeenCalled();
   });
@@ -108,13 +108,13 @@ describe('EvidencePromotionControls explicit choices', () => {
     openControls();
     selectListItem();
     change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
-    const add = screen.getByRole('button', { name: 'Add for review' });
+    const add = screen.getByRole('button', { name: 'Use this in the project' });
 
-    change('Category', 'FUNCTIONAL');
+    change('What kind of project need is this?', 'FUNCTIONAL');
     expect(add).toBeDisabled();
     change('How important is it?', 'MUST');
     expect(add).toBeDisabled();
-    change('Project need wording', 'EXACT');
+    change('How should it be worded?', 'EXACT');
     expect(add).toBeEnabled();
 
     fireEvent.click(add);
@@ -141,7 +141,7 @@ describe('EvidencePromotionControls explicit choices', () => {
     fireEvent.click(screen.getByRole('button', { name: '#183C40' }));
     change('How should Reticle use this?', 'EXTRACTED_COLOUR');
     const significance = screen.getByLabelText('What does this observed colour mean?');
-    const add = screen.getByRole('button', { name: 'Add for review' });
+    const add = screen.getByRole('button', { name: 'Use this in the project' });
     expect(significance).toHaveValue('');
     expect(add).toBeDisabled();
 
@@ -170,16 +170,16 @@ describe('EvidencePromotionControls explicit choices', () => {
     selectListItem();
     change('How should Reticle use this?', 'CONSTRAINT_CANDIDATE');
     const kind = screen.getByLabelText('Rule type');
-    const mode = screen.getByLabelText('Rule mode');
+    const mode = screen.getByLabelText('What must the project do?');
     const value = screen.getByPlaceholderText('Describe the project rule');
-    const add = screen.getByRole('button', { name: 'Add for review' });
+    const add = screen.getByRole('button', { name: 'Use this in the project' });
     expect(kind).toHaveValue('');
     expect(mode).toHaveValue('');
     expect(add).toBeDisabled();
 
     change('Rule type', 'OFFLINE');
     expect(add).toBeDisabled();
-    change('Rule mode', 'MUST');
+    change('What must the project do?', 'MUST');
     expect(add).toBeDisabled();
     fireEvent.change(value, { target: { value: 'Works without an internet connection' } });
     expect(add).toBeEnabled();
@@ -211,7 +211,7 @@ describe('EvidencePromotionControls explicit choices', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Heading · The layout matters. · line 1' }));
     change('How should Reticle use this?', 'VISUAL_DIRECTION_CANDIDATE');
     const area = screen.getByLabelText('Which part matters?');
-    const add = screen.getByRole('button', { name: 'Add for review' });
+    const add = screen.getByRole('button', { name: 'Use this in the project' });
     expect(area).toHaveValue('');
     fireEvent.change(screen.getByPlaceholderText('What should the project carry forward?'), {
       target: { value: 'Keep the layout spacious.' },
@@ -241,14 +241,14 @@ describe('EvidencePromotionControls explicit choices', () => {
     openControls();
     selectListItem();
     change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
-    change('Category', 'ACCESSIBILITY');
+    change('What kind of project need is this?', 'ACCESSIBILITY');
     change('How important is it?', 'MUST');
-    change('Project need wording', 'EXACT');
+    change('How should it be worded?', 'EXACT');
     change('How should Reticle use this?', 'PROJECT_NOTE');
     change('How should Reticle use this?', 'REQUIREMENT_CANDIDATE');
-    expect(screen.getByLabelText('Category')).toHaveValue('');
+    expect(screen.getByLabelText('What kind of project need is this?')).toHaveValue('');
     expect(screen.getByLabelText('How important is it?')).toHaveValue('');
-    expect(screen.getByLabelText('Project need wording')).toHaveValue('');
+    expect(screen.getByLabelText('How should it be worded?')).toHaveValue('');
 
     selectListItem('Visitors can browse photographs.', 4);
     expect(screen.getByLabelText('How should Reticle use this?')).toHaveValue('');

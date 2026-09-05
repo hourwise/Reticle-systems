@@ -28,10 +28,22 @@ const CLASSIFICATION_LABELS: Record<EvidenceClassification, string> = {
   LIKE: 'Strong preference',
   DISLIKE: 'Avoid',
   REFERENCE: 'Reference',
-  MUST_MATCH_CHARACTER: 'Must match character',
+  MUST_MATCH_CHARACTER: 'I want something very close to this',
   INSPIRATION_ONLY: 'Inspiration only',
   DO_NOT_COPY: 'Do not copy',
 };
+
+function areaLabel(value: 'ALL' | EvidenceArea): string {
+  const labels: Partial<Record<'ALL' | EvidenceArea, string>> = {
+    ALL: 'All references',
+    COMPONENT_STYLE: 'Buttons and controls',
+    COMPOSITION: 'Overall look',
+    GAMEPLAY: 'Gameplay',
+    HUD: 'On-screen information',
+    OTHER: 'Something else',
+  };
+  return labels[value] ?? value.toLowerCase().replace(/_/g, ' ');
+}
 
 export default function PhoenixEvidence() {
   const saved = useMemo(() => loadPhoenixSpec(), []);
@@ -39,8 +51,8 @@ export default function PhoenixEvidence() {
   if (!saved.spec) {
     return (
       <PhoenixNoProject
-        title="Evidence Board"
-        description="Create or resume a local project to review its uploaded references."
+        title="References"
+        description="Create or open a project to review its references."
       />
     );
   }
@@ -54,7 +66,7 @@ export default function PhoenixEvidence() {
     <AppShell>
       <div className="reticle-container py-12 sm:py-16">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start">
-          <aside className="w-full shrink-0 lg:w-56" aria-label="Evidence filters">
+          <aside className="w-full shrink-0 lg:w-56" aria-label="Reference filters">
             <p className="reticle-label mb-4">Filters</p>
             <div className="flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible">
               {AREAS.map((filter) => (
@@ -64,7 +76,7 @@ export default function PhoenixEvidence() {
                   onClick={() => setArea(filter)}
                   className={`whitespace-nowrap rounded px-3 py-2 text-left text-sm transition-colors ${area === filter ? 'bg-muted font-semibold text-primary' : 'text-muted-foreground hover:text-primary'}`}
                 >
-                  {filter === 'ALL' ? 'All evidence' : filter.replace(/_/g, ' ')}
+                  {areaLabel(filter)}
                 </button>
               ))}
             </div>
@@ -74,14 +86,14 @@ export default function PhoenixEvidence() {
               <div>
                 <p className="reticle-label">{saved.spec.project.name}</p>
                 <h1 className="mt-2 text-4xl font-semibold tracking-tight text-primary">
-                  Evidence Board
+                  References
                 </h1>
                 <p className="mt-2 text-base text-muted-foreground">
-                  Uploaded references and structural precedents.
+                  Things you added to show how the project should look, feel, or work.
                 </p>
               </div>
               <Link to="/define" className="reticle-primary-action text-xs">
-                <Plus size={16} aria-hidden="true" /> Add evidence
+                <Plus size={16} aria-hidden="true" /> Add a reference
               </Link>
             </div>
             {saved.error && (
@@ -94,7 +106,7 @@ export default function PhoenixEvidence() {
             )}
             {evidence.length === 0 ? (
               <div className="reticle-card mt-8 p-10 text-center text-muted-foreground">
-                No evidence in this category.
+                No references in this category.
               </div>
             ) : (
               <div className="mt-8 grid grid-cols-1 gap-5 xl:grid-cols-2">
@@ -126,27 +138,33 @@ export default function PhoenixEvidence() {
                         <div className="flex items-start justify-between gap-4">
                           <div>
                             <p className="text-lg font-semibold text-primary">{item.source}</p>
-                            <p className="reticle-mono mt-1 text-xs text-muted-foreground">
-                              {item.type} · {item.hash.slice(0, 16)}…
-                            </p>
+                            <details className="mt-2 text-xs text-muted-foreground">
+                              <summary className="cursor-pointer">Technical details</summary>
+                              <p className="reticle-mono mt-1">
+                                {item.type} · source hash {item.hash.slice(0, 16)}…
+                              </p>
+                            </details>
                           </div>
                           <Tag size={18} className="shrink-0 text-primary" aria-hidden="true" />
                         </div>
                         <p className="text-sm text-muted-foreground">
                           {classification
                             ? CLASSIFICATION_LABELS[classification.classification]
-                            : 'Awaiting user classification'}
+                            : 'Needs your input'}
                         </p>
                         {classification && (
                           <p className="reticle-mono text-xs text-muted-foreground">
-                            {classification.areas.join(' · ')}
+                            {classification.areas.map(areaLabel).join(' · ')}
                           </p>
                         )}
                         {item.type === 'IMAGE' && item.imageFacts && (
-                          <div
+                          <details
                             className="space-y-3 border-t border-border pt-3"
                             aria-label="Image facts"
                           >
+                            <summary className="cursor-pointer text-xs font-semibold text-primary">
+                              Technical details for this image
+                            </summary>
                             <div>
                               <p className="reticle-label">Image facts</p>
                               {item.imageFacts.status === 'EXTRACTED' &&
@@ -194,13 +212,16 @@ export default function PhoenixEvidence() {
                               {item.imageFacts.status} · extractor{' '}
                               {item.imageFacts.extractorVersion}
                             </p>
-                          </div>
+                          </details>
                         )}
                         {item.textFacts && (
-                          <div
+                          <details
                             className="space-y-3 border-t border-border pt-3"
                             aria-label="Text facts"
                           >
+                            <summary className="cursor-pointer text-xs font-semibold text-primary">
+                              Technical details for this document
+                            </summary>
                             <div>
                               <p className="reticle-label">Text facts</p>
                               {item.textFacts.status === 'EXTRACTED' ? (
@@ -225,13 +246,16 @@ export default function PhoenixEvidence() {
                             <p className="reticle-mono text-xs text-muted-foreground">
                               {item.textFacts.status} · extractor {item.textFacts.extractorVersion}
                             </p>
-                          </div>
+                          </details>
                         )}
                         {item.htmlFacts && (
-                          <div
+                          <details
                             className="space-y-3 border-t border-border pt-3"
                             aria-label="HTML facts"
                           >
+                            <summary className="cursor-pointer text-xs font-semibold text-primary">
+                              Technical details for this page
+                            </summary>
                             <div>
                               <p className="reticle-label">HTML facts</p>
                               {item.htmlFacts.status === 'EXTRACTED' ? (
@@ -262,7 +286,7 @@ export default function PhoenixEvidence() {
                               {item.htmlFacts.status} · HTML extractor{' '}
                               {item.htmlFacts.extractorVersion}
                             </p>
-                          </div>
+                          </details>
                         )}
                       </div>
                     </article>
