@@ -16,10 +16,25 @@ Website and Game profile questions. Profile-specific questions share the same
 ProjectSpec core.
 
 The guided flow is click-first for bounded choices. Descriptive questions retain
-free text where the user is expressing project-specific content. An unresolved
-choice is stored as a blocking `UnresolvedItem` and is not converted into a
-requirement sentence. `DONT_MIND` is stored as an explicit delegation decision;
-it is not treated as uncertainty and may be used by deterministic rules.
+free text where the user is expressing project-specific content. Every answer
+has an explicit semantic state: `UNANSWERED`, `ANSWERED`, or `DEFERRED`.
+`DEFERRED` is stored as a blocking `UnresolvedItem` with `UNRESOLVED` status and
+authority; the historical option marker is only a compatibility projection used
+when an older answer set is rebuilt. Deferred choices are excluded from the
+next-question queue so the interview can continue, but `getDeferredQuestions()`
+and the readiness summary expose the exact question for direct resumption.
+Answering it removes the unresolved record and recomputes readiness. Deferred
+choices are never converted into requirement sentences or readiness PASS.
+`DONT_MIND` is stored as an explicit delegation decision; it is not treated as
+uncertainty and may be used by deterministic rules.
+
+`answerType` is the cardinality contract, independent of the widget used to
+render it. `single` means one value; `multiple` means one or more values, with
+duplicates removed and known options stored in definition order. New multi-value
+answers are arrays. Historical scalar answers remain readable and are not
+destructively rewritten. Game experience, genre, and player mode are
+multi-valued because a game can combine them; exclusive choices such as camera,
+presentation dimensions, outcome, and progression remain single-valued.
 
 ## C3C consumer journey
 
@@ -43,6 +58,18 @@ is never inferred from a general idea.
 hidden, unresolved, conflicting, or ineligible records. `confirmAcceptanceCriterionBatch()` is
 narrower: it accepts only provenance-linked `DERIVED` criteria marked `RULE_SUGGESTED` for visible,
 confirmed requirements. Both return confirmed and skipped IDs so the transition is auditable.
+
+## Deferred choices and reference adoption
+
+The readiness surface lists question-backed deferred choices under **Still to decide** and provides a
+**Return to this question** action. This reuses the existing Define editing path, so previously
+answered choices remain intact and the resumed answer clears the corresponding unresolved item.
+
+Evidence adoption has a similarly explicit contract. A requirement can use exact wording when a
+selected text citation contains usable source wording; edit mode requires a visibly labelled custom
+sentence. A visual design reference requires a confirmed classification, a selected area, and a
+short human note describing what to carry forward because Reticle does not infer design intent from
+an image. The disabled **Add it to the project** action always has a nearby, deterministic reason.
 
 ## C3D progressive stages and colour input
 

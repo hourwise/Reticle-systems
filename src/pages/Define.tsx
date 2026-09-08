@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from 'rea
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   getNextQuestion,
+  getDeferredQuestions,
   getRelevantQuestions,
   questionApplies,
   rebuildProjectFromAnswers,
@@ -274,9 +275,15 @@ export default function Define() {
 
   const answeredQuestionCount = useMemo(() => {
     if (!spec) return 0;
+    const deferredQuestionCount = getDeferredQuestions(
+      profileQuestions,
+      spec.profile.answers,
+      spec.project.type
+    ).filter((question) => question.required).length;
     return (
       relevantQuestionCount -
-      getRelevantQuestions(profileQuestions, spec.profile.answers, spec.project.type).length
+      getRelevantQuestions(profileQuestions, spec.profile.answers, spec.project.type).length -
+      deferredQuestionCount
     );
   }, [relevantQuestionCount, spec]);
 
@@ -284,7 +291,7 @@ export default function Define() {
     if (!currentQuestion || !spec) return;
     const value = spec.profile.answers[currentQuestion.id];
     setDraft(typeof value === 'string' ? value : '');
-    setSelected(Array.isArray(value) ? value : []);
+    setSelected(Array.isArray(value) ? value : typeof value === 'string' ? [value] : []);
     setCustomDraft(
       Array.isArray(value)
         ? (value.find((item) => item.startsWith('custom:'))?.replace(/^custom:/i, '') ?? '')
@@ -1391,9 +1398,20 @@ export default function Define() {
                             setSelected((values) =>
                               active
                                 ? values.filter((value) => value !== option.value)
-                                : [...values, option.value]
+                                : [
+                                    ...values.filter(
+                                      (value) =>
+                                        !currentQuestion.options?.some(
+                                          (candidate) =>
+                                            candidate.value === value &&
+                                            candidate.semanticMeaning === 'UNRESOLVED'
+                                        )
+                                    ),
+                                    option.value,
+                                  ]
                             )
                           }
+                          aria-pressed={active}
                           className={`reticle-card p-5 text-left transition-colors ${active ? 'border-primary bg-muted' : 'hover:border-primary'}`}
                         >
                           <span className="flex items-start justify-between gap-3">
@@ -1404,6 +1422,11 @@ export default function Define() {
                             {option.semanticMeaning === 'CUSTOM' && (
                               <span className="reticle-mono text-[10px] text-muted-foreground">
                                 Your own answer
+                              </span>
+                            )}
+                            {option.semanticMeaning === 'UNRESOLVED' && (
+                              <span className="reticle-mono text-[10px] text-yellow-700">
+                                Decide later
                               </span>
                             )}
                           </span>

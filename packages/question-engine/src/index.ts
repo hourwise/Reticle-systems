@@ -83,6 +83,8 @@ export interface QuestionDefinition {
 
 export type QuestionAnswers = Record<string, unknown>;
 
+export type QuestionAnswerState = 'UNANSWERED' | 'ANSWERED' | 'DEFERRED';
+
 const LEGACY_QUESTION_IDS = new Set([
   'common.project-name',
   'common.project-summary',
@@ -158,6 +160,50 @@ export function isUnresolvedAnswer(question: QuestionDefinition, value: unknown)
       String(item).trim()
     )
   );
+}
+
+/**
+ * Return the semantic state of an answer. The explicit unresolved collection on
+ * ProjectSpec is the durable deferred record; this helper also recognises the
+ * historical answer marker while an older ProjectSpec is being rebuilt.
+ */
+export function getQuestionAnswerState(
+  question: QuestionDefinition,
+  value: unknown
+): QuestionAnswerState {
+  if (!hasAnswer(value)) return 'UNANSWERED';
+  return isUnresolvedAnswer(question, value) ? 'DEFERRED' : 'ANSWERED';
+}
+
+/**
+ * Canonicalise a newly selected multi-value answer without changing the shape
+ * of historical scalar answers. Known options follow their definition order;
+ * custom values are deduplicated and sorted deterministically afterwards.
+ */
+export function normalizeQuestionValue(question: QuestionDefinition, value: unknown): unknown {
+  if (!Array.isArray(value) || !['multiple', 'ordered'].includes(question.answerType)) {
+    return value;
+  }
+  const optionOrder = new Map(
+    (question.options ?? []).map((option, index) => [option.value, index])
+  );
+  const unique = [...new Set(value.map((item) => String(item)))];
+  const unresolvedValues = new Set(
+    (question.options ?? [])
+      .filter((option) => option.semanticMeaning === 'UNRESOLVED')
+      .map((option) => option.value)
+  );
+  if (unique.some((item) => unresolvedValues.has(item))) {
+    return unique.filter((item) => unresolvedValues.has(item)).slice(0, 1);
+  }
+  return unique.sort((left, right) => {
+    const leftIndex = optionOrder.get(left);
+    const rightIndex = optionOrder.get(right);
+    if (leftIndex !== undefined && rightIndex !== undefined) return leftIndex - rightIndex;
+    if (leftIndex !== undefined) return -1;
+    if (rightIndex !== undefined) return 1;
+    return left.localeCompare(right);
+  });
 }
 
 /** Delegation is distinct from uncertainty: the user explicitly permits a deterministic choice. */
@@ -248,6 +294,11 @@ export function normalizeQuestionAnswers(
   profile: ProjectType
 ): QuestionAnswers {
   const normalized = { ...answers };
+  for (const question of definitions) {
+    if (Object.prototype.hasOwnProperty.call(normalized, question.id)) {
+      normalized[question.id] = normalizeQuestionValue(question, normalized[question.id]);
+    }
+  }
   let changed = true;
   while (changed) {
     changed = false;
@@ -298,7 +349,24 @@ export function getRelevantQuestions(
           (profile === 'GAME' && ['game.experience', 'game.audience'].includes(question.id))
         : question.required) &&
       questionApplies(question, answers, profile) &&
-      !hasAnswer(answers[question.id])
+      getQuestionAnswerState(question, answers[question.id]) === 'UNANSWERED'
+  );
+}
+
+/**
+ * Return question-backed deferred choices separately from the next-question
+ * queue. Deferred choices should not immediately loop back into the interview,
+ * but they must remain available for direct resumption from the summary.
+ */
+export function getDeferredQuestions(
+  definitions: QuestionDefinition[],
+  answers: QuestionAnswers,
+  profile: ProjectType
+): QuestionDefinition[] {
+  return definitions.filter(
+    (question) =>
+      questionApplies(question, answers, profile) &&
+      getQuestionAnswerState(question, answers[question.id]) === 'DEFERRED'
   );
 }
 
@@ -677,23 +745,24 @@ export function applyQuestionAnswer(
   value: unknown,
   definitions: QuestionDefinition[] = []
 ): ProjectSpec {
+  const canonicalValue = normalizeQuestionValue(question, value);
   const answers = normalizeQuestionAnswers(
     definitions,
-    { ...spec.profile.answers, [question.id]: value as never },
+    { ...spec.profile.answers, [question.id]: canonicalValue as never },
     spec.project.type
   ) as ProjectSpec['profile']['answers'];
   let next: ProjectSpec = { ...spec, profile: { ...spec.profile, answers } };
   next = withoutQuestionUnresolved(next, question.id);
-  if (isUnresolvedAnswer(question, value)) {
+  if (isUnresolvedAnswer(question, canonicalValue)) {
     return {
       ...next,
       unresolved: [...next.unresolved, unresolvedAnswer(question)],
     };
   }
-  if (isDelegatedAnswer(question, value)) {
+  if (isDelegatedAnswer(question, canonicalValue)) {
     next = {
       ...next,
-      decisions: [...next.decisions, delegatedDecision(question, value)],
+      decisions: [...next.decisions, delegatedDecision(question, canonicalValue)],
     };
     if (question.id === 'game.camera') return next;
   }
@@ -722,10 +791,16 @@ export function applyQuestionAnswer(
       };
     }
     case 'game.experience': {
-      const selectedExperience = String(value)
-        .replace(/^custom:/i, '')
-        .trim();
-      const experience = GAME_EXPERIENCE_LABELS[selectedExperience] ?? selectedExperience;
+      const selectedExperiences = (
+        Array.isArray(canonicalValue) ? canonicalValue : [canonicalValue]
+      )
+        .map(String)
+        .map((item) => item.replace(/^custom:/i, '').trim())
+        .filter(Boolean);
+      const experiences = selectedExperiences.map(
+        (selectedExperience) => GAME_EXPERIENCE_LABELS[selectedExperience] ?? selectedExperience
+      );
+      const experience = experiences.join(', ');
       return {
         ...next,
         project: { ...next.project, summary: `Make a game about: ${experience}` },
@@ -752,7 +827,7 @@ export function applyQuestionAnswer(
         ...next,
         audience: [
           createStatement(
-            String(value)
+            String(canonicalValue)
               .replace(/^custom:/i, '')
               .trim(),
             'audience'
@@ -1135,12 +1210,16 @@ export function applyQuestionAnswer(
     case 'game.multiplayer':
       return addCapturedRequirement(
         next,
-        `The game supports ${humanizeChoice(String(value))}.`,
+        `The game supports ${(Array.isArray(canonicalValue) ? canonicalValue : [canonicalValue])
+          .map((item) => humanizeChoice(String(item)))
+          .join(', ')}.`,
         'TECHNICAL',
         question.id
       );
     case 'game.challenge': {
-      const challenges = (Array.isArray(value) ? value : [value]).map(String);
+      const challenges = (Array.isArray(canonicalValue) ? canonicalValue : [canonicalValue]).map(
+        String
+      );
       return addCapturedRequirements(
         next,
         challenges.map((challenge) => [
@@ -1196,24 +1275,26 @@ export function applyQuestionAnswer(
       return {
         ...addCapturedRequirement(
           next,
-          `The game is available on: ${Array.isArray(value) ? value.map(humanizeChoice).join(', ') : humanizeChoice(String(value))}.`,
+          `The game is available on: ${Array.isArray(canonicalValue) ? canonicalValue.map(humanizeChoice).join(', ') : humanizeChoice(String(canonicalValue))}.`,
           'PLATFORM',
           question.id
         ),
         structure: {
           ...next.structure,
-          targetPlatforms: Array.isArray(value) ? value.map(String) : [String(value)],
+          targetPlatforms: Array.isArray(canonicalValue)
+            ? canonicalValue.map(String)
+            : [String(canonicalValue)],
         },
       };
     case 'game.controls':
       return addCapturedRequirement(
         next,
-        `Players can use these controls: ${Array.isArray(value) ? value.map(humanizeChoice).join(', ') : humanizeChoice(String(value))}.`,
+        `Players can use these controls: ${Array.isArray(canonicalValue) ? canonicalValue.map(humanizeChoice).join(', ') : humanizeChoice(String(canonicalValue))}.`,
         'BEHAVIOURAL',
         question.id
       );
     case 'game.player-verbs': {
-      const verbs = (Array.isArray(value) ? value : [value])
+      const verbs = (Array.isArray(canonicalValue) ? canonicalValue : [canonicalValue])
         .map(String)
         .map((verb) => verb.replace(/^custom:/i, '').trim())
         .filter(Boolean)

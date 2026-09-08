@@ -134,6 +134,54 @@ export function isEvidencePromotionEligible(input: EvidencePromotionEligibilityI
   }
 }
 
+export function evidencePromotionValidationMessage(
+  input: EvidencePromotionEligibilityInput
+): string | null {
+  const { target, citation } = input;
+  if (!target) return 'Choose what this reference should become part of.';
+  if (!citation) return 'Choose a passage, image, or other source above first.';
+
+  switch (target) {
+    case 'PROJECT_NOTE':
+      return input.noteText.trim() ||
+        (citation.kind === 'TEXT_RANGE' && citation.surfaceText.trim())
+        ? null
+        : 'Select text with usable wording or add a note before adding it.';
+    case 'REQUIREMENT_CANDIDATE':
+      if (citation.kind !== 'TEXT_RANGE') return 'Choose a text passage for a project need.';
+      if (!input.category) return 'Choose what kind of project need this is.';
+      if (!input.priority) return 'Choose how important this project need is.';
+      if (!input.wording) return 'Choose exact wording or edit the wording explicitly.';
+      if (input.wording === 'EDITED' && !input.editedText.trim()) {
+        return 'Add the project wording; it is required when edit mode is selected.';
+      }
+      if (input.wording === 'EDITED') return null;
+      return citation.surfaceText.trim()
+        ? null
+        : 'The selected passage has no usable wording. Choose another passage or edit it.';
+    case 'VISUAL_DIRECTION_CANDIDATE':
+      if (!input.visualArea) return 'Choose which part of the reference matters.';
+      if (
+        !input.evidence.classifications.some(
+          (classification) =>
+            classification.authority === 'USER_CONFIRMED' &&
+            classification.areas.includes(input.visualArea as EvidenceArea)
+        )
+      ) {
+        return 'Confirm the matching reference classification before adding it.';
+      }
+      return input.visualText.trim()
+        ? null
+        : 'Add a short note describing what the project should carry forward.';
+    case 'CONSTRAINT_CANDIDATE':
+      if (!input.constraintKind) return 'Choose the kind of project rule.';
+      if (!input.constraintMode) return 'Choose whether the rule is required or must be avoided.';
+      return input.constraintValue.trim() ? null : 'Describe the project rule before adding it.';
+    case 'EXTRACTED_COLOUR':
+      return input.significance ? null : 'Choose what this observed colour means to the project.';
+  }
+}
+
 function lineTextAt(normalizedText: string, line: number): { text: string; startOffset: number } {
   const lines = normalizedText.split('\n');
   const startOffset = lines
@@ -528,12 +576,16 @@ export default function EvidencePromotionControls({
                 </select>
               </label>
               {wording === 'EDITED' && (
-                <textarea
-                  value={editedText}
-                  onChange={(event) => setEditedText(event.target.value)}
-                  placeholder="Write what the project needs to do"
-                  className="min-h-20 w-full border border-border bg-transparent px-3 py-2 text-sm"
-                />
+                <label className="block space-y-1 text-xs text-muted-foreground">
+                  <span>Project wording (required)</span>
+                  <textarea
+                    value={editedText}
+                    onChange={(event) => setEditedText(event.target.value)}
+                    placeholder="Write what the project needs to do"
+                    aria-required="true"
+                    className="min-h-20 w-full border border-border bg-transparent px-3 py-2 text-sm"
+                  />
+                </label>
               )}
             </>
           )}
@@ -559,9 +611,10 @@ export default function EvidencePromotionControls({
           {target === 'VISUAL_DIRECTION_CANDIDATE' && (
             <>
               <label className="block space-y-1 text-xs text-muted-foreground">
-                <span>Which part matters?</span>
+                <span>Which part matters? (required)</span>
                 <select
                   value={visualArea ?? ''}
+                  aria-label="Which part matters?"
                   onChange={(event) =>
                     setVisualArea(event.target.value ? (event.target.value as EvidenceArea) : null)
                   }
@@ -575,12 +628,16 @@ export default function EvidencePromotionControls({
                   ))}
                 </select>
               </label>
-              <textarea
-                value={visualText}
-                onChange={(event) => setVisualText(event.target.value)}
-                placeholder="What should the project carry forward?"
-                className="min-h-20 w-full border border-border bg-transparent px-3 py-2 text-sm"
-              />
+              <label className="block space-y-1 text-xs text-muted-foreground">
+                <span>Design note (required)</span>
+                <textarea
+                  value={visualText}
+                  onChange={(event) => setVisualText(event.target.value)}
+                  placeholder="What should the project carry forward?"
+                  aria-required="true"
+                  className="min-h-20 w-full border border-border bg-transparent px-3 py-2 text-sm"
+                />
+              </label>
             </>
           )}
           {target === 'CONSTRAINT_CANDIDATE' && (
@@ -652,10 +709,31 @@ export default function EvidencePromotionControls({
           <button
             type="submit"
             disabled={!eligibility}
+            aria-describedby="evidence-promotion-reason"
             className="reticle-primary-action text-xs disabled:cursor-not-allowed disabled:opacity-50"
           >
             Add it to the project
           </button>
+          {!eligibility && (
+            <p id="evidence-promotion-reason" className="text-xs text-muted-foreground">
+              {evidencePromotionValidationMessage({
+                evidence,
+                target,
+                citation,
+                category,
+                priority,
+                wording,
+                editedText,
+                noteText,
+                visualArea,
+                visualText,
+                constraintKind,
+                constraintMode,
+                constraintValue,
+                significance,
+              })}
+            </p>
+          )}
           {submitMessage && (
             <p role="status" className="text-xs text-foreground">
               {submitMessage}

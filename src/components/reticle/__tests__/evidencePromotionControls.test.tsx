@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import EvidencePromotionControls from '../EvidencePromotionControls';
+import EvidencePromotionControls, {
+  evidencePromotionValidationMessage,
+} from '../EvidencePromotionControls';
 import {
   attachImageExtraction,
   attachTextExtraction,
@@ -130,6 +132,35 @@ describe('EvidencePromotionControls explicit choices', () => {
     expect(screen.getByText(/Choose what it should become/)).toBeInTheDocument();
   });
 
+  it('explains why custom requirement wording is disabled and enables it once supplied', async () => {
+    const { evidence, normalizedText } = await textEvidence();
+    const onPromote = vi.fn(() => true);
+    render(
+      <EvidencePromotionControls
+        evidence={evidence}
+        profile="WEBSITE"
+        normalizedText={normalizedText}
+        onPromote={onPromote}
+      />
+    );
+
+    openControls();
+    selectListItem();
+    change('What should it become part of?', 'REQUIREMENT_CANDIDATE');
+    change('What kind of project need is this?', 'FUNCTIONAL');
+    change('How important is it?', 'MUST');
+    change('How should it be worded?', 'EDITED');
+
+    const add = screen.getByRole('button', { name: 'Add it to the project' });
+    expect(add).toBeDisabled();
+    expect(screen.getByText(/Add the project wording/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText('Write what the project needs to do'), {
+      target: { value: 'Visitors can search the archive.' },
+    });
+    expect(add).toBeEnabled();
+  });
+
   it('requires explicit observed-colour significance and resets it after success', () => {
     const evidence = imageEvidence();
     const onPromote = vi.fn(() => true);
@@ -248,16 +279,44 @@ describe('EvidencePromotionControls explicit choices', () => {
     const add = screen.getByRole('button', { name: 'Add it to the project' });
     expect(area).toHaveValue('');
     fireEvent.change(screen.getByPlaceholderText('What should the project carry forward?'), {
-      target: { value: 'Keep the layout spacious.' },
+      target: { value: '' },
     });
     expect(add).toBeDisabled();
+    expect(screen.getByText(/Choose which part of the reference matters/)).toBeInTheDocument();
 
     change('Which part matters?', 'LAYOUT');
+    expect(add).toBeDisabled();
+    expect(screen.getByText(/Add a short note describing/)).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('What should the project carry forward?'), {
+      target: { value: 'Keep the layout spacious.' },
+    });
     expect(add).toBeEnabled();
     fireEvent.click(add);
     expect(onPromote).toHaveBeenCalledWith(
       expect.objectContaining({ target: 'VISUAL_DIRECTION_CANDIDATE', area: 'LAYOUT' })
     );
+  });
+
+  it('uses the same deterministic reason contract exposed near the CTA', () => {
+    const evidence = imageEvidence();
+    expect(
+      evidencePromotionValidationMessage({
+        evidence,
+        target: 'VISUAL_DIRECTION_CANDIDATE',
+        citation: null,
+        category: null,
+        priority: null,
+        wording: null,
+        editedText: '',
+        noteText: '',
+        visualArea: null,
+        visualText: '',
+        constraintKind: null,
+        constraintMode: null,
+        constraintValue: '',
+        significance: null,
+      })
+    ).toBe('Choose a passage, image, or other source above first.');
   });
 
   it('clears incompatible choices when the citation or target changes', async () => {

@@ -80,6 +80,15 @@ progression, world structure, saving when persistent progress is relevant,
 platforms, audio, performance, visual direction, and (only in Expert
 guidance) engine preference.
 
+Game experience, genre, and player mode are explicit multi-select questions:
+hybrid genres, several kinds of play, and games that support both solo and
+multiplayer play can all be recorded without collapsing to the first choice.
+Selections are deduplicated and stored in stable definition order. Camera,
+presentation dimensions, outcome, progression, and other genuinely exclusive
+choices remain single-select. A historical scalar Game answer remains readable
+when loaded; it is not destructively migrated just because a question now
+accepts several values.
+
 Combat is not assumed. Multiplayer is not assumed. A world or campaign that
 does not carry progress forward does not receive the save follow-up. Website
 concepts such as SEO, site content administration, and web forms are not part
@@ -99,6 +108,9 @@ and distribution routes.
 Mobile retains the shared audience question. Its choices remain appropriate for
 apps made for customers, members, a team or organisation, or a wider public;
 the Game-specific player vocabulary is not needed for this profile.
+This R3 audit leaves Mobile unchanged because that vocabulary has shared meaning
+for the Mobile journey; the Game defect is vocabulary-specific rather than a
+general rule that every profile needs its own audience question.
 
 Assisted wording asks about user-visible needs: for example, “Should the app
 still work without an internet connection?” and “Which device features should
@@ -157,6 +169,13 @@ checks, technology, and readiness surfaces use ordinary domain language:
 
 Raw IDs are disclosed only through an explicit Technical details section.
 Semantic authority remains unchanged by these labels.
+
+When a reference is adopted, exact wording can use a selected source passage
+directly. Rewritten requirement wording is visibly required only in edit mode.
+Design-reference adoption requires the person to say which part matters and
+add a short carry-forward note; this is an intentional human-input boundary,
+not hidden image understanding. Disabled adoption actions explain the missing
+choice beside the action.
 
 ## Question identity and compatibility
 

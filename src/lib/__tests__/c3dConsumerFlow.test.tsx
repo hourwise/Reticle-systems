@@ -189,6 +189,35 @@ describe('C3D progressive consumer flow', () => {
       screen.getByRole('heading', { name: 'Your project handoff is ready' })
     ).toBeInTheDocument();
   });
+
+  it('shows deferred questions as directly resumable choices in readiness', () => {
+    const deferred = rebuildProjectFromAnswers(
+      createEmptyProjectSpec({ name: 'Untitled project', type: 'GAME' }),
+      {
+        'common.project-name': 'A game',
+        'game.experience': 'explore',
+        'game.audience': 'UNRESOLVED',
+        'common.references': 'NOT_YET',
+        'common.guidance': 'GUIDANCE_ASSISTED',
+      },
+      'GAME',
+      profileQuestions
+    );
+    const compiled = compileProject(deferred);
+    const props = workspaceProps('READINESS');
+    render(
+      <ConsumerFlowWorkspace
+        {...props}
+        compiled={compiled}
+        profile="GAME"
+        report={lintProjectSpec(compiled.spec)}
+      />
+    );
+
+    expect(screen.getByRole('heading', { name: 'Still to decide' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Return to this question' }));
+    expect(props.onEditQuestion).toHaveBeenCalledWith('game.audience');
+  });
 });
 
 describe('C3D open-decision audit', () => {

@@ -126,7 +126,7 @@ describe('C3F consumer language', () => {
       WEBSITE: '5e19953f:17377',
       WEBSITE_STRUCTURE: '103438a7',
       GAME: '53f141ee:15556',
-      GAME_STRUCTURE: '2ba04660',
+      GAME_STRUCTURE: '6c1a496a',
       MOBILE_APP: '47479d95:18430',
       MOBILE_APP_STRUCTURE: '1969501d',
     });

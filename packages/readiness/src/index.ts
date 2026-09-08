@@ -48,6 +48,7 @@ function requiredProfileFields(spec: ProjectSpec): string[] {
   if (spec.project.type === 'GAME') {
     const fields = [
       ...common,
+      'game.audience',
       'game.genre',
       'game.player-verbs',
       'game.dimensions',
@@ -353,7 +354,14 @@ export function lintProjectSpec(input: ProjectSpec): ReadinessReport {
       ['project']
     )
   );
-  const hasAudience = spec.audience.length > 0;
+  const deferredQuestionIds = new Set(
+    spec.unresolved.flatMap((item) => (item.blocking ? item.sourceIds : []))
+  );
+  const hasAudience =
+    spec.audience.length > 0 &&
+    !(['common.audience', 'game.audience'] as const).some((questionId) =>
+      deferredQuestionIds.has(questionId)
+    );
   checks.push(
     check(
       'audience',
@@ -378,8 +386,9 @@ export function lintProjectSpec(input: ProjectSpec): ReadinessReport {
     Array.isArray(value)
       ? value.length > 0
       : value !== undefined && value !== null && String(value).trim().length > 0;
-  const missingProfileFields = requiredProfileFields(spec).filter(
-    (field) => !hasProfileAnswer(spec.profile.answers[field])
+  const requiredFields = requiredProfileFields(spec);
+  const missingProfileFields = requiredFields.filter(
+    (field) => !hasProfileAnswer(spec.profile.answers[field]) || deferredQuestionIds.has(field)
   );
   checks.push(
     check(

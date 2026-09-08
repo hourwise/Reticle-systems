@@ -1,5 +1,25 @@
 # Current Build Status
 
+## Phoenix C3F-R3 interaction semantics - 2026-09-08
+
+C3F-R3 is implemented on a new branch from the accepted C3F-R2 Game-audience
+repair. Question answers now distinguish unanswered, answered, and deferred
+states. Deferred required choices remain blocking unresolved work, stay visible
+in the readiness summary, and can be resumed through the existing Define edit
+path. Game experience, genre, and player mode accept deterministic multi-select
+values while historical scalar answers remain readable.
+
+Evidence adoption now exposes the exact reason for a disabled action. Exact
+source wording is sufficient for an exact requirement candidate; custom wording
+is visibly required only when edit mode is selected. Design-reference adoption
+requires a confirmed area and a human carry-forward note because Reticle does
+not infer design intent from an image. Website and Mobile audience journeys are
+unchanged; the Mobile shared vocabulary was audited and remains appropriate.
+
+The accepted R1/R2, C4, and C5 paths remain in use without schema or portable
+format changes. Automated validation is recorded for this slice. C3F-R2 human
+product acceptance and C5C human product acceptance remain not yet performed.
+
 ## Phoenix C3F-R2 Game audience repair - 2026-09-08
 
 C3F-R2 is implemented on a new branch from the accepted C3F-R1 repair. Game now asks the

@@ -76,6 +76,7 @@ describe('Phoenix route boundary', () => {
     fireEvent.change(screen.getByLabelText('Your answer'), { target: { value: 'Lantern Loop' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save this answer' }));
     fireEvent.click(screen.getByRole('button', { name: 'Explore or discover' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save these choices' }));
     fireEvent.click(screen.getByRole('button', { name: 'A broad range of players' }));
     expect(screen.getByRole('heading', { name: 'What kind of game is it?' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Puzzle' })).toBeInTheDocument();

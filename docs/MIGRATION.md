@@ -34,6 +34,7 @@ The migration follows controlled slices rather than a blind rewrite:
 | R27 profile-specific consumer journeys | Implemented C3E human-language remediation, genuine Website/Game journeys, canonical Mobile App support, deterministic profile checks, profile-aware readiness/technology/review boundaries, and compatibility/portable regressions   |
 | R28 consumer language pass             | Implemented C3F presentation-only consumer questions and labels, natural review/readiness/evidence/technology/portable wording, targeted leakage tests, and accepted-C3E semantic-equivalence digests                                 |
 | R29 Game audience vocabulary           | Implemented C3F-R2 profile-owned Game audience semantics, legacy `common.audience` preservation, Website/Mobile protection, and portable/persistence regressions                                                                                     |
+| R30 interaction semantics               | Implemented C3F-R3 explicit deferred-choice state/resume path, required-choice readiness blocking, Game multi-select cardinality, deterministic adoption validation feedback, and compatibility/portable regressions |
 
 The legacy audit surface remains intact until its behaviour has been classified
 and migrated. Phoenix local definition does not require authentication or a

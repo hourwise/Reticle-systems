@@ -435,6 +435,9 @@ export default function ConsumerFlowWorkspace({
       (issue.id !== 'unresolved' || openDecisionAudit.blocking.length > 0) &&
       issues.findIndex((candidate) => candidate.id === issue.id) === index
   );
+  const resumableDecisions = openDecisionAudit.current.filter(
+    (entry) => entry.sourceQuestionId !== undefined
+  );
 
   function renderReferences() {
     return (
@@ -799,6 +802,38 @@ export default function ConsumerFlowWorkspace({
           <p className="reticle-card border-l-4 border-l-primary p-4 text-sm text-foreground">
             The definition, checks, and technology choice are all in place.
           </p>
+        )}
+        {resumableDecisions.length > 0 && (
+          <section className="space-y-3" aria-labelledby="remaining-decisions">
+            <div>
+              <h3 id="remaining-decisions" className="text-lg font-semibold text-primary">
+                Still to decide
+              </h3>
+              <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                These choices were left open. Return to one when you are ready; the rest of your
+                definition will stay in place.
+              </p>
+            </div>
+            <ul className="space-y-3">
+              {resumableDecisions.map((entry) => (
+                <li key={entry.item.id} className="reticle-card space-y-3 p-4">
+                  <div>
+                    <p className="font-semibold text-foreground">{entry.item.prompt}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {entry.optional ? 'Optional choice' : 'Required choice'} · Decide later
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onEditQuestion(entry.sourceQuestionId as string)}
+                    className="hal-button w-full text-xs sm:w-auto"
+                  >
+                    Return to this question
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
         <details
           open={showTechnicalChecks}
