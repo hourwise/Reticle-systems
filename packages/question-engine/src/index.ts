@@ -295,7 +295,7 @@ export function getRelevantQuestions(
     (question) =>
       (legacy
         ? LEGACY_QUESTION_IDS.has(question.id) ||
-          (profile === 'GAME' && question.id === 'game.experience')
+          (profile === 'GAME' && ['game.experience', 'game.audience'].includes(question.id))
         : question.required) &&
       questionApplies(question, answers, profile) &&
       !hasAnswer(answers[question.id])
@@ -735,6 +735,19 @@ export function applyQuestionAnswer(
     case 'common.goal':
       return { ...next, goals: [createStatement(String(value), 'goal')] };
     case 'common.audience':
+      if (next.project.type === 'GAME') return next;
+      return {
+        ...next,
+        audience: [
+          createStatement(
+            String(value)
+              .replace(/^custom:/i, '')
+              .trim(),
+            'audience'
+          ),
+        ],
+      };
+    case 'game.audience':
       return {
         ...next,
         audience: [
@@ -1388,10 +1401,15 @@ export function rebuildProjectFromAnswers(
   definitions: QuestionDefinition[]
 ): ProjectSpec {
   const normalizedAnswers = normalizeQuestionAnswers(definitions, answers, profile);
-  const preservedLegacyGamePurpose: ProjectSpec['profile']['answers'] =
-    profile === 'GAME' && hasAnswer(normalizedAnswers['common.primary-purpose'])
-      ? { 'common.primary-purpose': normalizedAnswers['common.primary-purpose'] as string }
-      : {};
+  const preservedLegacyGameAnswers: ProjectSpec['profile']['answers'] = {};
+  if (profile === 'GAME') {
+    for (const questionId of ['common.primary-purpose', 'common.audience']) {
+      const value = normalizedAnswers[questionId];
+      if (hasAnswer(value)) {
+        preservedLegacyGameAnswers[questionId] = value as ProjectSpec['profile']['answers'][string];
+      }
+    }
+  }
   let rebuilt = createEmptyProjectSpec({
     name: 'Untitled project',
     type: profile,
@@ -1467,7 +1485,7 @@ export function rebuildProjectFromAnswers(
     ...rebuilt,
     profile: {
       ...rebuilt.profile,
-      answers: { ...rebuilt.profile.answers, ...preservedLegacyGamePurpose },
+      answers: { ...rebuilt.profile.answers, ...preservedLegacyGameAnswers },
     },
     project: { ...rebuilt.project, lifecycle: 'DRAFT' },
     requirements,

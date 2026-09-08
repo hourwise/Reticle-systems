@@ -1,5 +1,22 @@
 # Current Build Status
 
+## Phoenix C3F-R2 Game audience repair - 2026-09-08
+
+C3F-R2 is implemented on a new branch from the accepted C3F-R1 repair. Game now asks the
+profile-owned `game.audience` question immediately after `game.experience`, using player-facing
+choices such as a broad range of players, younger players, adults, experienced players, a
+particular community, or just the creator and people they know. The shared `common.audience`
+question remains unchanged for Website and Mobile because those choices are meaningful there.
+
+Legacy Game `common.audience` answers remain parseable and are preserved in the saved answer map as
+history, but they are not silently converted into the new Game audience meaning. Game audience
+does not create requirements or infer difficulty, combat, multiplayer, platform, technology, age
+rating, or accessibility. The existing ProjectSpec, readiness, technology, local persistence, and
+C5A/C5B/C5C paths remain in use without format changes.
+
+Automated C3F-R2, C4, and C5 regressions are covered by the validation record for this branch.
+Human product acceptance has not been performed.
+
 ## Phoenix C3F-R1 bounded human-test repair - 2026-09-05
 
 C3F-R1 is implemented on a new branch from the accepted C3F commit. Game intake now diverges

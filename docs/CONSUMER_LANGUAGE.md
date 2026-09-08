@@ -26,6 +26,11 @@ New copy must use that boundary instead of changing canonical output.
 All three profiles share the same restrained voice while using the noun that fits the project.
 Questions should make sense when read alone, state their subject, and be no longer than needed.
 
+Shared questions must have shared meaning and shared vocabulary. Audience is a valid canonical
+ProjectSpec concept for every profile, but Website/Mobile business-shaped choices are not the right
+presentation for Game. Game therefore uses `game.audience` and plain player language; the old
+`common.audience` answer remains compatibility history rather than being reinterpreted.
+
 ## Semantic-equivalence rule
 
 For the same canonical answers, C3F must produce the same normalized ProjectSpec and the same

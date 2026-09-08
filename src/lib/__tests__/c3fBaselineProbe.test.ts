@@ -34,11 +34,11 @@ const cases = {
   GAME: {
     'common.project-name': 'Pocket Quest',
     'common.primary-purpose': 'tool-service',
-    'common.audience': 'Anyone',
     'common.references': 'NOT_YET',
     'common.guidance': 'GUIDANCE_ASSISTED',
     'game.genre': 'Action',
     'game.player-verbs': ['explore'],
+    'game.audience': 'A broad range of players',
     'game.challenge': ['puzzles'],
     'game.outcome': 'clear-goal',
     'game.dimensions': '2D',
@@ -125,8 +125,8 @@ describe('C3F consumer language', () => {
     expect(result).toEqual({
       WEBSITE: '5e19953f:17377',
       WEBSITE_STRUCTURE: '103438a7',
-      GAME: '03797306:15522',
-      GAME_STRUCTURE: '8e964deb',
+      GAME: '53f141ee:15556',
+      GAME_STRUCTURE: '2ba04660',
       MOBILE_APP: '47479d95:18430',
       MOBILE_APP_STRUCTURE: '1969501d',
     });

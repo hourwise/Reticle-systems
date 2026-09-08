@@ -63,8 +63,8 @@ const websiteAnswers = {
 const gameAnswers = {
   'common.project-name': 'Pocket Quest',
   'common.primary-purpose': 'tool-service',
-  'common.audience': 'Anyone',
   'game.experience': 'puzzles',
+  'game.audience': 'A broad range of players',
   'common.references': 'NOT_YET',
   'common.guidance': 'GUIDANCE_ASSISTED',
   'game.genre': 'Action',
@@ -101,7 +101,10 @@ describe('C3E profile-specific journeys', () => {
     const mobile = firstQuestionIds('MOBILE_APP');
 
     expect(website).toEqual(expect.arrayContaining(['common.project-name', 'common.audience']));
-    expect(game).toEqual(expect.arrayContaining(['game.genre', 'game.player-verbs']));
+    expect(game).toEqual(
+      expect.arrayContaining(['game.audience', 'game.genre', 'game.player-verbs'])
+    );
+    expect(game).not.toContain('common.audience');
     expect(mobile).toEqual(expect.arrayContaining(['mobile.app-purpose', 'mobile.platforms']));
     expect(website).not.toContain('game.genre');
     expect(website).not.toContain('mobile.app-purpose');

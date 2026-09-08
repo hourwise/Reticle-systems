@@ -33,6 +33,7 @@ The migration follows controlled slices rather than a blind rewrite:
 | R26 portable project save/open journey | Implemented C5C consumer-facing local save/open controls around the C5A/C5B pipeline, pre-import review and explicit confirmation, bounded failure/collision wording, deterministic download naming, and no-new-authority restoration |
 | R27 profile-specific consumer journeys | Implemented C3E human-language remediation, genuine Website/Game journeys, canonical Mobile App support, deterministic profile checks, profile-aware readiness/technology/review boundaries, and compatibility/portable regressions   |
 | R28 consumer language pass             | Implemented C3F presentation-only consumer questions and labels, natural review/readiness/evidence/technology/portable wording, targeted leakage tests, and accepted-C3E semantic-equivalence digests                                 |
+| R29 Game audience vocabulary           | Implemented C3F-R2 profile-owned Game audience semantics, legacy `common.audience` preservation, Website/Mobile protection, and portable/persistence regressions                                                                                     |
 
 The legacy audit surface remains intact until its behaviour has been classified
 and migrated. Phoenix local definition does not require authentication or a

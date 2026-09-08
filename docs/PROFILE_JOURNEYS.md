@@ -33,6 +33,11 @@ modify, then type when a bounded choice is not enough. Assisted mode keeps
 technology choices out of the early definition path. Free text is an escape
 hatch, not the default questionnaire format.
 
+Shared questions are only shared when they have both shared meaning and shared
+vocabulary. Audience is universal as a ProjectSpec concept, but its answer
+choices are not universal: Website and Mobile may use the business-shaped
+audience vocabulary, while Game owns a player-facing audience question.
+
 ## Website profile
 
 Website questions cover visitor actions, content types, content ownership,
@@ -60,6 +65,15 @@ racing, or cooperating. Game does not reuse the Website/Mobile
 is retained as compatibility history, but it is not treated as new Game
 meaning or used to infer combat, multiplayer, or technology.
 
+The next Game question asks **Who do you expect to play this game?** with a
+bounded vocabulary such as a broad range of players, younger players, adults,
+experienced players, a particular community, or just the creator and people
+they know. This is stored under `game.audience`. It describes the intended
+players only; it does not infer difficulty, combat, multiplayer, monetisation,
+platform, technology, age rating, or accessibility requirements. Older Game
+answers under `common.audience` remain readable as history and are never
+silently converted into the new Game meaning.
+
 Game questions then cover genre, player verbs, challenge/opposition, combat when
 combat is selected, outcome, presentation, camera, controls, multiplayer,
 progression, world structure, saving when persistent progress is relevant,
@@ -81,6 +95,10 @@ Mobile App questions cover the app purpose, phone/tablet targets, iOS/Android
 targets, accounts, offline use, device features, retained information,
 notifications, payments, background activity, online services, accessibility,
 and distribution routes.
+
+Mobile retains the shared audience question. Its choices remain appropriate for
+apps made for customers, members, a team or organisation, or a wider public;
+the Game-specific player vocabulary is not needed for this profile.
 
 Assisted wording asks about user-visible needs: for example, “Should the app
 still work without an internet connection?” and “Which device features should
