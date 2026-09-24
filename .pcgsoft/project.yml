@@ -1,16 +1,18 @@
 # PCGsoft governed project manifest (proposal data only; not publication authority).
 # Describes what this repository's default branch currently supports.
-schemaVersion: 1
+schemaVersion: 2
 project:
-  id: reticle
-  name: Reticle Systems
   slug: reticle
-  public: true
+  name: Reticle Systems
   category: products
   status: active-development
   statusLabel: "Active development — frontend phases 0-9 complete (v0.0.1)"
   summary: "A guided launch-readiness and diagnostic platform for AI-built applications, led by the O.D.I.N. assistant, with an Idea Architect planning flow."
-  liveUrl: https://reticle-systems.vercel.app
-  websiteState: preview
   parentProject: null
   lastReviewed: 2026-09-24
+repository:
+  role: primary
+web:
+  state: preview
+  urls:
+    - https://reticle-systems.vercel.app
