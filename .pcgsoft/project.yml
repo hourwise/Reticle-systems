@@ -19,7 +19,7 @@ project:
   category: products
   status: active-development
   statusLabel: Active development — deterministic planning core implemented
-  summary: "A planning aid for someone with an incomplete software idea: it turns that idea into one versioned project specification, asks the questions still missing, checks the plan for conflicts and produces outputs a coding agent can build from. A deterministic planning core is implemented; stored projects and integrations are later work."
+  summary: "For teams using AI agents to build software: Reticle pins down what the project is before code starts, turning a rough idea into a fixed, testable specification. The planning core is built; stored projects and integrations come later."
   parentProject: null
   relatedProjects:
     - plain-speak
