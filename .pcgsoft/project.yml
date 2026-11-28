@@ -1,0 +1,36 @@
+# PCGsoft portfolio manifest — proposal data only.
+#
+# This file proposes project-owned metadata for the PCGsoft portfolio. It grants
+# nothing and publishes nothing: the canonical, human-approved record for this
+# project lives in PCGsoft's own site repository, and no field here overrides
+# it. Review it at milestones, releases and material capability or status
+# changes, never for routine commits.
+#
+# Safe YAML subset only (the site's parser rejects anchors, tags, aliases and
+# multi-line values), schema version 2, at most 24 KB, and never a hostname, IP
+# address, path, username, credential, private repository detail, task content,
+# log or dashboard URL. Drafted 2026-11-28 from the canonical record: this
+# repository's default branch has no readme, so nothing here comes from it, and
+# nothing has been applied to the canonical record.
+schemaVersion: 2
+project:
+  slug: reticle
+  name: Reticle Systems
+  category: products
+  status: active-development
+  statusLabel: Active development — deterministic planning core implemented
+  summary: "A planning aid for someone with an incomplete software idea: it turns that idea into one versioned project specification, asks the questions still missing, checks the plan for conflicts and produces outputs a coding agent can build from. A deterministic planning core is implemented; stored projects and integrations are later work."
+  parentProject: null
+  relatedProjects:
+    - plain-speak
+  lastReviewed: 2026-11-28
+repository:
+  role: primary
+web:
+  state: none
+  urls: []
+publication:
+  eligible: false
+  notes: Requires explicit PCGsoft review.
+activity:
+  enabled: false
